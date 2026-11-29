@@ -81,7 +81,7 @@ export const updateCustomer = asyncHandler(async (req, res) => {
     if (req.body.isActive !== undefined) customer.isActive = Boolean(req.body.isActive);
     await customer.save({ session });
     return customer;
-  });
+  }, { req });
   sendSuccess(res, { customer });
 });
 
@@ -165,9 +165,11 @@ const createLedgerEntry = async ({ req, type }) => {
       targetOrderId: type === 'credit' ? req.body.orderId : undefined,
       paymentSubmission,
     });
+  if (type === 'credit') await logAudit({ tenantId: req.tenantId, action: 'udhar_payment_received', user: req.user,
+    resource: { type: 'UdharEntry', id: entry._id }, description: `Received ${entry.amount} by ${entry.method}`, req, session });
     return { customer, entry };
   };
-  try { return await runInTransaction(work); }
+  try { return await runInTransaction(work, { req }); }
   catch (error) {
     if (paymentSubmission && error.code === 11000 && error.keyPattern?.['paymentSubmission.keyHash']) {
       const entry = await existingPayment(null);
@@ -184,8 +186,7 @@ export const addDebit = asyncHandler(async (req, res) => {
 
 export const addCredit = asyncHandler(async (req, res) => {
   const result = await createLedgerEntry({ req, type: 'credit' });
-  if (!result.replayed) await logAudit({ tenantId: req.tenantId, action: 'udhar_payment_received', user: req.user,
-    resource: { type: 'UdharEntry', id: result.entry._id }, description: `Received ${result.entry.amount} by ${result.entry.method}`, req });
+
   sendSuccess(res, result, result.replayed ? 200 : 201);
 });
 
@@ -222,7 +223,7 @@ export const reversePayment = asyncHandler(async (req, res) => {
     if (!customer) throw new AppError('Customer not found.', 404);
     await ensureCustomerAllocations(customer, session);
     const payment = await UdharEntry.findOne({ _id: req.params.entryId, tenantId: req.tenantId, customerId: customer._id,
-      type: 'credit', referenceType: 'manual' }).session(session);
+    type: 'credit', referenceType: 'manual' }).session(session);
     if (!payment) throw new AppError('Account payment not found.', 404);
     const existing = await UdharEntry.findOne({ tenantId: req.tenantId, reversalOf: payment._id }).session(session);
     if (existing) return { customer, entry: existing };
@@ -235,11 +236,11 @@ export const reversePayment = asyncHandler(async (req, res) => {
     payment.voidedAt = new Date(); payment.voidReason = reason;
     await payment.save({ session });
     const [entry] = await UdharEntry.create([{ tenantId: req.tenantId, customerId: customer._id, type: 'debit',
-      amount: payment.amount, balanceAfter: customer.balance, reversalOf: payment._id,
-      allocationMode: 'reversal', allocations: payment.allocations, description: `Payment corrected: ${reason}`,
-      recordedBy: req.user._id, recordedByName: req.user.name, recordedByRole: req.user.role }], { session });
+    amount: payment.amount, balanceAfter: customer.balance, reversalOf: payment._id,
+    allocationMode: 'reversal', allocations: payment.allocations, description: `Payment corrected: ${reason}`,
+    recordedBy: req.user._id, recordedByName: req.user.name, recordedByRole: req.user.role }], { session });
     return { customer, entry };
-  });
+  }, { req });
   await logAudit({ tenantId: req.tenantId, action: 'udhar_payment_reversed', user: req.user,
     resource: { type: 'UdharEntry', id: result.entry._id }, description: req.body.reason, req });
   sendSuccess(res, result);

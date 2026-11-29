@@ -171,7 +171,8 @@ test('POS keeps search, receipt preview and payment reachable on a 390px screen'
   await expect(checkout).toBeDisabled();
   await page.getByRole('searchbox', { name: 'Search or scan barcode' }).fill('Basmati');
   await page.getByRole('button', { name: /Basmati Rice/ }).click();
-  const receipt = page.getByRole('region', { name: 'Receipt preview' });
+  const receipt = page.getByRole('region', { name: 'Bill summary', exact: true });
+  await receipt.getByText('View receipt items (1)', { exact: true }).click();
   await expect(receipt.getByRole('list', { name: 'Receipt items' })).toContainText('1 × Basmati Rice');
   await expect(receipt).toContainText('Subtotal');
   await checkout.scrollIntoViewIfNeeded();
@@ -243,7 +244,10 @@ test('owner navigation stays mounted while a slow route chunk loads', async ({ p
   await mockApi(page, 'store_owner');
   let release;
   const gate = new Promise((resolve) => { release = resolve; });
+  let chunkRequested;
+  const requested = new Promise((resolve) => { chunkRequested = resolve; });
   await page.route('**/src/pages/store-owner/inventory/InventoryDashboard.jsx*', async (route) => {
+    chunkRequested();
     await gate;
     await route.continue();
   });
@@ -253,7 +257,9 @@ test('owner navigation stays mounted while a slow route chunk loads', async ({ p
   try {
     await nav.getByRole('button', { name: 'Catalog', exact: true }).click();
     await nav.getByRole('link', { name: 'Inventory', exact: true }).click();
-    await expect(page.getByRole('status', { name: 'Loading page' })).toBeVisible();
+    await requested;
+    // Deferred routing keeps the committed page visible until the chunk resolves.
+    await expect(page.getByRole('heading', { name: /good (morning|afternoon|evening)/i })).toBeVisible();
     await expect(nav).toHaveAttribute('data-smoke-identity', 'mounted');
     await expect(page.getByRole('button', { name: 'Notifications' })).toBeVisible();
   } finally {
@@ -263,7 +269,7 @@ test('owner navigation stays mounted while a slow route chunk loads', async ({ p
   await expect(nav).toHaveAttribute('data-smoke-identity', 'mounted');
 });
 
-test('owner warmup makes the first Products navigation reuse the first-page data', async ({ page }) => {
+test('owner navigation intent prefetches Products and reuses the first-page data', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await mockApi(page, 'store_owner');
   let productReads = 0;
@@ -272,12 +278,17 @@ test('owner warmup makes the first Products navigation reuse the first-page data
   });
   const warmed = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/v1/products');
   await page.goto('/store/dashboard');
-  await warmed;
+  await expect(page.getByRole('heading', { name: /good (morning|afternoon|evening)/i })).toBeVisible();
+  await page.waitForLoadState('networkidle');
   await page.getByRole('navigation', { name: 'Store navigation' }).getByRole('button', { name: 'Catalog', exact: true }).click();
-  await page.getByRole('navigation', { name: 'Store navigation' }).getByRole('link', { name: 'Products', exact: true }).click();
+  const products = page.getByRole('navigation', { name: 'Store navigation' }).getByRole('link', { name: 'Products', exact: true });
+  await products.focus();
+  await warmed;
+  const prefetchedReads = productReads;
+  await products.click();
   await expect(page.getByText('Basmati Rice', { exact: true })).toBeVisible();
-  // POS and the product list have different, bounded first-page caches.
-  expect(productReads).toBe(2);
+  expect(prefetchedReads).toBe(1);
+  expect(productReads).toBe(prefetchedReads);
 });
 
 test('packer, delivery and customer screens also fit a desktop viewport', async ({ page }) => {
@@ -285,7 +296,7 @@ test('packer, delivery and customer screens also fit a desktop viewport', async 
   for (const [role, destination, label] of [
     ['packer', '/staff/packing', 'Packing'],
     ['delivery', '/staff/deliveries', 'Deliveries'],
-    ['customer', '/s/responsive-kirana', 'Welcome to Responsive Kirana'],
+    ['customer', '/s/responsive-kirana', 'Your everyday, sorted.'],
   ]) {
     await page.unroute('**/api/v1/**');
     await mockApi(page, role);
@@ -332,12 +343,13 @@ test('mobile storefront has a visible login action and distinguishes unavailable
   await mockApi(page);
   await page.goto('/s/responsive-kirana');
   await expect(page.getByRole('link', { name: 'Login' })).toBeVisible();
-  const welcome = page.getByRole('heading', { name: 'Welcome to Responsive Kirana' });
+  const welcome = page.getByRole('heading', { name: 'Your everyday, sorted.', exact: true });
   await expect(welcome).toBeVisible();
-  await expect(page.locator('.customer-layout')).toHaveCSS('background-color', 'rgb(244, 246, 250)');
+  await expect(page.getByRole('link', { name: 'Responsive Kirana home', exact: true })).toBeVisible();
+  await expect(page.locator('.customer-layout')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   await expect(page.getByRole('banner')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
-  await expect(welcome.locator('..')).toHaveCSS('background-color', 'rgb(234, 242, 255)');
-  await expect(welcome).toHaveCSS('color', 'rgb(18, 35, 62)');
+  await expect(page.getByRole('region', { name: 'Store highlights', exact: true })).toBeVisible();
+  await expect(welcome).toHaveCSS('color', 'rgb(23, 58, 40)');
   await assertNoPageOverflow(page, 390);
   await page.goto('/s/missing-store');
   await expect(page.getByRole('heading', { name: 'Store unavailable' })).toBeVisible();
@@ -392,6 +404,7 @@ test('pricing fits the shared page width at phone, tablet, laptop and wide deskt
     await assertNoPageOverflow(page, width);
     const pricing = await page.getByRole('main').boundingBox();
     await page.goto('/super-admin/dashboard');
+    await expect(page.getByRole('heading', { name: 'System Overview', exact: true })).toBeVisible();
     const dashboard = page.getByRole('main');
     await expect(dashboard).toBeVisible();
     expect((await dashboard.boundingBox()).width).toBe(pricing.width);
@@ -409,9 +422,9 @@ test('shop bottom navigation opens categories, cart and sign-in on a narrow phon
   const nav = page.getByRole('navigation', { name: 'Shop navigation' });
   await expect(nav.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
   await nav.getByRole('link', { name: 'Categories' }).click();
-  await expect(page.getByRole('heading', { name: 'Categories' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'All Categories', exact: true })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Categories' })).toHaveAttribute('aria-current', 'page');
-  const filter = page.getByRole('button', { name: 'Grains' });
+  const filter = page.getByRole('group', { name: 'Category groups' }).getByRole('button', { name: 'Grains', exact: true });
   await filter.click();
   await expect(filter).toHaveAttribute('aria-pressed', 'true');
   await assertNoPageOverflow(page, 320);
@@ -532,6 +545,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
     await expect(checkout).toBeInViewport();
     await assertNoPageOverflow(page, viewport.width);
     for (let i = 0; i < 12; i += 1) await page.locator('.pos-pack-button').nth(i).click();
+    await page.getByText('View receipt items (12)', { exact: true }).click();
     const receipt = page.getByRole('list', { name: 'Receipt items' });
     expect(await receipt.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
     await checkout.scrollIntoViewIfNeeded();

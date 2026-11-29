@@ -32,6 +32,7 @@ const exchangeItemSchema = new mongoose.Schema({
 }, { _id: true });
 
 const returnSchema = new mongoose.Schema({
+  mutationSubmission: { type: new mongoose.Schema({ keyHash: String, requestHash: String }, { _id: false }), select: false },
   tenantId: { type: mongoose.Schema.Types.ObjectId, ref: 'Store', required: true, index: true },
   returnNumber: { type: String, index: true },
   type: { type: String, enum: RETURN_TYPES, required: true },
@@ -87,5 +88,7 @@ returnSchema.pre('save', function (next) {
   this.returnNumber = `RET-${ds}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
   next();
 });
+
+returnSchema.index({ tenantId: 1, 'mutationSubmission.keyHash': 1 }, { unique: true, partialFilterExpression: { 'mutationSubmission.keyHash': { $type: 'string' } } });
 
 export default mongoose.model('Return', returnSchema);

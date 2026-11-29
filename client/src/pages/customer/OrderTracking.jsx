@@ -1,5 +1,7 @@
 import { useSavedViewState } from '../../offline/useSavedViewState';
 import { useParams, Link } from 'react-router-dom';
+import { useSelector } from 'react-redux';
+import { getGuestOrderToken } from '../../utils/guestOrderAccess';
 import {
   CheckCircle, Clock, Package, Truck, MapPin, ShoppingBag,
   ArrowLeft, Phone, AlertCircle, RotateCcw, X, Upload,
@@ -18,8 +20,7 @@ import Modal from '../../components/ui/Modal';
 import LoadError from '../../components/ui/LoadError';
 import UpiPaymentDetails from '../../components/orders/UpiPaymentDetails';
 
-const API_BASE = import.meta.env.VITE_API_URL?.replace('/api/v1', '') || '';
-function imgSrc(url) { return url?.startsWith('/') ? `${API_BASE}${url}` : url; }
+import { imageSrc as imgSrc } from '../../utils/imageSrc';
 
 const STATUS_META = {
   pending:              { label: 'Order Placed',         icon: Clock,        color: 'text-gold-400',    bg: 'bg-gold-500/20' },
@@ -257,7 +258,11 @@ export default function OrderTracking() {
   const [cancelReason, setCancelReason] = useSavedViewState('OrderTracking:OrderTracking:cancelReason', '');
   const { on } = useSocket();
 
-  const { data, isLoading, isFetching, isError, error, refetch } = useGetOrderQuery({ slug: storeSlug, orderId });
+  const waitingForSession = useSelector((state) => !state.auth.isInitialized && !state.auth.offlineSession)
+    && !getGuestOrderToken(storeSlug, orderId);
+  const { data, isLoading, isFetching, isError, error, refetch } = useGetOrderQuery(
+    { slug: storeSlug, orderId }, { skip: waitingForSession }
+  );
   const [cancelOrder, { isLoading: isCancelling }] = useCancelOrderMutation();
 
   const order = data?.data?.order;
@@ -274,7 +279,7 @@ export default function OrderTracking() {
     return () => cleanupFns.forEach((fn) => fn?.());
   }, [orderId, on]);
 
-  if (isLoading) return (
+  if (waitingForSession || isLoading) return (
     <div className="order-tracking space-y-6 pb-4">
       <div className="flex items-center gap-3">
         <Link to={`/s/${storeSlug}/orders`} aria-label="Back to orders" className="workspace-row-action border border-navy-700 bg-navy-900 text-slate-400">
@@ -435,7 +440,7 @@ export default function OrderTracking() {
           {order.items?.map((item) => (
             <div key={item._id} className="flex items-center gap-3">
               {item.image ? (
-                <img src={imgSrc(item.image)} alt="" className="w-10 h-10 rounded-lg object-cover shrink-0" />
+                <img src={imgSrc(item.image)} width="40" height="40" loading="lazy" decoding="async" alt="" className="w-10 h-10 rounded-lg object-cover shrink-0" />
               ) : (
                 <div className="w-10 h-10 rounded-lg bg-navy-700 shrink-0" />
               )}

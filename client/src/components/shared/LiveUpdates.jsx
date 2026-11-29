@@ -61,6 +61,10 @@ export default function LiveUpdates() {
       if (selectSessionEpoch(store.getState()) !== epoch) dispatch(baseApi.util.resetApiState());
     }));
     cleanups.push(on('data:changed', (payload) => {
+      const auth = store.getState().auth;
+      if (payload?.userId && String(payload.userId) !== String(auth.user?._id)) return;
+      if (payload?.tenantId && auth.user?.role !== 'super_admin' &&
+          String(payload.tenantId) !== String(auth.user?.tenantId)) return;
       const provided = Object.keys(store.getState().api.provided.tags);
       const types = Array.isArray(payload?.tags) && !payload.tags.includes('All')
         ? provided.filter((type) => payload.tags.includes(type)) : provided;
@@ -76,9 +80,9 @@ export default function LiveUpdates() {
         else refresh(payload.notification.data);
       }
     }));
-    cleanups.push(on('connect', () => invalidate([
-      ...orderViewTags(), ...notifications, { type: 'Packing' }, { type: 'CurrentUser' },
-    ])));
+    // A reconnect says only that events may have been missed. The durable
+    // counters identify the affected keys; the 60 s probe remains a fallback.
+    cleanups.push(on('connect', () => window.dispatchEvent(new Event('saved-data-reconnect'))));
     return () => {
       disposed = true;
       clearPending();

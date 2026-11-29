@@ -1,0 +1,79 @@
+[
+  {
+    "path": "/staff/dashboard",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "Hello, Offline",
+    "result": "PASS"
+  },
+  {
+    "path": "/staff/pos",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "Point of sale",
+    "result": "PASS"
+  },
+  {
+    "path": "/staff/orders",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "Store orders",
+    "result": "PASS"
+  },
+  {
+    "path": "/staff/packing",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "My Orders",
+    "result": "PASS"
+  },
+  {
+    "path": "/staff/dashboard",
+    "condition": "online visit",
+    "heading": "Connection interrupted",
+    "result": "PASS"
+  },
+  {
+    "path": "/staff/pos",
+    "condition": "online visit",
+    "heading": "Connection interrupted",
+    "result": "PASS"
+  },
+  {
+    "path": "/staff/orders",
+    "condition": "online visit",
+    "heading": "Connection interrupted",
+    "result": "PASS"
+  },
+  {
+    "path": "/staff/packing",
+    "condition": "online visit",
+    "heading": "Connection interrupted",
+    "result": "PASS"
+  },
+  {
+    "path": "/staff/dashboard",
+    "condition": "visited offline reload",
+    "heading": "Hello, Offline",
+    "result": "PASS"
+  },
+  {
+    "path": "/staff/pos",
+    "condition": "visited offline reload",
+    "heading": "Point of sale",
+    "result": "PASS"
+  },
+  {
+    "path": "/staff/orders",
+    "condition": "visited offline reload",
+    "heading": "Store orders",
+    "result": "PASS"
+  },
+  {
+    "path": "/staff/packing",
+    "condition": "visited offline reload",
+    "heading": "My Orders",
+    "result": "PASS"
+  },
+  {
+    "path": "/staff/deliveries",
+    "condition": "default staff lacks delivery permission; offline access stays gated",
+    "result": "PASS"
+  }
+]

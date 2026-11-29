@@ -1,0 +1,4263 @@
+{
+  "generatedAt": "2026-11-28T15:46:50.903Z",
+  "browser": "chromium",
+  "browserVersion": "140.0.7339.16",
+  "build": "production preview",
+  "fixture": "Disposable Mongo replica set, one store and one product; Chromium 1365x768 loopback, five sequential samples per condition",
+  "diagnosticsEnabled": false,
+  "idbDelayMs": 0,
+  "clientDiagnosticsEnabled": false,
+  "summary": {
+    "publicCold": {
+      "usefulP50Ms": 478.29999999701977,
+      "usefulP95Ms": 486.20000000298023,
+      "apiRequestsP50": 4,
+      "apiRequestsP95": 4
+    },
+    "publicWarm": {
+      "usefulP50Ms": 178,
+      "usefulP95Ms": 186.70000000298023,
+      "apiRequestsP50": 4,
+      "apiRequestsP95": 4
+    },
+    "ownerCold": {
+      "usefulP50Ms": 479.20000000298023,
+      "usefulP95Ms": 486.30000000447035,
+      "apiRequestsP50": 8,
+      "apiRequestsP95": 8
+    }
+  },
+  "raw": {
+    "publicCold": [
+      {
+        "usefulMs": 239.5,
+        "lcpMs": 164,
+        "cls": 0,
+        "longTasksMs": [],
+        "eventsMs": [],
+        "startupMarks": [],
+        "diagnostics": null,
+        "navigationMs": 239.79999999701977,
+        "domContentLoadedMs": 59.69999999552965,
+        "resourceTransferBytes": 198121,
+        "swReady": true,
+        "swControlled": true,
+        "storageUsageBytes": 1835750,
+        "heapBytes": 10000000,
+        "taskDurationMs": 225.142,
+        "cdpHeapBytes": 6448212,
+        "apiRequests": 4,
+        "apiBytes": 5822,
+        "duplicateApiRoutes": [],
+        "network": [
+          {
+            "route": "/s/:slug/",
+            "method": "GET",
+            "initiator": "other",
+            "status": 200,
+            "bytes": 1054,
+            "elapsedMs": 3
+          },
+          {
+            "route": "/startup.css",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 858,
+            "elapsedMs": 3
+          },
+          {
+            "route": "/assets/index-CkfXI4JB.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 64913,
+            "elapsedMs": 13
+          },
+          {
+            "route": "/assets/redux-D4X1iGJA.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 17126,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/assets/vendor-BLdeEz7I.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 57398,
+            "elapsedMs": 13
+          },
+          {
+            "route": "/assets/icons-BLJ5AHPe.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 8633,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/assets/index-CJQSTF1H.css",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 11947,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/assets/CustomerLayout-B8qu77Pi.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 6131,
+            "elapsedMs": 5
+          },
+          {
+            "route": "/assets/workspace-CBPxwCA7.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 2702,
+            "elapsedMs": 4
+          },
+          {
+            "route": "/assets/queryWarmup-DGJBNwWf.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 814,
+            "elapsedMs": 4
+          },
+          {
+            "route": "/assets/pagination-DTs7xZ2Y.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 346,
+            "elapsedMs": 5
+          },
+          {
+            "route": "/assets/catalog-BQalqAdz.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 797,
+            "elapsedMs": 5
+          },
+          {
+            "route": "/assets/accounting-C-PSrQvD.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 746,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/assets/workspace-C-uv-G5R.css",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 8568,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/assets/RouteContent-CMPu4F7e.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1406,
+            "elapsedMs": 14
+          },
+          {
+            "route": "/assets/Skeleton-BaKCnOYF.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 889,
+            "elapsedMs": 16
+          },
+          {
+            "route": "/assets/Modal-reVM5Jaj.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1874,
+            "elapsedMs": 18
+          },
+          {
+            "route": "/assets/useDebouncedValue-CiSmTs1T.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 528,
+            "elapsedMs": 16
+          },
+          {
+            "route": "/assets/useCart-CA3YvrE1.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1269,
+            "elapsedMs": 17
+          },
+          {
+            "route": "/assets/formatters-BbYLNLDx.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1026,
+            "elapsedMs": 18
+          },
+          {
+            "route": "/assets/useInfiniteProducts-D1Lcp9ai.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1760,
+            "elapsedMs": 25
+          },
+          {
+            "route": "/assets/imageSrc-nLH0sQ8w.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 483,
+            "elapsedMs": 24
+          },
+          {
+            "route": "/assets/CustomerLayout-CBrNu-ru.css",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 4128,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/api/v1/auth/refresh",
+            "method": "POST",
+            "initiator": "script",
+            "status": 401,
+            "bytes": 1220,
+            "elapsedMs": 13
+          },
+          {
+            "route": "/api/v1/storefront/:slug",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1543,
+            "elapsedMs": 7
+          },
+          {
+            "route": "/assets/StoreFront-DDfL2shO.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 4
+          },
+          {
+            "route": "/assets/useSavedSearchParams-VQGgcuda.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 666,
+            "elapsedMs": 5
+          },
+          {
+            "route": "/assets/StoreFront-D3lhw2Xf.css",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 2
+          },
+          {
+            "route": "/api/v1/storefront/:slug/products?limit&page",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1942,
+            "elapsedMs": 14
+          },
+          {
+            "route": "/api/v1/storefront/:slug/categories",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1117,
+            "elapsedMs": 13
+          }
+        ]
+      },
+      {
+        "usefulMs": 486.20000000298023,
+        "lcpMs": 164,
+        "cls": 0.0013689302150840612,
+        "longTasksMs": [],
+        "eventsMs": [],
+        "startupMarks": [],
+        "diagnostics": null,
+        "navigationMs": 211.90000000596046,
+        "domContentLoadedMs": 47.70000000298023,
+        "resourceTransferBytes": 198121,
+        "swReady": true,
+        "swControlled": true,
+        "storageUsageBytes": 1835750,
+        "heapBytes": 10000000,
+        "taskDurationMs": 238.175,
+        "cdpHeapBytes": 6418132,
+        "apiRequests": 4,
+        "apiBytes": 5822,
+        "duplicateApiRoutes": [],
+        "network": [
+          {
+            "route": "/s/:slug/",
+            "method": "GET",
+            "initiator": "other",
+            "status": 200,
+            "bytes": 1054,
+            "elapsedMs": 3
+          },
+          {
+            "route": "/startup.css",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 858,
+            "elapsedMs": 3
+          },
+          {
+            "route": "/assets/index-CkfXI4JB.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 64913,
+            "elapsedMs": 12
+          },
+          {
+            "route": "/assets/redux-D4X1iGJA.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 17126,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/assets/vendor-BLdeEz7I.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 57398,
+            "elapsedMs": 12
+          },
+          {
+            "route": "/assets/icons-BLJ5AHPe.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 8633,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/assets/index-CJQSTF1H.css",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 11947,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/assets/CustomerLayout-B8qu77Pi.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 6131,
+            "elapsedMs": 5
+          },
+          {
+            "route": "/assets/workspace-CBPxwCA7.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 2702,
+            "elapsedMs": 6
+          },
+          {
+            "route": "/assets/queryWarmup-DGJBNwWf.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 814,
+            "elapsedMs": 5
+          },
+          {
+            "route": "/assets/pagination-DTs7xZ2Y.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 346,
+            "elapsedMs": 5
+          },
+          {
+            "route": "/assets/catalog-BQalqAdz.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 797,
+            "elapsedMs": 5
+          },
+          {
+            "route": "/assets/accounting-C-PSrQvD.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 746,
+            "elapsedMs": 10
+          },
+          {
+            "route": "/assets/workspace-C-uv-G5R.css",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 8568,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/assets/RouteContent-CMPu4F7e.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1406,
+            "elapsedMs": 15
+          },
+          {
+            "route": "/assets/Skeleton-BaKCnOYF.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 889,
+            "elapsedMs": 16
+          },
+          {
+            "route": "/assets/Modal-reVM5Jaj.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1874,
+            "elapsedMs": 16
+          },
+          {
+            "route": "/assets/useDebouncedValue-CiSmTs1T.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 528,
+            "elapsedMs": 15
+          },
+          {
+            "route": "/assets/useCart-CA3YvrE1.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1269,
+            "elapsedMs": 19
+          },
+          {
+            "route": "/assets/formatters-BbYLNLDx.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1026,
+            "elapsedMs": 21
+          },
+          {
+            "route": "/assets/useInfiniteProducts-D1Lcp9ai.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1760,
+            "elapsedMs": 26
+          },
+          {
+            "route": "/assets/imageSrc-nLH0sQ8w.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 483,
+            "elapsedMs": 22
+          },
+          {
+            "route": "/assets/CustomerLayout-CBrNu-ru.css",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 4128,
+            "elapsedMs": 14
+          },
+          {
+            "route": "/api/v1/auth/refresh",
+            "method": "POST",
+            "initiator": "script",
+            "status": 401,
+            "bytes": 1220,
+            "elapsedMs": 17
+          },
+          {
+            "route": "/api/v1/storefront/:slug",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1543,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/assets/StoreFront-DDfL2shO.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 2
+          },
+          {
+            "route": "/assets/useSavedSearchParams-VQGgcuda.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 666,
+            "elapsedMs": 4
+          },
+          {
+            "route": "/assets/StoreFront-D3lhw2Xf.css",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 3
+          },
+          {
+            "route": "/api/v1/storefront/:slug/products?limit&page",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1942,
+            "elapsedMs": 18
+          },
+          {
+            "route": "/api/v1/storefront/:slug/categories",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1117,
+            "elapsedMs": 19
+          }
+        ]
+      },
+      {
+        "usefulMs": 482.90000000596046,
+        "lcpMs": 168,
+        "cls": 0.0013689302150840612,
+        "longTasksMs": [],
+        "eventsMs": [],
+        "startupMarks": [],
+        "diagnostics": null,
+        "navigationMs": 217.30000000447035,
+        "domContentLoadedMs": 52.100000001490116,
+        "resourceTransferBytes": 198121,
+        "swReady": true,
+        "swControlled": true,
+        "storageUsageBytes": 1835750,
+        "heapBytes": 10000000,
+        "taskDurationMs": 236,
+        "cdpHeapBytes": 6555644,
+        "apiRequests": 4,
+        "apiBytes": 5822,
+        "duplicateApiRoutes": [],
+        "network": [
+          {
+            "route": "/s/:slug/",
+            "method": "GET",
+            "initiator": "other",
+            "status": 200,
+            "bytes": 1054,
+            "elapsedMs": 3
+          },
+          {
+            "route": "/startup.css",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 858,
+            "elapsedMs": 4
+          },
+          {
+            "route": "/assets/index-CkfXI4JB.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 64913,
+            "elapsedMs": 14
+          },
+          {
+            "route": "/assets/redux-D4X1iGJA.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 17126,
+            "elapsedMs": 10
+          },
+          {
+            "route": "/assets/vendor-BLdeEz7I.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 57398,
+            "elapsedMs": 15
+          },
+          {
+            "route": "/assets/icons-BLJ5AHPe.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 8633,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/assets/index-CJQSTF1H.css",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 11947,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/assets/CustomerLayout-B8qu77Pi.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 6131,
+            "elapsedMs": 4
+          },
+          {
+            "route": "/assets/workspace-CBPxwCA7.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 2702,
+            "elapsedMs": 3
+          },
+          {
+            "route": "/assets/queryWarmup-DGJBNwWf.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 814,
+            "elapsedMs": 3
+          },
+          {
+            "route": "/assets/pagination-DTs7xZ2Y.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 346,
+            "elapsedMs": 7
+          },
+          {
+            "route": "/assets/catalog-BQalqAdz.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 797,
+            "elapsedMs": 7
+          },
+          {
+            "route": "/assets/accounting-C-PSrQvD.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 746,
+            "elapsedMs": 7
+          },
+          {
+            "route": "/assets/workspace-C-uv-G5R.css",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 8568,
+            "elapsedMs": 7
+          },
+          {
+            "route": "/assets/RouteContent-CMPu4F7e.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1406,
+            "elapsedMs": 11
+          },
+          {
+            "route": "/assets/Skeleton-BaKCnOYF.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 889,
+            "elapsedMs": 15
+          },
+          {
+            "route": "/assets/Modal-reVM5Jaj.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1874,
+            "elapsedMs": 15
+          },
+          {
+            "route": "/assets/useDebouncedValue-CiSmTs1T.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 528,
+            "elapsedMs": 13
+          },
+          {
+            "route": "/assets/useCart-CA3YvrE1.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1269,
+            "elapsedMs": 14
+          },
+          {
+            "route": "/assets/formatters-BbYLNLDx.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1026,
+            "elapsedMs": 14
+          },
+          {
+            "route": "/assets/useInfiniteProducts-D1Lcp9ai.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1760,
+            "elapsedMs": 22
+          },
+          {
+            "route": "/assets/imageSrc-nLH0sQ8w.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 483,
+            "elapsedMs": 19
+          },
+          {
+            "route": "/assets/CustomerLayout-CBrNu-ru.css",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 4128,
+            "elapsedMs": 7
+          },
+          {
+            "route": "/api/v1/auth/refresh",
+            "method": "POST",
+            "initiator": "script",
+            "status": 401,
+            "bytes": 1220,
+            "elapsedMs": 11
+          },
+          {
+            "route": "/api/v1/storefront/:slug",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1543,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/assets/StoreFront-DDfL2shO.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 3
+          },
+          {
+            "route": "/assets/useSavedSearchParams-VQGgcuda.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 666,
+            "elapsedMs": 5
+          },
+          {
+            "route": "/assets/StoreFront-D3lhw2Xf.css",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 4
+          },
+          {
+            "route": "/api/v1/storefront/:slug/products?limit&page",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1942,
+            "elapsedMs": 13
+          },
+          {
+            "route": "/api/v1/storefront/:slug/categories",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1117,
+            "elapsedMs": 15
+          }
+        ]
+      },
+      {
+        "usefulMs": 258.8999999985099,
+        "lcpMs": 160,
+        "cls": 0.0011051140073515642,
+        "longTasksMs": [],
+        "eventsMs": [],
+        "startupMarks": [],
+        "diagnostics": null,
+        "navigationMs": 582.6000000014901,
+        "domContentLoadedMs": 48.399999998509884,
+        "resourceTransferBytes": 206948,
+        "swReady": true,
+        "swControlled": true,
+        "storageUsageBytes": 1835717,
+        "heapBytes": 10000000,
+        "taskDurationMs": 247.636,
+        "cdpHeapBytes": 6481168,
+        "apiRequests": 4,
+        "apiBytes": 5822,
+        "duplicateApiRoutes": [],
+        "network": [
+          {
+            "route": "/s/:slug/",
+            "method": "GET",
+            "initiator": "other",
+            "status": 200,
+            "bytes": 1054,
+            "elapsedMs": 3
+          },
+          {
+            "route": "/startup.css",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 858,
+            "elapsedMs": 4
+          },
+          {
+            "route": "/assets/index-CkfXI4JB.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 64913,
+            "elapsedMs": 13
+          },
+          {
+            "route": "/assets/redux-D4X1iGJA.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 17126,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/assets/vendor-BLdeEz7I.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 57398,
+            "elapsedMs": 13
+          },
+          {
+            "route": "/assets/icons-BLJ5AHPe.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 8633,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/assets/index-CJQSTF1H.css",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 11947,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/assets/CustomerLayout-B8qu77Pi.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 6131,
+            "elapsedMs": 5
+          },
+          {
+            "route": "/assets/workspace-CBPxwCA7.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 2702,
+            "elapsedMs": 4
+          },
+          {
+            "route": "/assets/queryWarmup-DGJBNwWf.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 814,
+            "elapsedMs": 3
+          },
+          {
+            "route": "/assets/pagination-DTs7xZ2Y.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 346,
+            "elapsedMs": 7
+          },
+          {
+            "route": "/assets/catalog-BQalqAdz.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 797,
+            "elapsedMs": 7
+          },
+          {
+            "route": "/assets/accounting-C-PSrQvD.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 746,
+            "elapsedMs": 7
+          },
+          {
+            "route": "/assets/workspace-C-uv-G5R.css",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 8568,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/assets/RouteContent-CMPu4F7e.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1406,
+            "elapsedMs": 12
+          },
+          {
+            "route": "/assets/Skeleton-BaKCnOYF.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 889,
+            "elapsedMs": 27
+          },
+          {
+            "route": "/assets/Modal-reVM5Jaj.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1874,
+            "elapsedMs": 27
+          },
+          {
+            "route": "/assets/useDebouncedValue-CiSmTs1T.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 528,
+            "elapsedMs": 22
+          },
+          {
+            "route": "/assets/useCart-CA3YvrE1.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1269,
+            "elapsedMs": 22
+          },
+          {
+            "route": "/assets/formatters-BbYLNLDx.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1026,
+            "elapsedMs": 22
+          },
+          {
+            "route": "/assets/useInfiniteProducts-D1Lcp9ai.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1760,
+            "elapsedMs": 30
+          },
+          {
+            "route": "/assets/imageSrc-nLH0sQ8w.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 483,
+            "elapsedMs": 31
+          },
+          {
+            "route": "/assets/CustomerLayout-CBrNu-ru.css",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 4128,
+            "elapsedMs": 7
+          },
+          {
+            "route": "/api/v1/auth/refresh",
+            "method": "POST",
+            "initiator": "script",
+            "status": 401,
+            "bytes": 1220,
+            "elapsedMs": 24
+          },
+          {
+            "route": "/api/v1/storefront/:slug",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1543,
+            "elapsedMs": 12
+          },
+          {
+            "route": "/assets/StoreFront-DDfL2shO.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 9200,
+            "elapsedMs": 4
+          },
+          {
+            "route": "/assets/useSavedSearchParams-VQGgcuda.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 666,
+            "elapsedMs": 5
+          },
+          {
+            "route": "/assets/StoreFront-D3lhw2Xf.css",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 3
+          },
+          {
+            "route": "/api/v1/storefront/:slug/products?limit&page",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1942,
+            "elapsedMs": 15
+          },
+          {
+            "route": "/api/v1/storefront/:slug/categories",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1117,
+            "elapsedMs": 16
+          }
+        ]
+      },
+      {
+        "usefulMs": 478.29999999701977,
+        "lcpMs": 164,
+        "cls": 0.0013689302150840612,
+        "longTasksMs": [],
+        "eventsMs": [],
+        "startupMarks": [],
+        "diagnostics": null,
+        "navigationMs": 238.60000000149012,
+        "domContentLoadedMs": 47.899999998509884,
+        "resourceTransferBytes": 198121,
+        "swReady": true,
+        "swControlled": true,
+        "storageUsageBytes": 1835750,
+        "heapBytes": 10000000,
+        "taskDurationMs": 235.88400000000001,
+        "cdpHeapBytes": 6419336,
+        "apiRequests": 4,
+        "apiBytes": 5822,
+        "duplicateApiRoutes": [],
+        "network": [
+          {
+            "route": "/s/:slug/",
+            "method": "GET",
+            "initiator": "other",
+            "status": 200,
+            "bytes": 1054,
+            "elapsedMs": 3
+          },
+          {
+            "route": "/startup.css",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 858,
+            "elapsedMs": 3
+          },
+          {
+            "route": "/assets/index-CkfXI4JB.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 64913,
+            "elapsedMs": 13
+          },
+          {
+            "route": "/assets/redux-D4X1iGJA.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 17126,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/assets/vendor-BLdeEz7I.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 57398,
+            "elapsedMs": 13
+          },
+          {
+            "route": "/assets/icons-BLJ5AHPe.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 8633,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/assets/index-CJQSTF1H.css",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 11947,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/assets/CustomerLayout-B8qu77Pi.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 6131,
+            "elapsedMs": 5
+          },
+          {
+            "route": "/assets/workspace-CBPxwCA7.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 2702,
+            "elapsedMs": 4
+          },
+          {
+            "route": "/assets/queryWarmup-DGJBNwWf.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 814,
+            "elapsedMs": 4
+          },
+          {
+            "route": "/assets/pagination-DTs7xZ2Y.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 346,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/assets/catalog-BQalqAdz.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 797,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/assets/accounting-C-PSrQvD.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 746,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/assets/workspace-C-uv-G5R.css",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 8568,
+            "elapsedMs": 15
+          },
+          {
+            "route": "/assets/RouteContent-CMPu4F7e.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1406,
+            "elapsedMs": 14
+          },
+          {
+            "route": "/assets/Skeleton-BaKCnOYF.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 889,
+            "elapsedMs": 15
+          },
+          {
+            "route": "/assets/Modal-reVM5Jaj.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1874,
+            "elapsedMs": 15
+          },
+          {
+            "route": "/assets/useDebouncedValue-CiSmTs1T.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 528,
+            "elapsedMs": 15
+          },
+          {
+            "route": "/assets/useCart-CA3YvrE1.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1269,
+            "elapsedMs": 21
+          },
+          {
+            "route": "/assets/formatters-BbYLNLDx.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1026,
+            "elapsedMs": 21
+          },
+          {
+            "route": "/assets/useInfiniteProducts-D1Lcp9ai.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1760,
+            "elapsedMs": 26
+          },
+          {
+            "route": "/assets/imageSrc-nLH0sQ8w.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 483,
+            "elapsedMs": 23
+          },
+          {
+            "route": "/assets/CustomerLayout-CBrNu-ru.css",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 4128,
+            "elapsedMs": 13
+          },
+          {
+            "route": "/api/v1/auth/refresh",
+            "method": "POST",
+            "initiator": "script",
+            "status": 401,
+            "bytes": 1220,
+            "elapsedMs": 13
+          },
+          {
+            "route": "/api/v1/storefront/:slug",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1543,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/assets/StoreFront-DDfL2shO.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 2
+          },
+          {
+            "route": "/assets/useSavedSearchParams-VQGgcuda.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 666,
+            "elapsedMs": 4
+          },
+          {
+            "route": "/assets/StoreFront-D3lhw2Xf.css",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 3
+          },
+          {
+            "route": "/api/v1/storefront/:slug/products?limit&page",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1942,
+            "elapsedMs": 14
+          },
+          {
+            "route": "/api/v1/storefront/:slug/categories",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1117,
+            "elapsedMs": 14
+          }
+        ]
+      }
+    ],
+    "publicWarm": [
+      {
+        "usefulMs": 186.70000000298023,
+        "lcpMs": 48,
+        "cls": 0,
+        "longTasksMs": [],
+        "eventsMs": [],
+        "startupMarks": [],
+        "diagnostics": null,
+        "navigationMs": 26.899999998509884,
+        "domContentLoadedMs": 22.5,
+        "resourceTransferBytes": 2636,
+        "swReady": true,
+        "swControlled": true,
+        "storageUsageBytes": 1839008,
+        "heapBytes": 12700000,
+        "taskDurationMs": 363.877,
+        "cdpHeapBytes": 11772948,
+        "apiRequests": 4,
+        "apiBytes": 5822,
+        "duplicateApiRoutes": [],
+        "network": [
+          {
+            "route": "/s/:slug/",
+            "method": "GET",
+            "initiator": "other",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 3
+          },
+          {
+            "route": "/startup.css",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 1
+          },
+          {
+            "route": "/assets/index-CkfXI4JB.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 4
+          },
+          {
+            "route": "/assets/redux-D4X1iGJA.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 5
+          },
+          {
+            "route": "/assets/vendor-BLdeEz7I.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 6
+          },
+          {
+            "route": "/assets/icons-BLJ5AHPe.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 6
+          },
+          {
+            "route": "/assets/index-CJQSTF1H.css",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 6
+          },
+          {
+            "route": "/assets/CustomerLayout-B8qu77Pi.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 7
+          },
+          {
+            "route": "/assets/workspace-CBPxwCA7.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/assets/queryWarmup-DGJBNwWf.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/assets/pagination-DTs7xZ2Y.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/assets/catalog-BQalqAdz.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/assets/accounting-C-PSrQvD.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/assets/workspace-C-uv-G5R.css",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/assets/RouteContent-CMPu4F7e.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/assets/Skeleton-BaKCnOYF.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 10
+          },
+          {
+            "route": "/assets/Modal-reVM5Jaj.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 10
+          },
+          {
+            "route": "/assets/useDebouncedValue-CiSmTs1T.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 11
+          },
+          {
+            "route": "/assets/useCart-CA3YvrE1.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 11
+          },
+          {
+            "route": "/assets/formatters-BbYLNLDx.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 11
+          },
+          {
+            "route": "/assets/useInfiniteProducts-D1Lcp9ai.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 13
+          },
+          {
+            "route": "/assets/imageSrc-nLH0sQ8w.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 14
+          },
+          {
+            "route": "/assets/CustomerLayout-CBrNu-ru.css",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 11
+          },
+          {
+            "route": "/api/v1/auth/refresh",
+            "method": "POST",
+            "initiator": "script",
+            "status": 401,
+            "bytes": 1220,
+            "elapsedMs": 11
+          },
+          {
+            "route": "/api/v1/storefront/:slug",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1543,
+            "elapsedMs": 7
+          },
+          {
+            "route": "/assets/StoreFront-DDfL2shO.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 2
+          },
+          {
+            "route": "/assets/useSavedSearchParams-VQGgcuda.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 2
+          },
+          {
+            "route": "/assets/StoreFront-D3lhw2Xf.css",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 3
+          },
+          {
+            "route": "/api/v1/storefront/:slug/products?limit&page",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1942,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/api/v1/storefront/:slug/categories",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1117,
+            "elapsedMs": 9
+          }
+        ]
+      },
+      {
+        "usefulMs": 181.39999999850988,
+        "lcpMs": 80,
+        "cls": 0,
+        "longTasksMs": [],
+        "eventsMs": [],
+        "startupMarks": [],
+        "diagnostics": null,
+        "navigationMs": 27.399999998509884,
+        "domContentLoadedMs": 25.19999999552965,
+        "resourceTransferBytes": 2636,
+        "swReady": true,
+        "swControlled": true,
+        "storageUsageBytes": 1836685,
+        "heapBytes": 12700000,
+        "taskDurationMs": 362.529,
+        "cdpHeapBytes": 11567308,
+        "apiRequests": 4,
+        "apiBytes": 5822,
+        "duplicateApiRoutes": [],
+        "network": [
+          {
+            "route": "/s/:slug/",
+            "method": "GET",
+            "initiator": "other",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 3
+          },
+          {
+            "route": "/startup.css",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 1
+          },
+          {
+            "route": "/assets/index-CkfXI4JB.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 5
+          },
+          {
+            "route": "/assets/redux-D4X1iGJA.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 5
+          },
+          {
+            "route": "/assets/vendor-BLdeEz7I.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 6
+          },
+          {
+            "route": "/assets/icons-BLJ5AHPe.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 6
+          },
+          {
+            "route": "/assets/index-CJQSTF1H.css",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 6
+          },
+          {
+            "route": "/assets/CustomerLayout-B8qu77Pi.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 4
+          },
+          {
+            "route": "/assets/workspace-CBPxwCA7.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 5
+          },
+          {
+            "route": "/assets/queryWarmup-DGJBNwWf.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 7
+          },
+          {
+            "route": "/assets/pagination-DTs7xZ2Y.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/assets/catalog-BQalqAdz.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/assets/accounting-C-PSrQvD.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/assets/workspace-C-uv-G5R.css",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/assets/RouteContent-CMPu4F7e.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/assets/Skeleton-BaKCnOYF.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/assets/Modal-reVM5Jaj.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/assets/useDebouncedValue-CiSmTs1T.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 10
+          },
+          {
+            "route": "/assets/useCart-CA3YvrE1.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 10
+          },
+          {
+            "route": "/assets/formatters-BbYLNLDx.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 13
+          },
+          {
+            "route": "/assets/useInfiniteProducts-D1Lcp9ai.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 13
+          },
+          {
+            "route": "/assets/imageSrc-nLH0sQ8w.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 13
+          },
+          {
+            "route": "/assets/CustomerLayout-CBrNu-ru.css",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 10
+          },
+          {
+            "route": "/api/v1/auth/refresh",
+            "method": "POST",
+            "initiator": "script",
+            "status": 401,
+            "bytes": 1220,
+            "elapsedMs": 16
+          },
+          {
+            "route": "/api/v1/storefront/:slug",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1543,
+            "elapsedMs": 11
+          },
+          {
+            "route": "/assets/StoreFront-DDfL2shO.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 2
+          },
+          {
+            "route": "/assets/useSavedSearchParams-VQGgcuda.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 3
+          },
+          {
+            "route": "/assets/StoreFront-D3lhw2Xf.css",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 3
+          },
+          {
+            "route": "/api/v1/storefront/:slug/products?limit&page",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1942,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/api/v1/storefront/:slug/categories",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1117,
+            "elapsedMs": 9
+          }
+        ]
+      },
+      {
+        "usefulMs": 170.40000000596046,
+        "lcpMs": 80,
+        "cls": 0,
+        "longTasksMs": [],
+        "eventsMs": [],
+        "startupMarks": [],
+        "diagnostics": null,
+        "navigationMs": 29.100000001490116,
+        "domContentLoadedMs": 26.80000000447035,
+        "resourceTransferBytes": 2636,
+        "swReady": true,
+        "swControlled": true,
+        "storageUsageBytes": 1839041,
+        "heapBytes": 12700000,
+        "taskDurationMs": 352.568,
+        "cdpHeapBytes": 11772652,
+        "apiRequests": 4,
+        "apiBytes": 5822,
+        "duplicateApiRoutes": [],
+        "network": [
+          {
+            "route": "/s/:slug/",
+            "method": "GET",
+            "initiator": "other",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 3
+          },
+          {
+            "route": "/startup.css",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 2
+          },
+          {
+            "route": "/assets/index-CkfXI4JB.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 6
+          },
+          {
+            "route": "/assets/redux-D4X1iGJA.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 6
+          },
+          {
+            "route": "/assets/vendor-BLdeEz7I.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 6
+          },
+          {
+            "route": "/assets/icons-BLJ5AHPe.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 6
+          },
+          {
+            "route": "/assets/index-CJQSTF1H.css",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 6
+          },
+          {
+            "route": "/assets/CustomerLayout-B8qu77Pi.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 4
+          },
+          {
+            "route": "/assets/workspace-CBPxwCA7.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 4
+          },
+          {
+            "route": "/assets/queryWarmup-DGJBNwWf.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 7
+          },
+          {
+            "route": "/assets/pagination-DTs7xZ2Y.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/assets/catalog-BQalqAdz.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/assets/accounting-C-PSrQvD.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/assets/workspace-C-uv-G5R.css",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/assets/RouteContent-CMPu4F7e.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/assets/Skeleton-BaKCnOYF.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/assets/Modal-reVM5Jaj.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 11
+          },
+          {
+            "route": "/assets/useDebouncedValue-CiSmTs1T.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 10
+          },
+          {
+            "route": "/assets/useCart-CA3YvrE1.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 11
+          },
+          {
+            "route": "/assets/formatters-BbYLNLDx.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 13
+          },
+          {
+            "route": "/assets/useInfiniteProducts-D1Lcp9ai.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 13
+          },
+          {
+            "route": "/assets/imageSrc-nLH0sQ8w.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 13
+          },
+          {
+            "route": "/assets/CustomerLayout-CBrNu-ru.css",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 10
+          },
+          {
+            "route": "/api/v1/auth/refresh",
+            "method": "POST",
+            "initiator": "script",
+            "status": 401,
+            "bytes": 1220,
+            "elapsedMs": 13
+          },
+          {
+            "route": "/api/v1/storefront/:slug",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1543,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/assets/StoreFront-DDfL2shO.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 2
+          },
+          {
+            "route": "/assets/useSavedSearchParams-VQGgcuda.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 2
+          },
+          {
+            "route": "/assets/StoreFront-D3lhw2Xf.css",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 2
+          },
+          {
+            "route": "/api/v1/storefront/:slug/products?limit&page",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1942,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/api/v1/storefront/:slug/categories",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1117,
+            "elapsedMs": 9
+          }
+        ]
+      },
+      {
+        "usefulMs": 176.89999999850988,
+        "lcpMs": 80,
+        "cls": 0,
+        "longTasksMs": [],
+        "eventsMs": [],
+        "startupMarks": [],
+        "diagnostics": null,
+        "navigationMs": 26.600000001490116,
+        "domContentLoadedMs": 24.399999998509884,
+        "resourceTransferBytes": 2636,
+        "swReady": true,
+        "swControlled": true,
+        "storageUsageBytes": 1839041,
+        "heapBytes": 12700000,
+        "taskDurationMs": 360.605,
+        "cdpHeapBytes": 11755560,
+        "apiRequests": 4,
+        "apiBytes": 5822,
+        "duplicateApiRoutes": [],
+        "network": [
+          {
+            "route": "/s/:slug/",
+            "method": "GET",
+            "initiator": "other",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 3
+          },
+          {
+            "route": "/startup.css",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 2
+          },
+          {
+            "route": "/assets/index-CkfXI4JB.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 5
+          },
+          {
+            "route": "/assets/redux-D4X1iGJA.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 5
+          },
+          {
+            "route": "/assets/vendor-BLdeEz7I.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 5
+          },
+          {
+            "route": "/assets/icons-BLJ5AHPe.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 5
+          },
+          {
+            "route": "/assets/index-CJQSTF1H.css",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 6
+          },
+          {
+            "route": "/assets/CustomerLayout-B8qu77Pi.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 5
+          },
+          {
+            "route": "/assets/workspace-CBPxwCA7.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 6
+          },
+          {
+            "route": "/assets/queryWarmup-DGJBNwWf.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 6
+          },
+          {
+            "route": "/assets/pagination-DTs7xZ2Y.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 6
+          },
+          {
+            "route": "/assets/catalog-BQalqAdz.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 6
+          },
+          {
+            "route": "/assets/accounting-C-PSrQvD.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 6
+          },
+          {
+            "route": "/assets/workspace-C-uv-G5R.css",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 7
+          },
+          {
+            "route": "/assets/RouteContent-CMPu4F7e.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 7
+          },
+          {
+            "route": "/assets/Skeleton-BaKCnOYF.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/assets/Modal-reVM5Jaj.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/assets/useDebouncedValue-CiSmTs1T.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/assets/useCart-CA3YvrE1.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/assets/formatters-BbYLNLDx.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 10
+          },
+          {
+            "route": "/assets/useInfiniteProducts-D1Lcp9ai.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 10
+          },
+          {
+            "route": "/assets/imageSrc-nLH0sQ8w.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 12
+          },
+          {
+            "route": "/assets/CustomerLayout-CBrNu-ru.css",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/api/v1/auth/refresh",
+            "method": "POST",
+            "initiator": "script",
+            "status": 401,
+            "bytes": 1220,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/api/v1/storefront/:slug",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1543,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/assets/StoreFront-DDfL2shO.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 2
+          },
+          {
+            "route": "/assets/useSavedSearchParams-VQGgcuda.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 2
+          },
+          {
+            "route": "/assets/StoreFront-D3lhw2Xf.css",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 3
+          },
+          {
+            "route": "/api/v1/storefront/:slug/products?limit&page",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1942,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/api/v1/storefront/:slug/categories",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1117,
+            "elapsedMs": 9
+          }
+        ]
+      },
+      {
+        "usefulMs": 178,
+        "lcpMs": 84,
+        "cls": 0,
+        "longTasksMs": [],
+        "eventsMs": [],
+        "startupMarks": [],
+        "diagnostics": null,
+        "navigationMs": 29.100000001490116,
+        "domContentLoadedMs": 24.600000001490116,
+        "resourceTransferBytes": 2636,
+        "swReady": true,
+        "swControlled": true,
+        "storageUsageBytes": 1839041,
+        "heapBytes": 12700000,
+        "taskDurationMs": 360.803,
+        "cdpHeapBytes": 11694588,
+        "apiRequests": 4,
+        "apiBytes": 5822,
+        "duplicateApiRoutes": [],
+        "network": [
+          {
+            "route": "/s/:slug/",
+            "method": "GET",
+            "initiator": "other",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 4
+          },
+          {
+            "route": "/startup.css",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 1
+          },
+          {
+            "route": "/assets/index-CkfXI4JB.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 5
+          },
+          {
+            "route": "/assets/redux-D4X1iGJA.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 5
+          },
+          {
+            "route": "/assets/vendor-BLdeEz7I.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 5
+          },
+          {
+            "route": "/assets/icons-BLJ5AHPe.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 6
+          },
+          {
+            "route": "/assets/index-CJQSTF1H.css",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 6
+          },
+          {
+            "route": "/assets/CustomerLayout-B8qu77Pi.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 3
+          },
+          {
+            "route": "/assets/workspace-CBPxwCA7.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 3
+          },
+          {
+            "route": "/assets/queryWarmup-DGJBNwWf.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 6
+          },
+          {
+            "route": "/assets/pagination-DTs7xZ2Y.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 6
+          },
+          {
+            "route": "/assets/catalog-BQalqAdz.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 7
+          },
+          {
+            "route": "/assets/accounting-C-PSrQvD.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 7
+          },
+          {
+            "route": "/assets/workspace-C-uv-G5R.css",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 7
+          },
+          {
+            "route": "/assets/RouteContent-CMPu4F7e.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/assets/Skeleton-BaKCnOYF.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 10
+          },
+          {
+            "route": "/assets/Modal-reVM5Jaj.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 10
+          },
+          {
+            "route": "/assets/useDebouncedValue-CiSmTs1T.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 10
+          },
+          {
+            "route": "/assets/useCart-CA3YvrE1.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 7
+          },
+          {
+            "route": "/assets/formatters-BbYLNLDx.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 11
+          },
+          {
+            "route": "/assets/useInfiniteProducts-D1Lcp9ai.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 12
+          },
+          {
+            "route": "/assets/imageSrc-nLH0sQ8w.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 15
+          },
+          {
+            "route": "/assets/CustomerLayout-CBrNu-ru.css",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 10
+          },
+          {
+            "route": "/api/v1/auth/refresh",
+            "method": "POST",
+            "initiator": "script",
+            "status": 401,
+            "bytes": 1220,
+            "elapsedMs": 10
+          },
+          {
+            "route": "/api/v1/storefront/:slug",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1543,
+            "elapsedMs": 7
+          },
+          {
+            "route": "/assets/StoreFront-DDfL2shO.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 2
+          },
+          {
+            "route": "/assets/useSavedSearchParams-VQGgcuda.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 2
+          },
+          {
+            "route": "/assets/StoreFront-D3lhw2Xf.css",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 0,
+            "elapsedMs": 2
+          },
+          {
+            "route": "/api/v1/storefront/:slug/products?limit&page",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1942,
+            "elapsedMs": 10
+          },
+          {
+            "route": "/api/v1/storefront/:slug/categories",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1117,
+            "elapsedMs": 10
+          }
+        ]
+      }
+    ],
+    "ownerCold": [
+      {
+        "usefulMs": 486.30000000447035,
+        "lcpMs": 208,
+        "cls": 0.0003029979224390282,
+        "longTasksMs": [],
+        "eventsMs": [],
+        "startupMarks": [],
+        "diagnostics": null,
+        "navigationMs": 227.89999999850988,
+        "domContentLoadedMs": 47.600000001490116,
+        "resourceTransferBytes": 183422,
+        "swReady": true,
+        "swControlled": true,
+        "storageUsageBytes": 1838344,
+        "heapBytes": 10000000,
+        "taskDurationMs": 237.079,
+        "cdpHeapBytes": 8436048,
+        "apiRequests": 8,
+        "apiBytes": 11675,
+        "duplicateApiRoutes": [],
+        "network": [
+          {
+            "route": "/store/dashboard",
+            "method": "GET",
+            "initiator": "other",
+            "status": 200,
+            "bytes": 1054,
+            "elapsedMs": 3
+          },
+          {
+            "route": "/startup.css",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 858,
+            "elapsedMs": 4
+          },
+          {
+            "route": "/assets/index-CkfXI4JB.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 64913,
+            "elapsedMs": 13
+          },
+          {
+            "route": "/assets/redux-D4X1iGJA.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 17126,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/assets/vendor-BLdeEz7I.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 57398,
+            "elapsedMs": 14
+          },
+          {
+            "route": "/assets/icons-BLJ5AHPe.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 8633,
+            "elapsedMs": 10
+          },
+          {
+            "route": "/assets/index-CJQSTF1H.css",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 11947,
+            "elapsedMs": 10
+          },
+          {
+            "route": "/api/v1/auth/refresh",
+            "method": "POST",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 2309,
+            "elapsedMs": 24
+          },
+          {
+            "route": "/assets/StoreOwnerLayout-DJynWqNA.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 6
+          },
+          {
+            "route": "/assets/useAuth-DiSK-OCi.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1007,
+            "elapsedMs": 6
+          },
+          {
+            "route": "/assets/formatDistanceToNow-_D7hjENv.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1651,
+            "elapsedMs": 11
+          },
+          {
+            "route": "/assets/en-US-wfBU2YNu.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 3062,
+            "elapsedMs": 14
+          },
+          {
+            "route": "/assets/workspace-CBPxwCA7.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 13
+          },
+          {
+            "route": "/assets/queryWarmup-DGJBNwWf.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 814,
+            "elapsedMs": 11
+          },
+          {
+            "route": "/assets/pagination-DTs7xZ2Y.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 346,
+            "elapsedMs": 12
+          },
+          {
+            "route": "/assets/catalog-BQalqAdz.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 797,
+            "elapsedMs": 12
+          },
+          {
+            "route": "/assets/accounting-C-PSrQvD.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 746,
+            "elapsedMs": 13
+          },
+          {
+            "route": "/assets/workspace-C-uv-G5R.css",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 7
+          },
+          {
+            "route": "/assets/Modal-reVM5Jaj.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1874,
+            "elapsedMs": 18
+          },
+          {
+            "route": "/assets/RouteContent-CMPu4F7e.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 14
+          },
+          {
+            "route": "/assets/Skeleton-BaKCnOYF.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 889,
+            "elapsedMs": 18
+          },
+          {
+            "route": "/assets/index-D5vgFwSD.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 12
+          },
+          {
+            "route": "/socket.io/?EIO&t&transport",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 334,
+            "elapsedMs": 6
+          },
+          {
+            "route": "/socket.io/?EIO&sid&t&transport",
+            "method": "POST",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 253,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/socket.io/?EIO&sid&t&transport",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 247,
+            "elapsedMs": 13
+          },
+          {
+            "route": "/assets/Dashboard-DNOA6umv.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 5
+          },
+          {
+            "route": "/assets/Badge-BxF1O_7u.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1272,
+            "elapsedMs": 10
+          },
+          {
+            "route": "/assets/EmptyState-Cmxnd-ji.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 923,
+            "elapsedMs": 10
+          },
+          {
+            "route": "/assets/formatters-BbYLNLDx.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1026,
+            "elapsedMs": 10
+          },
+          {
+            "route": "/socket.io/?EIO&sid&t&transport",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 215,
+            "elapsedMs": 101
+          },
+          {
+            "route": "/api/v1/sync/revision",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1132,
+            "elapsedMs": 10
+          },
+          {
+            "route": "/api/v1/notifications/unread-count",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1143,
+            "elapsedMs": 21
+          },
+          {
+            "route": "/api/v1/notifications?limit",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1229,
+            "elapsedMs": 31
+          },
+          {
+            "route": "/api/v1/auth/me",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1996,
+            "elapsedMs": 31
+          },
+          {
+            "route": "/api/v1/dashboard",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1410,
+            "elapsedMs": 33
+          },
+          {
+            "route": "/api/v1/storefront/:slug/admin/orders/payment-queue?limit",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1228,
+            "elapsedMs": 35
+          },
+          {
+            "route": "/api/v1/packing/admin/queue?limit",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1228,
+            "elapsedMs": 46
+          }
+        ]
+      },
+      {
+        "usefulMs": 467,
+        "lcpMs": 208,
+        "cls": 0.0003029979224390282,
+        "longTasksMs": [],
+        "eventsMs": [],
+        "startupMarks": [],
+        "diagnostics": null,
+        "navigationMs": 230.79999999701977,
+        "domContentLoadedMs": 49.399999998509884,
+        "resourceTransferBytes": 183418,
+        "swReady": true,
+        "swControlled": true,
+        "storageUsageBytes": 1838344,
+        "heapBytes": 10000000,
+        "taskDurationMs": 239.039,
+        "cdpHeapBytes": 8525876,
+        "apiRequests": 8,
+        "apiBytes": 11671,
+        "duplicateApiRoutes": [],
+        "network": [
+          {
+            "route": "/store/dashboard",
+            "method": "GET",
+            "initiator": "other",
+            "status": 200,
+            "bytes": 1054,
+            "elapsedMs": 3
+          },
+          {
+            "route": "/startup.css",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 858,
+            "elapsedMs": 4
+          },
+          {
+            "route": "/assets/index-CkfXI4JB.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 64913,
+            "elapsedMs": 11
+          },
+          {
+            "route": "/assets/redux-D4X1iGJA.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 17126,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/assets/vendor-BLdeEz7I.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 57398,
+            "elapsedMs": 13
+          },
+          {
+            "route": "/assets/icons-BLJ5AHPe.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 8633,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/assets/index-CJQSTF1H.css",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 11947,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/api/v1/auth/refresh",
+            "method": "POST",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 2305,
+            "elapsedMs": 21
+          },
+          {
+            "route": "/assets/StoreOwnerLayout-DJynWqNA.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 4
+          },
+          {
+            "route": "/assets/useAuth-DiSK-OCi.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1007,
+            "elapsedMs": 5
+          },
+          {
+            "route": "/assets/formatDistanceToNow-_D7hjENv.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1651,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/assets/en-US-wfBU2YNu.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 3062,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/assets/workspace-CBPxwCA7.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/assets/queryWarmup-DGJBNwWf.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 814,
+            "elapsedMs": 6
+          },
+          {
+            "route": "/assets/pagination-DTs7xZ2Y.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 346,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/assets/catalog-BQalqAdz.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 797,
+            "elapsedMs": 11
+          },
+          {
+            "route": "/assets/accounting-C-PSrQvD.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 746,
+            "elapsedMs": 11
+          },
+          {
+            "route": "/assets/workspace-C-uv-G5R.css",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 5
+          },
+          {
+            "route": "/assets/Modal-reVM5Jaj.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1874,
+            "elapsedMs": 16
+          },
+          {
+            "route": "/assets/RouteContent-CMPu4F7e.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 11
+          },
+          {
+            "route": "/assets/Skeleton-BaKCnOYF.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 889,
+            "elapsedMs": 16
+          },
+          {
+            "route": "/assets/index-D5vgFwSD.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 12
+          },
+          {
+            "route": "/socket.io/?EIO&t&transport",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 334,
+            "elapsedMs": 6
+          },
+          {
+            "route": "/socket.io/?EIO&sid&t&transport",
+            "method": "POST",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 253,
+            "elapsedMs": 10
+          },
+          {
+            "route": "/socket.io/?EIO&sid&t&transport",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 247,
+            "elapsedMs": 13
+          },
+          {
+            "route": "/assets/Dashboard-DNOA6umv.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 6
+          },
+          {
+            "route": "/assets/Badge-BxF1O_7u.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1272,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/assets/EmptyState-Cmxnd-ji.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 923,
+            "elapsedMs": 10
+          },
+          {
+            "route": "/assets/formatters-BbYLNLDx.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1026,
+            "elapsedMs": 10
+          },
+          {
+            "route": "/socket.io/?EIO&sid&t&transport",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 215,
+            "elapsedMs": 101
+          },
+          {
+            "route": "/api/v1/sync/revision",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1132,
+            "elapsedMs": 11
+          },
+          {
+            "route": "/api/v1/notifications/unread-count",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1143,
+            "elapsedMs": 16
+          },
+          {
+            "route": "/api/v1/notifications?limit",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1229,
+            "elapsedMs": 25
+          },
+          {
+            "route": "/api/v1/auth/me",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1996,
+            "elapsedMs": 25
+          },
+          {
+            "route": "/api/v1/dashboard",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1410,
+            "elapsedMs": 26
+          },
+          {
+            "route": "/api/v1/storefront/:slug/admin/orders/payment-queue?limit",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1228,
+            "elapsedMs": 26
+          },
+          {
+            "route": "/api/v1/packing/admin/queue?limit",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1228,
+            "elapsedMs": 38
+          }
+        ]
+      },
+      {
+        "usefulMs": 480.1000000014901,
+        "lcpMs": 208,
+        "cls": 0.0003029979224390282,
+        "longTasksMs": [],
+        "eventsMs": [],
+        "startupMarks": [],
+        "diagnostics": null,
+        "navigationMs": 235.39999999850988,
+        "domContentLoadedMs": 50.899999998509884,
+        "resourceTransferBytes": 183420,
+        "swReady": true,
+        "swControlled": true,
+        "storageUsageBytes": 1838344,
+        "heapBytes": 10000000,
+        "taskDurationMs": 232.16600000000003,
+        "cdpHeapBytes": 8508720,
+        "apiRequests": 8,
+        "apiBytes": 11673,
+        "duplicateApiRoutes": [],
+        "network": [
+          {
+            "route": "/store/dashboard",
+            "method": "GET",
+            "initiator": "other",
+            "status": 200,
+            "bytes": 1054,
+            "elapsedMs": 4
+          },
+          {
+            "route": "/startup.css",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 858,
+            "elapsedMs": 4
+          },
+          {
+            "route": "/assets/index-CkfXI4JB.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 64913,
+            "elapsedMs": 13
+          },
+          {
+            "route": "/assets/redux-D4X1iGJA.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 17126,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/assets/vendor-BLdeEz7I.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 57398,
+            "elapsedMs": 13
+          },
+          {
+            "route": "/assets/icons-BLJ5AHPe.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 8633,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/assets/index-CJQSTF1H.css",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 11947,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/api/v1/auth/refresh",
+            "method": "POST",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 2307,
+            "elapsedMs": 24
+          },
+          {
+            "route": "/assets/StoreOwnerLayout-DJynWqNA.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 5
+          },
+          {
+            "route": "/assets/useAuth-DiSK-OCi.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1007,
+            "elapsedMs": 5
+          },
+          {
+            "route": "/assets/formatDistanceToNow-_D7hjENv.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1651,
+            "elapsedMs": 11
+          },
+          {
+            "route": "/assets/en-US-wfBU2YNu.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 3062,
+            "elapsedMs": 11
+          },
+          {
+            "route": "/assets/workspace-CBPxwCA7.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/assets/queryWarmup-DGJBNwWf.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 814,
+            "elapsedMs": 11
+          },
+          {
+            "route": "/assets/pagination-DTs7xZ2Y.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 346,
+            "elapsedMs": 11
+          },
+          {
+            "route": "/assets/catalog-BQalqAdz.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 797,
+            "elapsedMs": 13
+          },
+          {
+            "route": "/assets/accounting-C-PSrQvD.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 746,
+            "elapsedMs": 13
+          },
+          {
+            "route": "/assets/workspace-C-uv-G5R.css",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 7
+          },
+          {
+            "route": "/assets/Modal-reVM5Jaj.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1874,
+            "elapsedMs": 17
+          },
+          {
+            "route": "/assets/RouteContent-CMPu4F7e.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 14
+          },
+          {
+            "route": "/assets/Skeleton-BaKCnOYF.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 889,
+            "elapsedMs": 17
+          },
+          {
+            "route": "/assets/index-D5vgFwSD.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 12
+          },
+          {
+            "route": "/socket.io/?EIO&t&transport",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 334,
+            "elapsedMs": 6
+          },
+          {
+            "route": "/socket.io/?EIO&sid&t&transport",
+            "method": "POST",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 253,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/socket.io/?EIO&sid&t&transport",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 247,
+            "elapsedMs": 10
+          },
+          {
+            "route": "/assets/Dashboard-DNOA6umv.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 5
+          },
+          {
+            "route": "/assets/Badge-BxF1O_7u.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1272,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/assets/EmptyState-Cmxnd-ji.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 923,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/assets/formatters-BbYLNLDx.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1026,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/socket.io/?EIO&sid&t&transport",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 215,
+            "elapsedMs": 108
+          },
+          {
+            "route": "/api/v1/sync/revision",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1132,
+            "elapsedMs": 13
+          },
+          {
+            "route": "/api/v1/notifications/unread-count",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1143,
+            "elapsedMs": 17
+          },
+          {
+            "route": "/api/v1/notifications?limit",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1229,
+            "elapsedMs": 22
+          },
+          {
+            "route": "/api/v1/auth/me",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1996,
+            "elapsedMs": 29
+          },
+          {
+            "route": "/api/v1/dashboard",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1410,
+            "elapsedMs": 29
+          },
+          {
+            "route": "/api/v1/storefront/:slug/admin/orders/payment-queue?limit",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1228,
+            "elapsedMs": 38
+          },
+          {
+            "route": "/api/v1/packing/admin/queue?limit",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1228,
+            "elapsedMs": 43
+          }
+        ]
+      },
+      {
+        "usefulMs": 479.20000000298023,
+        "lcpMs": 212,
+        "cls": 0.0003029979224390282,
+        "longTasksMs": [],
+        "eventsMs": [],
+        "startupMarks": [],
+        "diagnostics": null,
+        "navigationMs": 239.60000000149012,
+        "domContentLoadedMs": 48.100000001490116,
+        "resourceTransferBytes": 183421,
+        "swReady": true,
+        "swControlled": true,
+        "storageUsageBytes": 1838344,
+        "heapBytes": 10000000,
+        "taskDurationMs": 236.067,
+        "cdpHeapBytes": 8402020,
+        "apiRequests": 8,
+        "apiBytes": 11674,
+        "duplicateApiRoutes": [],
+        "network": [
+          {
+            "route": "/store/dashboard",
+            "method": "GET",
+            "initiator": "other",
+            "status": 200,
+            "bytes": 1054,
+            "elapsedMs": 3
+          },
+          {
+            "route": "/startup.css",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 858,
+            "elapsedMs": 4
+          },
+          {
+            "route": "/assets/index-CkfXI4JB.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 64913,
+            "elapsedMs": 13
+          },
+          {
+            "route": "/assets/redux-D4X1iGJA.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 17126,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/assets/vendor-BLdeEz7I.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 57398,
+            "elapsedMs": 14
+          },
+          {
+            "route": "/assets/icons-BLJ5AHPe.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 8633,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/assets/index-CJQSTF1H.css",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 11947,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/api/v1/auth/refresh",
+            "method": "POST",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 2308,
+            "elapsedMs": 24
+          },
+          {
+            "route": "/assets/StoreOwnerLayout-DJynWqNA.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 3
+          },
+          {
+            "route": "/assets/useAuth-DiSK-OCi.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1007,
+            "elapsedMs": 3
+          },
+          {
+            "route": "/assets/formatDistanceToNow-_D7hjENv.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1651,
+            "elapsedMs": 5
+          },
+          {
+            "route": "/assets/en-US-wfBU2YNu.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 3062,
+            "elapsedMs": 10
+          },
+          {
+            "route": "/assets/workspace-CBPxwCA7.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 4
+          },
+          {
+            "route": "/assets/queryWarmup-DGJBNwWf.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 814,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/assets/pagination-DTs7xZ2Y.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 346,
+            "elapsedMs": 12
+          },
+          {
+            "route": "/assets/catalog-BQalqAdz.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 797,
+            "elapsedMs": 12
+          },
+          {
+            "route": "/assets/accounting-C-PSrQvD.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 746,
+            "elapsedMs": 16
+          },
+          {
+            "route": "/assets/workspace-C-uv-G5R.css",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 6
+          },
+          {
+            "route": "/assets/Modal-reVM5Jaj.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1874,
+            "elapsedMs": 22
+          },
+          {
+            "route": "/assets/RouteContent-CMPu4F7e.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 15
+          },
+          {
+            "route": "/assets/Skeleton-BaKCnOYF.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 889,
+            "elapsedMs": 22
+          },
+          {
+            "route": "/assets/index-D5vgFwSD.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 15
+          },
+          {
+            "route": "/socket.io/?EIO&t&transport",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 334,
+            "elapsedMs": 6
+          },
+          {
+            "route": "/socket.io/?EIO&sid&t&transport",
+            "method": "POST",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 253,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/socket.io/?EIO&sid&t&transport",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 247,
+            "elapsedMs": 12
+          },
+          {
+            "route": "/assets/Dashboard-DNOA6umv.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 5
+          },
+          {
+            "route": "/assets/Badge-BxF1O_7u.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1272,
+            "elapsedMs": 10
+          },
+          {
+            "route": "/assets/EmptyState-Cmxnd-ji.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 923,
+            "elapsedMs": 10
+          },
+          {
+            "route": "/assets/formatters-BbYLNLDx.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1026,
+            "elapsedMs": 10
+          },
+          {
+            "route": "/socket.io/?EIO&sid&t&transport",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 215,
+            "elapsedMs": 100
+          },
+          {
+            "route": "/api/v1/sync/revision",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1132,
+            "elapsedMs": 14
+          },
+          {
+            "route": "/api/v1/notifications/unread-count",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1143,
+            "elapsedMs": 19
+          },
+          {
+            "route": "/api/v1/notifications?limit",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1229,
+            "elapsedMs": 25
+          },
+          {
+            "route": "/api/v1/auth/me",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1996,
+            "elapsedMs": 27
+          },
+          {
+            "route": "/api/v1/dashboard",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1410,
+            "elapsedMs": 28
+          },
+          {
+            "route": "/api/v1/storefront/:slug/admin/orders/payment-queue?limit",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1228,
+            "elapsedMs": 30
+          },
+          {
+            "route": "/api/v1/packing/admin/queue?limit",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1228,
+            "elapsedMs": 41
+          }
+        ]
+      },
+      {
+        "usefulMs": 471.1000000014901,
+        "lcpMs": 204,
+        "cls": 0.0003029979224390282,
+        "longTasksMs": [],
+        "eventsMs": [],
+        "startupMarks": [],
+        "diagnostics": null,
+        "navigationMs": 222,
+        "domContentLoadedMs": 47.70000000298023,
+        "resourceTransferBytes": 183416,
+        "swReady": true,
+        "swControlled": true,
+        "storageUsageBytes": 1838344,
+        "heapBytes": 10000000,
+        "taskDurationMs": 234.065,
+        "cdpHeapBytes": 8518808,
+        "apiRequests": 8,
+        "apiBytes": 11669,
+        "duplicateApiRoutes": [],
+        "network": [
+          {
+            "route": "/store/dashboard",
+            "method": "GET",
+            "initiator": "other",
+            "status": 200,
+            "bytes": 1054,
+            "elapsedMs": 3
+          },
+          {
+            "route": "/startup.css",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 858,
+            "elapsedMs": 4
+          },
+          {
+            "route": "/assets/index-CkfXI4JB.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 64913,
+            "elapsedMs": 12
+          },
+          {
+            "route": "/assets/redux-D4X1iGJA.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 17126,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/assets/vendor-BLdeEz7I.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 57398,
+            "elapsedMs": 12
+          },
+          {
+            "route": "/assets/icons-BLJ5AHPe.js",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 8633,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/assets/index-CJQSTF1H.css",
+            "method": "GET",
+            "initiator": "parser",
+            "status": 200,
+            "bytes": 11947,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/api/v1/auth/refresh",
+            "method": "POST",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 2303,
+            "elapsedMs": 22
+          },
+          {
+            "route": "/assets/StoreOwnerLayout-DJynWqNA.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 5
+          },
+          {
+            "route": "/assets/useAuth-DiSK-OCi.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1007,
+            "elapsedMs": 5
+          },
+          {
+            "route": "/assets/formatDistanceToNow-_D7hjENv.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1651,
+            "elapsedMs": 5
+          },
+          {
+            "route": "/assets/en-US-wfBU2YNu.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 3062,
+            "elapsedMs": 11
+          },
+          {
+            "route": "/assets/workspace-CBPxwCA7.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 12
+          },
+          {
+            "route": "/assets/queryWarmup-DGJBNwWf.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 814,
+            "elapsedMs": 10
+          },
+          {
+            "route": "/assets/pagination-DTs7xZ2Y.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 346,
+            "elapsedMs": 10
+          },
+          {
+            "route": "/assets/catalog-BQalqAdz.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 797,
+            "elapsedMs": 11
+          },
+          {
+            "route": "/assets/accounting-C-PSrQvD.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 746,
+            "elapsedMs": 10
+          },
+          {
+            "route": "/assets/workspace-C-uv-G5R.css",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 7
+          },
+          {
+            "route": "/assets/Modal-reVM5Jaj.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1874,
+            "elapsedMs": 16
+          },
+          {
+            "route": "/assets/RouteContent-CMPu4F7e.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 13
+          },
+          {
+            "route": "/assets/Skeleton-BaKCnOYF.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 889,
+            "elapsedMs": 16
+          },
+          {
+            "route": "/assets/index-D5vgFwSD.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 12
+          },
+          {
+            "route": "/socket.io/?EIO&t&transport",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 334,
+            "elapsedMs": 6
+          },
+          {
+            "route": "/socket.io/?EIO&sid&t&transport",
+            "method": "POST",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 253,
+            "elapsedMs": 8
+          },
+          {
+            "route": "/socket.io/?EIO&sid&t&transport",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 247,
+            "elapsedMs": 11
+          },
+          {
+            "route": "/assets/Dashboard-DNOA6umv.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 180,
+            "elapsedMs": 4
+          },
+          {
+            "route": "/assets/Badge-BxF1O_7u.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1272,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/assets/EmptyState-Cmxnd-ji.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 923,
+            "elapsedMs": 9
+          },
+          {
+            "route": "/assets/formatters-BbYLNLDx.js",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1026,
+            "elapsedMs": 10
+          },
+          {
+            "route": "/socket.io/?EIO&sid&t&transport",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 215,
+            "elapsedMs": 103
+          },
+          {
+            "route": "/api/v1/sync/revision",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1132,
+            "elapsedMs": 12
+          },
+          {
+            "route": "/api/v1/notifications/unread-count",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1143,
+            "elapsedMs": 16
+          },
+          {
+            "route": "/api/v1/notifications?limit",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1229,
+            "elapsedMs": 21
+          },
+          {
+            "route": "/api/v1/auth/me",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1996,
+            "elapsedMs": 28
+          },
+          {
+            "route": "/api/v1/dashboard",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1410,
+            "elapsedMs": 29
+          },
+          {
+            "route": "/api/v1/storefront/:slug/admin/orders/payment-queue?limit",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1228,
+            "elapsedMs": 29
+          },
+          {
+            "route": "/api/v1/packing/admin/queue?limit",
+            "method": "GET",
+            "initiator": "script",
+            "status": 200,
+            "bytes": 1228,
+            "elapsedMs": 39
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,3 +1,4 @@
+import { useIdempotentSubmission } from '../../../hooks/useIdempotentSubmission';
 import { useSavedViewState } from '../../../offline/useSavedViewState';
 import { usePagination } from '../../../hooks/usePagination';
 import Pagination from '../../../components/ui/Pagination';
@@ -96,6 +97,7 @@ function CreateReturnForm({ type, onSuccess, onCancel }) {
   const orders = ordersData?.data ?? [];
 
   const [createReturn, { isLoading }] = useCreateReturnMutation();
+  const { submit: submitCreation, retryPending } = useIdempotentSubmission(createReturn, 'return:create', { persist: true });
 
   const addReturnItem = (product, variant) => {
     setItems((prev) => [
@@ -140,10 +142,10 @@ function CreateReturnForm({ type, onSuccess, onCancel }) {
     setExchangeItems((arr) => arr.map((i) => (i._id === id ? { ...i, [field]: val } : i)));
 
   const handleSubmit = async () => {
-    if (type === 'customer_return' && !selectedOrder) return toast.error('Select the original order');
-    if (!items.length) return toast.error('Add at least one item');
+    if (!retryPending && type === 'customer_return' && !selectedOrder) return toast.error('Select the original order');
+    if (!retryPending && !items.length) return toast.error('Add at least one item');
     try {
-      await createReturn({
+      await submitCreation({
         type,
         orderId: selectedOrder?._id,
         items: items.map(({ productId, variantId, qty, reason, condition, restockItem }) =>
@@ -152,7 +154,7 @@ function CreateReturnForm({ type, onSuccess, onCancel }) {
         refundMethod,
         adjustSupplierBalance: adjustBalance,
         notes,
-      }).unwrap();
+      });
       toast.success('Return created');
       onSuccess();
     } catch (err) {
@@ -346,10 +348,10 @@ function CreateReturnForm({ type, onSuccess, onCancel }) {
 
       <div className="flex gap-3">
         <button onClick={onCancel} className="flex-1 py-3 rounded-xl border border-navy-600 text-slate-400 font-medium text-sm">Cancel</button>
-        <button disabled={isLoading || !items.length} onClick={handleSubmit}
+        <button disabled={isLoading || (!retryPending && !items.length)} onClick={handleSubmit}
           className="flex-1 py-3 rounded-xl bg-gold-500 text-navy-950 font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-50">
           {isLoading && <RefreshCw size={14} className="animate-spin" />}
-          Create Return
+          {retryPending ? 'Retry original return' : 'Create Return'}
         </button>
       </div>
 
@@ -496,13 +498,13 @@ export default function ReturnsPage() {
       {canProcess && <div className="grid grid-cols-2 gap-3">
         <div className="bg-navy-800 border border-navy-700/60 rounded-xl p-4">
           <p className="text-xs text-slate-500">Customer Returns (processed)</p>
-          <p className="text-lg font-bold text-slate-100">{customerStats?.count ?? 0}</p>
-          <p className="text-sm text-red-400 font-medium">{fmt(customerStats?.totalRefund)}</p>
+          <p className="text-lg font-bold text-slate-100">{statsData ? customerStats?.count ?? 0 : '—'}</p>
+          <p className="text-sm text-red-400 font-medium">{statsData ? fmt(customerStats?.totalRefund ?? 0) : '—'}</p>
         </div>
         <div className="bg-navy-800 border border-navy-700/60 rounded-xl p-4">
           <p className="text-xs text-slate-500">Purchase Returns (processed)</p>
-          <p className="text-lg font-bold text-slate-100">{purchaseStats?.count ?? 0}</p>
-          <p className="text-sm text-blue-400 font-medium">{fmt(purchaseStats?.totalValue)}</p>
+          <p className="text-lg font-bold text-slate-100">{statsData ? purchaseStats?.count ?? 0 : '—'}</p>
+          <p className="text-sm text-blue-400 font-medium">{statsData ? fmt(purchaseStats?.totalValue ?? 0) : '—'}</p>
         </div>
       </div>}
 

@@ -1,0 +1,14 @@
+{
+  "files": 439,
+  "imports": 2636,
+  "endpoints": 187,
+  "serverRouteRegistrations": 254,
+  "globTargets": 27,
+  "nonLiteralImports": 1,
+  "parseErrors": [],
+  "unreachableClientModules": [
+    "client/src/app/workspaceWarmup.js",
+    "client/src/components/shared/RoleGuard.jsx",
+    "client/src/components/ui/index.js"
+  ]
+}

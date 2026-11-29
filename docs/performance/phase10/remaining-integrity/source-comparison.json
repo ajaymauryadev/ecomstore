@@ -1,0 +1,13 @@
+{
+  "baseline": "docs/performance/phase9/remaining-cleanup/inventory-after.json",
+  "changedCode": [
+    "client/e2e-isolated/phase10-reliability.spec.js",
+    "server/test/api.security.test.js"
+  ],
+  "onlyExpectedTestsChanged": true,
+  "changedContracts": [],
+  "contractFiles": 174,
+  "runtimeContractsUnchanged": true,
+  "manifestsAndLockfilesUnchanged": true,
+  "parseErrors": []
+}

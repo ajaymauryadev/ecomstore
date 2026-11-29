@@ -1,0 +1,132 @@
+client/src\app\workspaceWarmup.js:9:export const loadPOS = () => import('../pages/store-owner/pos/POSPage');
+client/src\app\workspaceWarmup.js:10:export const loadProducts = () => import('../pages/store-owner/products/ProductList');
+client/src\app\workspaceWarmup.js:11:export const loadOwnerOrders = () => import('../pages/store-owner/orders/OrdersManagement');
+client/src\app\workspaceWarmup.js:12:export const loadStaffOrders = () => import('../pages/staff/OperationalOrdersPage');
+client/src\app\routePrefetch.js:4:  SuperAdminLayout: () => import('../components/layout/SuperAdminLayout'),
+client/src\app\routePrefetch.js:5:  StoreOwnerLayout: () => import('../components/layout/StoreOwnerLayout'),
+client/src\app\routePrefetch.js:6:  StaffLayout: () => import('../components/layout/StaffLayout'),
+client/src\app\routePrefetch.js:7:  CustomerLayout: () => import('../components/layout/CustomerLayout'),
+client/src\app\routePrefetch.js:8:  Login: () => import('../pages/auth/Login'),
+client/src\app\routePrefetch.js:9:  Register: () => import('../pages/auth/Register'),
+client/src\app\routePrefetch.js:10:  StoreOwnerDashboard: () => import('../pages/store-owner/Dashboard'),
+client/src\app\routePrefetch.js:11:  StaffDashboard: () => import('../pages/staff/Dashboard'),
+client/src\app\routePrefetch.js:12:  StaffOrdersPage: () => import('../pages/staff/StaffOrdersPage'),
+client/src\app\routePrefetch.js:13:  StaffPackingPage: () => import('../pages/staff/StaffPackingPage'),
+client/src\app\routePrefetch.js:14:  DeliveryOrdersPage: () => import('../pages/delivery/DeliveryOrdersPage'),
+client/src\app\routePrefetch.js:15:  StoreFront: () => import('../pages/customer/StoreFront'),
+client/src\app\routePrefetch.js:16:  ProductDetail: () => import('../pages/customer/ProductDetail'),
+client/src\app\routePrefetch.js:17:  CartPage: () => import('../pages/customer/CartPage'),
+client/src\app\routePrefetch.js:18:  Checkout: () => import('../pages/customer/Checkout'),
+client/src\app\routePrefetch.js:19:  OrderTracking: () => import('../pages/customer/OrderTracking'),
+client/src\app\routePrefetch.js:20:  OrderHistory: () => import('../pages/customer/OrderHistory'),
+client/src\app\routePrefetch.js:21:  AccountPage: () => import('../pages/customer/AccountPage'),
+client/src\app\routePrefetch.js:22:  CustomerAuth: () => import('../pages/customer/CustomerAuth'),
+client/src\app\routePrefetch.js:23:  NotFound: () => import('../pages/NotFound'),
+client/src\app\routePrefetch.js:24:  ProductForm: () => import('../pages/store-owner/products/ProductForm'),
+client/src\app\routePrefetch.js:25:  CategoriesPage: () => import('../pages/store-owner/categories/CategoriesPage'),
+client/src\app\routePrefetch.js:26:  SuppliersPage: () => import('../pages/store-owner/suppliers/SuppliersPage'),
+client/src\app\routePrefetch.js:27:  PurchaseList: () => import('../pages/store-owner/purchases/PurchaseList'),
+client/src\app\routePrefetch.js:28:  PurchaseForm: () => import('../pages/store-owner/purchases/PurchaseForm'),
+client/src\app\routePrefetch.js:29:  InventoryDashboard: () => import('../pages/store-owner/inventory/InventoryDashboard'),
+client/src\app\routePrefetch.js:30:  LowStockPage: () => import('../pages/store-owner/inventory/LowStockPage'),
+client/src\app\routePrefetch.js:31:  StockLedgerPage: () => import('../pages/store-owner/inventory/StockLedgerPage'),
+client/src\app\routePrefetch.js:32:  PaymentVerificationPage: () => import('../pages/store-owner/orders/PaymentVerificationPage'),
+client/src\app\routePrefetch.js:33:  PackingVerificationPage: () => import('../pages/store-owner/orders/PackingVerificationPage'),
+client/src\app\routePrefetch.js:34:  StaffActivityPage: () => import('../pages/store-owner/orders/StaffActivityPage'),
+client/src\app\routePrefetch.js:35:  DailyClosingPage: () => import('../pages/store-owner/daily-closing/DailyClosingPage'),
+client/src\app\routePrefetch.js:36:  ReturnsPage: () => import('../pages/store-owner/returns/ReturnsPage'),
+client/src\app\routePrefetch.js:37:  UdharPage: () => import('../pages/store-owner/accounting/UdharPage'),
+client/src\app\routePrefetch.js:38:  ExpensesPage: () => import('../pages/store-owner/accounting/ExpensesPage'),
+client/src\app\routePrefetch.js:39:  SalaryPage: () => import('../pages/store-owner/accounting/SalaryPage'),
+client/src\app\routePrefetch.js:40:  SupplierPaymentsPage: () => import('../pages/store-owner/accounting/SupplierPaymentsPage'),
+client/src\app\routePrefetch.js:41:  ProfitLossPage: () => import('../pages/store-owner/accounting/ProfitLossPage'),
+client/src\app\routePrefetch.js:42:  ReportsPage: () => import('../pages/store-owner/reports/ReportsPage'),
+client/src\app\routePrefetch.js:43:  SalesOverviewPage: () => import('../pages/store-owner/reports/SalesOverviewPage'),
+client/src\app\routePrefetch.js:44:  CouponsPage: () => import('../pages/store-owner/coupons/CouponsPage'),
+client/src\app\routePrefetch.js:45:  OffersPage: () => import('../pages/store-owner/offers/OffersPage'),
+client/src\app\routePrefetch.js:46:  SettingsPage: () => import('../pages/store-owner/settings/SettingsPage'),
+client/src\app\routePrefetch.js:47:  NotificationsPage: () => import('../pages/store-owner/notifications/NotificationsPage'),
+client/src\app\routePrefetch.js:48:  BackupPage: () => import('../pages/store-owner/backup/BackupPage'),
+client/src\app\routePrefetch.js:49:  AuditLogsStorePage: () => import('../pages/store-owner/audit/AuditLogsPage'),
+client/src\app\routePrefetch.js:50:  StaffManagementPage: () => import('../pages/store-owner/staff/StaffManagementPage'),
+client/src\app\routePrefetch.js:51:  SuperAdminDashboard: () => import('../pages/super-admin/Dashboard'),
+client/src\app\routePrefetch.js:52:  StoresPage: () => import('../pages/super-admin/StoresPage'),
+client/src\app\routePrefetch.js:53:  TenantDetailPage: () => import('../pages/super-admin/TenantDetailPage'),
+client/src\app\routePrefetch.js:54:  PlansPage: () => import('../pages/super-admin/PlansPage'),
+client/src\app\routePrefetch.js:55:  SAuditLogsPage: () => import('../pages/super-admin/AuditLogsPage'),
+client/src\app\routePrefetch.js:56:  POSPage: () => import('../pages/store-owner/pos/POSPage'),
+client/src\app\routePrefetch.js:57:  ProductList: () => import('../pages/store-owner/products/ProductList'),
+client/src\app\routePrefetch.js:58:  OrdersManagement: () => import('../pages/store-owner/orders/OrdersManagement'),
+client/src\app\routePrefetch.js:59:  OperationalOrdersPage: () => import('../pages/staff/OperationalOrdersPage'),
+client/src\app\backgroundTasks.js:15:    document.removeEventListener('visibilitychange', schedule);
+client/src\app\backgroundTasks.js:16:    window.removeEventListener('online', schedule);
+client/src\app\backgroundTasks.js:17:    navigator.connection?.removeEventListener?.('change', schedule);
+client/src\app\backgroundTasks.js:40:  document.addEventListener('visibilitychange', schedule);
+client/src\app\backgroundTasks.js:41:  window.addEventListener('online', schedule);
+client/src\app\backgroundTasks.js:42:  navigator.connection?.addEventListener?.('change', schedule);
+client/src\api\registerEndpoints.js:3:import.meta.glob('../features/**/*Api.js', { eager: true });
+client/src\api\baseApi.test.js:13:  const { baseApi } = await import('./baseApi');
+client/src\api\baseApi.test.js:14:  ({ sessionReducer, sessionCacheMiddleware } = await import('../app/store'));
+client/src\api\baseApi.test.js:16:    import('../features/products/productApi'), import('../features/inventory/inventoryApi'),
+client/src\api\baseApi.test.js:17:    import('../features/orders/orderApi'), import('../features/pos/posApi'), import('../features/auth/authApi'),
+client/src\test\setup.js:13:    addEventListener() {},
+client/src\test\setup.js:14:    removeEventListener() {},
+server/src\services\uploadCleanup.service.js:123:  const interval = setInterval(run, CLEANUP_INTERVAL_MS);
+client/src\test\offlineShellPlugin.test.js:46:    clients: { claim: async () => {} }, addEventListener: (name, callback) => { listeners[name] = callback; } };
+client/src\components\ui\Modal.jsx:83:    document.addEventListener('keydown', handleKey);
+client/src\components\ui\Modal.jsx:85:      document.removeEventListener('keydown', handleKey);
+client/src\components\shared\AuthInit.jsx:79:    window.addEventListener('online', retry);
+client/src\components\shared\AuthInit.jsx:83:      window.removeEventListener('online', retry);
+client/src\hooks\useRetryCountdown.js:7:    const timer = setInterval(() => {
+client/src\hooks\useIdempotentSubmission.js:33:    window.addEventListener('saved-outbox-changed', changed);
+client/src\hooks\useIdempotentSubmission.js:34:    return () => window.removeEventListener('saved-outbox-changed', changed);
+client/src\components\shared\SocketProvider.jsx:40:        const { io } = await import('socket.io-client');
+client/src\components\shared\SocketProvider.jsx:59:    window.addEventListener('online', start);
+client/src\components\shared\SocketProvider.jsx:62:      window.removeEventListener('online', start);
+client/src\hooks\useInfiniteProducts.js:87:    root.addEventListener('scroll', remember, { passive: true });
+client/src\hooks\useInfiniteProducts.js:88:    return () => { clearTimeout(timer); root.removeEventListener('scroll', remember); if (position !== (view.scroll || 0)) savePosition(); };
+client/src\components\shared\__tests__\LiveUpdates.test.jsx:105:    window.addEventListener('saved-data-reconnect', probe);
+client/src\components\shared\__tests__\LiveUpdates.test.jsx:110:    window.removeEventListener('saved-data-reconnect', probe);
+client/src\pages\staff\StaffPackingPage.test.jsx:20:  ({ baseApi } = await import('../../api/baseApi'));
+client/src\pages\staff\StaffPackingPage.test.jsx:21:  ({ default: StaffPackingPage } = await import('./StaffPackingPage'));
+client/src\pages\staff\StaffPackingPage.test.jsx:22:  ({ default: StaffOrdersPage } = await import('./StaffOrdersPage'));
+client/src\pages\staff\StaffPackingPage.jsx:220:    window.addEventListener('saved-outbox-changed', changed);
+client/src\pages\staff\StaffPackingPage.jsx:221:    return () => window.removeEventListener('saved-outbox-changed', changed);
+client/src\offline\savedData.js:347:  window.addEventListener('saved-cart-storage-error', cartStorageError);
+client/src\offline\savedData.js:348:  window.addEventListener('saved-outbox-changed', syncOutbox);
+client/src\offline\savedData.js:349:  window.addEventListener('online', connection);
+client/src\offline\savedData.js:350:  window.addEventListener('saved-data-reconnect', connection);
+client/src\offline\savedData.js:351:  window.addEventListener('offline', connection);
+client/src\offline\savedData.js:352:  window.addEventListener('focus', focus);
+client/src\offline\savedData.js:353:  document.addEventListener('visibilitychange', focus);
+client/src\offline\savedData.js:355:  const interval = setInterval(focus, 60000);
+client/src\offline\savedData.js:371:    window.removeEventListener('online', connection); window.removeEventListener('offline', connection);
+client/src\offline\savedData.js:372:    window.removeEventListener('saved-data-reconnect', connection);
+client/src\offline\savedData.js:373:    window.removeEventListener('focus', focus); document.removeEventListener('visibilitychange', focus);
+client/src\offline\savedData.js:374:    window.removeEventListener('saved-cart-storage-error', cartStorageError);
+client/src\offline\savedData.js:375:    window.removeEventListener('saved-outbox-changed', syncOutbox);
+client/src\features\notifications\notificationApi.test.js:14:  ({ baseApi } = await import('../../api/baseApi'));
+client/src\features\notifications\notificationApi.test.js:15:  ({ applyNotificationEvent } = await import('./notificationApi'));
+client/src\offline\SavedDataStatus.jsx:37:    document.addEventListener('scroll', remember, true);
+client/src\offline\SavedDataStatus.jsx:38:    return () => { cancelAnimationFrame(frame); document.removeEventListener('scroll', remember, true); };
+client/src\offline\SavedDataStatus.jsx:79:    window.addEventListener('saved-outbox-changed', update);
+client/src\offline\SavedDataStatus.jsx:80:    return () => window.removeEventListener('saved-outbox-changed', update);
+client/src\offline\savedData.test.jsx:19:  ({ baseApi } = await import('../api/baseApi'));
+client/src\offline\savedData.test.jsx:20:  ({ sessionReducer, sessionCacheMiddleware } = await import('../app/store'));
+client/src\offline\savedData.test.jsx:21:  ({ savedDataMiddleware, initializeSavedData, restoreScope, startSavedDataSync } = await import('./savedData'));
+client/src\offline\savedData.test.jsx:22:  ({ useSavedViewState } = await import('./useSavedViewState'));
+client/src\offline\savedData.test.jsx:23:  ({ setCredentials, clearCredentials } = await import('../features/auth/authSlice'));
+client/src\offline\savedData.test.jsx:382:  const { selectIsAuthenticated, updateUser } = await import('../features/auth/authSlice');
+client/src\offline\savedData.test.jsx:430:  const { enqueuePacking } = await import('./packingOutbox');
+client/src\offline\savedData.test.jsx:442:    const { packingIntents } = await import('./packingOutbox');
+client/src\offline\savedData.test.jsx:449:  const { enqueuePacking, packingIntents } = await import('./packingOutbox');
+client/src\offline\savedData.test.jsx:450:  const { saveIntent } = await import('./outbox');
+client/src\offline\packingOutbox.test.js:19:  ({ baseApi } = await import('../api/baseApi'));
+client/src\offline\packingOutbox.test.js:20:  ({ enqueuePacking, submitPackingAction, syncPackingOutbox, packingIntents, discardPackingItem } = await import('./packingOutbox'));
+client/src\offline\packingOutbox.test.js:42:  await import('../features/packing/packingApi');
+client/src\components\layout\WorkspaceFrame.jsx:69:    desktop.addEventListener('change', closeAtDesktop);
+client/src\components\layout\WorkspaceFrame.jsx:70:    return () => desktop.removeEventListener('change', closeAtDesktop);
+client/src\components\layout\NotificationBell.jsx:90:    document.addEventListener('mousedown', dismiss);
+client/src\components\layout\NotificationBell.jsx:91:    document.addEventListener('keydown', escape);
+client/src\components\layout\NotificationBell.jsx:92:    return () => { document.removeEventListener('mousedown', dismiss); document.removeEventListener('keydown', escape); };
+client/src\pages\store-owner\reports\ReportsPage.jsx:27:const ReportChart = lazy(() => import('./ReportChart'));

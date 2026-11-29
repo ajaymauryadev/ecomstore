@@ -1,0 +1,121 @@
+{
+  "checkpoint": "codex/phase9-pre-cleanup-20261128 + .git/phase9-pre-worktree.patch",
+  "proof": [
+    {
+      "file": "client/src/app/workspaceWarmup.js",
+      "bytes": 1888,
+      "sha256": "48bc499d160173ab9abf1faebf2c5fea39965cf53297a8bd8310a822fc22429a",
+      "reason": "No static, dynamic-literal, re-export, require or glob consumers; absent from runtime reachable graph. Manual symbol/path, configuration and route checks recorded.",
+      "incoming": []
+    },
+    {
+      "file": "client/src/components/shared/RoleGuard.jsx",
+      "bytes": 511,
+      "sha256": "b22c0c1d934f8b8d2422c4831e342174b324cb33a647732f7b2d20d1b9f1cfed",
+      "reason": "No static, dynamic-literal, re-export, require or glob consumers; absent from runtime reachable graph. Manual symbol/path, configuration and route checks recorded.",
+      "incoming": []
+    },
+    {
+      "file": "client/src/components/ui/index.js",
+      "bytes": 312,
+      "sha256": "736e09db6ecc0eefaf96471c5d70364de532faa1d5baa19f5c4caebc8340af0c",
+      "reason": "No static, dynamic-literal, re-export, require or glob consumers; absent from runtime reachable graph. Manual symbol/path, configuration and route checks recorded.",
+      "incoming": []
+    },
+    {
+      "file": "client/src/components/ui/Card.jsx",
+      "removedExports": [
+        "default",
+        "CardHeader",
+        "CardTitle"
+      ],
+      "bytesRemoved": 756,
+      "retained": "KPICard; directly imported by super-admin dashboard",
+      "consumers": [
+        {
+          "file": "client/src/components/ui/index.js",
+          "line": 3,
+          "specifier": "./Card",
+          "kind": "re-export",
+          "symbols": [
+            "default",
+            "CardHeader",
+            "CardTitle",
+            "KPICard"
+          ],
+          "target": "client/src/components/ui/Card.jsx"
+        },
+        {
+          "file": "client/src/pages/super-admin/Dashboard.jsx",
+          "line": 3,
+          "specifier": "../../components/ui/Card",
+          "kind": "static",
+          "symbols": [
+            "KPICard"
+          ],
+          "target": "client/src/components/ui/Card.jsx"
+        }
+      ]
+    },
+    {
+      "file": "client/src/components/layout/CustomerLayout.jsx",
+      "removed": "local API_BASE + imgSrc resolver",
+      "original": "const API_BASE = import.meta.env.VITE_API_URL?.replace('/api/v1', '') || '';\r\nfunction imgSrc(url) {\r\n  if (!url) return null;\r\n  return url?.startsWith('/') ? `${API_BASE}${url}` : url;\r\n}",
+      "helper": "nullableImageSrc"
+    },
+    {
+      "file": "client/src/pages/customer/StoreFront.jsx",
+      "removed": "local API_BASE + imgSrc resolver",
+      "original": "const API_BASE = import.meta.env.VITE_API_URL?.replace('/api/v1', '') || '';\n\nfunction imgSrc(url) {\n  if (!url) return null;\n  return url.startsWith('/') ? `${API_BASE}${url}` : url;\n}",
+      "helper": "nullableImageSrc"
+    },
+    {
+      "file": "client/src/pages/customer/ProductDetail.jsx",
+      "removed": "local API_BASE + imgSrc resolver",
+      "original": "const API_BASE = import.meta.env.VITE_API_URL?.replace('/api/v1', '') || '';\nfunction imgSrc(url) {\n  if (!url) return null;\n  return url?.startsWith('/') ? `${API_BASE}${url}` : url;\n}",
+      "helper": "nullableImageSrc"
+    },
+    {
+      "file": "client/src/pages/customer/OrderTracking.jsx",
+      "removed": "local API_BASE + imgSrc resolver",
+      "original": "const API_BASE = import.meta.env.VITE_API_URL?.replace('/api/v1', '') || '';\nfunction imgSrc(url) { return url?.startsWith('/') ? `${API_BASE}${url}` : url; }",
+      "helper": "imageSrc"
+    },
+    {
+      "file": "client/src/pages/customer/Checkout.jsx",
+      "removed": "local API_BASE + imgSrc resolver",
+      "original": "const API_BASE = import.meta.env.VITE_API_URL?.replace('/api/v1', '') || '';\nfunction imgSrc(url) { return url?.startsWith('/') ? `${API_BASE}${url}` : url; }",
+      "helper": "imageSrc"
+    },
+    {
+      "file": "client/src/pages/customer/CartPage.jsx",
+      "removed": "local API_BASE + imgSrc resolver",
+      "original": "const API_BASE = import.meta.env.VITE_API_URL?.replace('/api/v1', '') || '';\nfunction imgSrc(url) { return url?.startsWith('/') ? `${API_BASE}${url}` : url; }",
+      "helper": "imageSrc"
+    },
+    {
+      "file": "client/src/pages/customer/AccountPage.jsx",
+      "removed": "local API_BASE + imgSrc resolver",
+      "original": "const API_BASE = import.meta.env.VITE_API_URL?.replace('/api/v1', '') || '';\nfunction imgSrc(url) { return url?.startsWith('/') ? `${API_BASE}${url}` : url; }",
+      "helper": "imageSrc"
+    },
+    {
+      "file": "client/src/pages/store-owner/inventory/InventoryDashboard.jsx",
+      "removed": "local API_BASE + imgSrc resolver",
+      "original": "const API_BASE = import.meta.env.VITE_API_URL?.replace('/api/v1', '') || '';\nfunction imgSrc(url) {\n  if (!url) return null;\n  return url.startsWith('/') ? `${API_BASE}${url}` : url;\n}",
+      "helper": "nullableImageSrc"
+    },
+    {
+      "file": "client/src/pages/store-owner/inventory/LowStockPage.jsx",
+      "removed": "local API_BASE + imgSrc resolver",
+      "original": "const API_BASE = import.meta.env.VITE_API_URL?.replace('/api/v1', '') || '';\nfunction imgSrc(url) {\n  if (!url) return null;\n  return url.startsWith('/') ? `${API_BASE}${url}` : url;\n}",
+      "helper": "nullableImageSrc"
+    },
+    {
+      "file": "client/src/pages/store-owner/orders/OrdersManagement.jsx",
+      "removed": "local API_BASE + imgSrc resolver",
+      "original": "const API_BASE = import.meta.env.VITE_API_URL?.replace('/api/v1', '') || '';\nfunction imgSrc(url) { return url?.startsWith('/') ? `${API_BASE}${url}` : url; }",
+      "helper": "imageSrc"
+    }
+  ]
+}

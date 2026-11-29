@@ -1,0 +1,614 @@
+[
+  {
+    "path": "/store/dashboard",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "Good evening, Pickup",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/pos",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "Point of sale",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/products",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "Products",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/products/new",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "Add Product",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/categories",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "Categories",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/suppliers",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "Suppliers",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/purchases",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "Purchases",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/purchases/new",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "New Purchase Entry",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/inventory",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "Inventory",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/inventory/low-stock",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "Low Stock Alert",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/orders",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "Orders",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/orders/payment-queue",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": " Payment Verification",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/packing",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "Packing Queue",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/packing/work",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "Pack Orders",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/deliveries",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "Deliveries",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/staff-activity",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "Staff Activity",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/staff",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "Staff and Fulfillment",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/daily-closing",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "Daily Closing",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/returns",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "Returns & Exchange",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/udhar",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "Udhar accounts",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/expenses",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "Expenses",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/salary",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "Staff Salary",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/supplier-payments",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "Supplier Payments",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/profit-loss",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "Profit & Loss",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/reports",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "Reports",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/sales",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "Where your money comes from",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/coupons",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "Coupons",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/offers",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "Offers & Deals",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/settings",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "Store Settings",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/notifications",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "Notifications",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/backup",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "Backup & Export",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/audit-logs",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "Audit Logs",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/products/6b0af17e1616ace3b48edd6e/edit",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "This view is waiting for its first download",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/inventory/ledger/6b0af17e1616ace3b48edd6e",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "Stock Ledger",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/dashboard",
+    "condition": "online visit",
+    "heading": "Connection interrupted",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/pos",
+    "condition": "online visit",
+    "heading": "Connection interrupted",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/products",
+    "condition": "online visit",
+    "heading": "Connection interrupted",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/products/new",
+    "condition": "online visit",
+    "heading": "Connection interrupted",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/categories",
+    "condition": "online visit",
+    "heading": "Connection interrupted",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/suppliers",
+    "condition": "online visit",
+    "heading": "Connection interrupted",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/purchases",
+    "condition": "online visit",
+    "heading": "Connection interrupted",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/purchases/new",
+    "condition": "online visit",
+    "heading": "Connection interrupted",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/inventory",
+    "condition": "online visit",
+    "heading": "Connection interrupted",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/inventory/low-stock",
+    "condition": "online visit",
+    "heading": "Connection interrupted",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/orders",
+    "condition": "online visit",
+    "heading": "Sign in",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/orders/payment-queue",
+    "condition": "online visit",
+    "heading": "Sign in",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/packing",
+    "condition": "online visit",
+    "heading": "Sign in",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/packing/work",
+    "condition": "online visit",
+    "heading": "Sign in",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/deliveries",
+    "condition": "online visit",
+    "heading": "Sign in",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/staff-activity",
+    "condition": "online visit",
+    "heading": "Sign in",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/staff",
+    "condition": "online visit",
+    "heading": "Sign in",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/daily-closing",
+    "condition": "online visit",
+    "heading": "Sign in",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/returns",
+    "condition": "online visit",
+    "heading": "Sign in",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/udhar",
+    "condition": "online visit",
+    "heading": "Sign in",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/expenses",
+    "condition": "online visit",
+    "heading": "Sign in",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/salary",
+    "condition": "online visit",
+    "heading": "Sign in",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/supplier-payments",
+    "condition": "online visit",
+    "heading": "Sign in",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/profit-loss",
+    "condition": "online visit",
+    "heading": "Sign in",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/reports",
+    "condition": "online visit",
+    "heading": "Sign in",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/sales",
+    "condition": "online visit",
+    "heading": "Sign in",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/coupons",
+    "condition": "online visit",
+    "heading": "Sign in",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/offers",
+    "condition": "online visit",
+    "heading": "Sign in",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/settings",
+    "condition": "online visit",
+    "heading": "Sign in",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/notifications",
+    "condition": "online visit",
+    "heading": "Sign in",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/backup",
+    "condition": "online visit",
+    "heading": "Sign in",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/audit-logs",
+    "condition": "online visit",
+    "heading": "Sign in",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/products/6b0af17e1616ace3b48edd6e/edit",
+    "condition": "online visit",
+    "heading": "Sign in",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/inventory/ledger/6b0af17e1616ace3b48edd6e",
+    "condition": "online visit",
+    "heading": "Sign in",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/dashboard",
+    "condition": "visited offline reload",
+    "heading": "Good evening, Pickup",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/pos",
+    "condition": "visited offline reload",
+    "heading": "Point of sale",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/products",
+    "condition": "visited offline reload",
+    "heading": "Products",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/products/new",
+    "condition": "visited offline reload",
+    "heading": "Add Product",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/categories",
+    "condition": "visited offline reload",
+    "heading": "Categories",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/suppliers",
+    "condition": "visited offline reload",
+    "heading": "Suppliers",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/purchases",
+    "condition": "visited offline reload",
+    "heading": "Purchases",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/purchases/new",
+    "condition": "visited offline reload",
+    "heading": "New Purchase Entry",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/inventory",
+    "condition": "visited offline reload",
+    "heading": "Inventory",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/inventory/low-stock",
+    "condition": "visited offline reload",
+    "heading": "Low Stock Alert",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/orders",
+    "condition": "visited offline reload",
+    "heading": "Orders",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/orders/payment-queue",
+    "condition": "visited offline reload",
+    "heading": " Payment Verification",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/packing",
+    "condition": "visited offline reload",
+    "heading": "Packing Queue",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/packing/work",
+    "condition": "visited offline reload",
+    "heading": "Pack Orders",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/deliveries",
+    "condition": "visited offline reload",
+    "heading": "Deliveries",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/staff-activity",
+    "condition": "visited offline reload",
+    "heading": "Staff Activity",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/staff",
+    "condition": "visited offline reload",
+    "heading": "Staff and Fulfillment",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/daily-closing",
+    "condition": "visited offline reload",
+    "heading": "Daily Closing",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/returns",
+    "condition": "visited offline reload",
+    "heading": "Returns & Exchange",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/udhar",
+    "condition": "visited offline reload",
+    "heading": "Udhar accounts",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/expenses",
+    "condition": "visited offline reload",
+    "heading": "Expenses",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/salary",
+    "condition": "visited offline reload",
+    "heading": "Staff Salary",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/supplier-payments",
+    "condition": "visited offline reload",
+    "heading": "Supplier Payments",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/profit-loss",
+    "condition": "visited offline reload",
+    "heading": "Profit & Loss",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/reports",
+    "condition": "visited offline reload",
+    "heading": "Reports",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/sales",
+    "condition": "visited offline reload",
+    "heading": "Where your money comes from",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/coupons",
+    "condition": "visited offline reload",
+    "heading": "Coupons",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/offers",
+    "condition": "visited offline reload",
+    "heading": "Offers & Deals",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/settings",
+    "condition": "visited offline reload",
+    "heading": "Store Settings",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/notifications",
+    "condition": "visited offline reload",
+    "heading": "Notifications",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/backup",
+    "condition": "visited offline reload",
+    "heading": "Backup & Export",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/audit-logs",
+    "condition": "visited offline reload",
+    "heading": "Audit Logs",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/products/6b0af17e1616ace3b48edd6e/edit",
+    "condition": "visited offline reload",
+    "heading": "This view is waiting for its first download",
+    "result": "PASS"
+  },
+  {
+    "path": "/store/inventory/ledger/6b0af17e1616ace3b48edd6e",
+    "condition": "visited offline reload",
+    "heading": "Stock Ledger",
+    "result": "PASS"
+  }
+]

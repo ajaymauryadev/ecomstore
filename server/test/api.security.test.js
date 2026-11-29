@@ -3649,3 +3649,596 @@ describe('saved-data revision checks', () => {
     expect((await Order.findById(order._id)).paymentStatus).toBe('paid');
   });
 });
+
+describe('Phase 7 stock ledger and concurrent report reconciliation', () => {
+  test('a hidden or not-yet-built product-history index falls back to the original ledger query', async () => {
+    const { product, variant } = await createProduct();
+    const [entry] = await StockLedger.create([{
+      tenantId: ids.storeA, productId: product._id, variantId: variant._id, createdBy: ids.ownerA,
+      movementType: 'ADJUSTMENT_ADD', quantityChange: 1, balanceBefore: 20, balanceAfter: 21,
+    }]);
+    const command = hidden => ({ collMod: StockLedger.collection.name, index: { name: 'stock_ledger_product_history', hidden } });
+    await mongoose.connection.db.command(command(true));
+    try {
+      const response = await request(app).get('/api/v1/inventory/ledger/' + product._id).set(auth(tokens.ownerA)).expect(200);
+      expect(response.body.data.entries.map(row => row._id)).toEqual([String(entry._id)]);
+      expect(response.body.meta.total).toBe(1);
+    } finally { await mongoose.connection.db.command(command(false)); }
+  });
+
+  test('ledger pages and variant/movement filters preserve totals, empty pages and tenant denial', async () => {
+    const { product, variant } = await createProduct();
+    product.variants.push({ name: 'Other pack', unit: 'kg', retailPrice: 150, purchasePrice: 100, stock: 30 });
+    await product.save();
+    const other = product.variants[1];
+    const createdAt = new Date('2026-11-29T00:00:00Z');
+    const entries = await StockLedger.create(Array.from({ length: 45 }, (_, i) => ({
+      tenantId: ids.storeA, productId: product._id, variantId: i % 2 ? other._id : variant._id,
+      movementType: i % 3 ? 'ADJUSTMENT_ADD' : 'ADJUSTMENT_REMOVE', quantityChange: i % 3 ? 1 : -1,
+      balanceBefore: i, balanceAfter: i + (i % 3 ? 1 : -1), createdBy: ids.ownerA,
+      createdAt: new Date(createdAt.getTime() + i * 1000),
+    })));
+    const path = '/api/v1/inventory/ledger/' + product._id;
+    const call = (query = {}, token = tokens.ownerA) => request(app).get(path).query(query).set(auth(token));
+    const first = await call({ limit: 20 }).expect(200);
+    expect(first.body.meta).toMatchObject({ total: 45, page: 1, limit: 20, totalPages: 3 });
+    expect(first.body.data.entries.map(row => row._id)).toEqual(entries.slice(-20).reverse().map(row => String(row._id)));
+    const third = await call({ page: 3, limit: 20 }).expect(200);
+    expect(third.body.data.entries.map(row => row._id)).toEqual(entries.slice(0, 5).reverse().map(row => String(row._id)));
+    const empty = await call({ page: 4, limit: 20 }).expect(200);
+    expect(empty.body.data.entries).toEqual([]);
+    expect(empty.body.meta.total).toBe(45);
+    const filtered = await call({ variantId: String(variant._id), movementType: 'ADJUSTMENT_ADD', limit: 100 }).expect(200);
+    const wanted = entries.filter(row => row.variantId.equals(variant._id) && row.movementType === 'ADJUSTMENT_ADD').reverse();
+    expect(filtered.body.meta.total).toBe(wanted.length);
+    expect(filtered.body.data.entries.map(row => row._id)).toEqual(wanted.map(row => String(row._id)));
+    const foreign = await call({}, tokens.ownerB).expect(200);
+    expect(foreign.body.meta.total).toBe(0);
+    expect(foreign.body.data.entries).toEqual([]);
+    await call({}, tokens.customerA).expect(403);
+  });
+
+  test('simultaneous POS writes and report reads reconcile final stock, ledger, money and foreign tenant state', async () => {
+    const { product, variant } = await createProduct({ stock: 100 });
+    const foreignProduct = await createProduct({ tenantId: ids.storeB, stock: 50 });
+    const foreignBefore = await Product.findById(foreignProduct.product._id).lean();
+    const date = accountingDay(undefined, 'Asia/Kolkata').businessDate;
+    const read = path => request(app).get('/api/v1' + path).set(auth(tokens.ownerA)).query({ date, startDate: date, endDate: date });
+    const writes = Array.from({ length: 6 }, () => request(app).post('/api/v1/pos/order').set(auth(tokens.ownerA))
+      .set('Idempotency-Key', randomUUID()).send({ items: [{ productId: product._id, variantId: variant._id, qty: 1 }], paymentMethod: 'counter' }));
+    const reads = ['/inventory/dashboard', '/reports/daily-sales', '/reports/sales-overview', '/reports/profit-loss', '/inventory/ledger/' + product._id].map(read);
+    const results = await Promise.all([...writes, ...reads]);
+    expect(results.slice(0, 6).map(result => result.status)).toEqual(Array(6).fill(201));
+    expect(results.slice(6).map(result => result.status)).toEqual(Array(5).fill(200));
+    const authoritativeOrders = await Order.find({ tenantId: ids.storeA }).lean();
+    expect(authoritativeOrders).toHaveLength(6);
+    const expectedSales = authoritativeOrders.reduce((sum, order) => sum + order.pricing.grandTotal, 0);
+    expect((await Product.findById(product._id)).variants.id(variant._id).stock).toBe(94);
+    const ledger = await StockLedger.find({ tenantId: ids.storeA, productId: product._id }).sort({ balanceBefore: -1 }).lean();
+    expect(ledger).toHaveLength(6);
+    ledger.forEach((row, i) => expect(row).toMatchObject({ quantityChange: -1, balanceBefore: 100 - i, balanceAfter: 99 - i }));
+    expect((await read('/inventory/dashboard')).body.data.stats.totalStockUnits).toBe(94);
+    expect((await read('/reports/daily-sales')).body.data.total).toBe(expectedSales);
+    const overview = (await read('/reports/sales-overview')).body.data;
+    expect(overview.summary.sales).toBe(expectedSales);
+    expect(overview.summary.received).toBe(expectedSales);
+    expect((await read('/inventory/ledger/' + product._id)).body.meta.total).toBe(6);
+    expect(await Product.findById(foreignProduct.product._id).lean()).toEqual(foreignBefore);
+    expect(await StockLedger.countDocuments({ tenantId: ids.storeB })).toBe(0);
+    expect(await Order.countDocuments({ tenantId: ids.storeB })).toBe(0);
+  }, 30000);
+});
+
+describe('Phase 4 durable catalog and personal inbox revisions', () => {
+  const revisions = () => mongoose.model('SyncRevision').find().sort({ _id: 1 }).lean();
+  const invoke = (method, url, body, token = tokens.ownerA) => request(app)[method]('/api/v1' + url).set(auth(token)).send(body);
+
+  test.each(['create', 'edit', 'toggle', 'archive', 'stock', 'prices'])('%s product rolls back on revision failure and publishes exactly one committed revision', async operation => {
+    const { product, variant } = await createProduct();
+    const before = await Product.findById(product._id).lean();
+    const routes = {
+      create: ['post', '/products', { name: 'New catalog product', variants: [{ name: 'Pack', unit: 'piece', retailPrice: 30, stock: 3 }] }],
+      edit: ['put', '/products/' + product._id, { name: 'Changed catalog product' }],
+      toggle: ['patch', '/products/' + product._id + '/toggle/isFeatured', {}],
+      archive: ['delete', '/products/' + product._id, {}],
+      stock: ['patch', `/products/${product._id}/variants/${variant._id}/stock`, { stock: 2, operation: 'add' }],
+      prices: ['post', '/products/bulk/prices', { updates: [{ productId: product._id, variantId: variant._id, retailPrice: 110 }] }],
+    };
+    const original = await revisions();
+    const fault = vi.spyOn(mongoose.model('SyncRevision'), 'updateOne').mockRejectedValueOnce(new Error('Phase 4 revision fault'));
+    try { await invoke(...routes[operation]).expect(500); } finally { fault.mockRestore(); }
+    expect(await Product.findById(product._id).lean()).toEqual(before);
+    expect(await Product.countDocuments()).toBe(1);
+    expect(await StockLedger.countDocuments()).toBe(0);
+    expect(await revisions()).toEqual(original);
+    await invoke(...routes[operation]).expect(operation === 'create' ? 201 : 200);
+    await settleRevisionWrites();
+    const changed = await revisions();
+    expect(changed.map(row => row._id).sort()).toEqual(['platform', 'tenant:' + ids.storeA].sort());
+    for (const row of changed) { expect(row.revision).toBe(1); expect(row.versions.Product).toBe(1); }
+    expect(await Product.countDocuments()).toBe(operation === 'create' ? 2 : 1);
+    expect(await StockLedger.countDocuments()).toBe(['create', 'stock'].includes(operation) ? 1 : 0);
+    if (operation === 'stock') expect((await Product.findById(product._id)).variants.id(variant._id).stock).toBe(22);
+  });
+
+  test.each(['create', 'edit', 'delete', 'reorder'])('%s category and revision commit or roll back together', async operation => {
+    const category = await Category.create({ tenantId: ids.storeA, name: 'Original category' });
+    const before = await Category.findById(category._id).lean();
+    const routes = {
+      create: ['post', '/categories', { name: 'Created category' }],
+      edit: ['put', '/categories/' + category._id, { name: 'Changed category' }],
+      delete: ['delete', '/categories/' + category._id, {}],
+      reorder: ['patch', '/categories/reorder', { orders: [{ id: category._id, sortOrder: 7 }] }],
+    };
+    const fault = vi.spyOn(mongoose.model('SyncRevision'), 'updateOne').mockRejectedValueOnce(new Error('Phase 4 category revision fault'));
+    try { await invoke(...routes[operation]).expect(500); } finally { fault.mockRestore(); }
+    expect(await Category.findById(category._id).lean()).toEqual(before);
+    expect(await Category.countDocuments()).toBe(1);
+    expect(await revisions()).toEqual([]);
+    await invoke(...routes[operation]).expect(operation === 'create' ? 201 : 200);
+    await settleRevisionWrites();
+    for (const row of await revisions()) { expect(row.revision).toBe(1); expect(row.versions.Category).toBe(1); }
+  });
+
+  test.each(['one', 'all'])('mark %s read commits a recipient-only revision and rolls back on failure', async mode => {
+    const notice = await Notification.create({ tenantId: ids.storeA, userId: ids.ownerA, role: 'admin', type: 'new_order', title: 'Durable inbox' });
+    const route = mode === 'one' ? ['patch', '/notifications/' + notice._id + '/read', {}] : ['post', '/notifications/mark-all-read', {}];
+    const fault = vi.spyOn(mongoose.model('SyncRevision'), 'updateOne').mockRejectedValueOnce(new Error('Phase 4 personal revision fault'));
+    try { await invoke(...route).expect(500); } finally { fault.mockRestore(); }
+    expect((await Notification.findById(notice._id)).isRead).toBe(false);
+    expect(await revisions()).toEqual([]);
+    await invoke(...route).expect(200);
+    await settleRevisionWrites();
+    expect((await Notification.findById(notice._id)).isRead).toBe(true);
+    const rows = await revisions();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ _id: 'user:' + ids.ownerA, revision: 1, versions: { Notification: 1 } });
+    expect((await request(app).get('/api/v1/sync/revision').set(auth(tokens.staff)).expect(200)).body.data).toEqual({ revision: 0, versions: {} });
+  });
+
+  test('foreign catalog writes leave both tenants and all revision scopes unchanged', async () => {
+    const { product } = await createProduct();
+    const before = await Product.findById(product._id).lean();
+    for (const [method, suffix, body] of [['put', '', { name: 'Foreign' }], ['patch', '/toggle/isFeatured', {}], ['delete', '', {}]]) {
+      await invoke(method, '/products/' + product._id + suffix, body, tokens.ownerB).expect(404);
+    }
+    await settleRevisionWrites();
+    expect(await Product.findById(product._id).lean()).toEqual(before);
+    expect(await revisions()).toEqual([]);
+  });
+
+  test('import preview publishes no revision; failed publication rolls import stock and products back', async () => {
+    const { productSample } = await import('../src/services/productSpreadsheet.service.js');
+    const workbook = Buffer.from(await productSample());
+    await request(app).post('/api/v1/products/import').set(auth(tokens.ownerA)).field('preview', 'true').attach('file', workbook, 'products.xlsx').expect(200);
+    await settleRevisionWrites();
+    expect(await revisions()).toEqual([]);
+    const fault = vi.spyOn(mongoose.model('SyncRevision'), 'updateOne').mockRejectedValueOnce(new Error('Phase 4 import revision fault'));
+    try { await request(app).post('/api/v1/products/import').set(auth(tokens.ownerA)).attach('file', workbook, 'products.xlsx').expect(500); } finally { fault.mockRestore(); }
+    expect(await Product.countDocuments()).toBe(0);
+    expect(await StockLedger.countDocuments()).toBe(0);
+    expect(await revisions()).toEqual([]);
+    await request(app).post('/api/v1/products/import').set(auth(tokens.ownerA)).attach('file', workbook, 'products.xlsx').expect(201);
+    await settleRevisionWrites();
+    expect(await Product.countDocuments()).toBeGreaterThan(0);
+    for (const row of await revisions()) expect(row.revision).toBe(1);
+  });
+
+  test('a process death after catalog commit preserves the changed data and recovery counters', async () => {
+    const { product } = await createProduct();
+    const entry = fileURLToPath(new URL('./fixtures/order-restart-server.js', import.meta.url));
+    const child = fork(entry, [], { env: { ...process.env, TEST_DIE_AFTER_COMMIT: 'true' }, stdio: ['ignore', 'ignore', 'inherit', 'ipc'] });
+    const stopped = once(child, 'exit');
+    try {
+      const [port] = await once(child, 'message', { signal: AbortSignal.timeout(20000) });
+      await request('http://127.0.0.1:' + port).put('/api/v1/products/' + product._id)
+        .set(auth(tokens.ownerA)).send({ name: 'Committed before socket publication' }).then(() => { throw new Error('Unexpected HTTP confirmation'); }, error => {
+          expect(error.message).toMatch(/socket hang up|ECONNRESET/);
+        });
+      expect((await stopped)[0]).toBe(77);
+    } finally { if (child.exitCode === null) { child.kill(); await stopped; } }
+    expect((await Product.findById(product._id)).name).toBe('Committed before socket publication');
+    for (const row of await revisions()) { expect(row.revision).toBe(1); expect(row.versions.Product).toBe(1); }
+    expect((await request(app).get('/api/v1/sync/revision').set(auth(tokens.ownerA)).expect(200)).body.data.versions.Product).toBe(1);
+    const publicRevision = await request(app).get('/api/v1/storefront/store-alpha/sync-revision').expect(200);
+    expect(publicRevision.body.data.versions.Product).toBe(1);
+    expect(publicRevision.body.data.versions).not.toHaveProperty('AuditLog');
+  }, 60000);
+});
+
+describe('Phase 10 commit, replay and invariant fault gates', () => {
+  const post = (url, body, key = randomUUID(), token = tokens.ownerA) => request(app).post('/api/v1' + url)
+    .set(auth(token)).set('Idempotency-Key', key).send(body);
+  const purchaseBody = ({ product, variant }, supplier) => ({
+    supplierId: supplier?._id, invoiceNumber: 'PHASE10', paidAmount: 20,
+    items: [{ productId: String(product._id), variantId: String(variant._id), quantity: 2, purchasePrice: 30 }],
+  });
+
+  test('parallel purchase replays preserve one invoice, opening receipt, supplier due and stock ledger', async () => {
+    await PurchaseEntry.init();
+    const fixture = await createProduct({ stock: 20 });
+    const supplier = await Supplier.create({ tenantId: ids.storeA, name: 'Phase 10 Supplier' });
+    const body = purchaseBody(fixture, supplier), key = randomUUID();
+    const replies = await Promise.all([post('/purchases', body, key), post('/purchases', body, key)]);
+    expect(replies.map(r => r.status).sort()).toEqual([200, 201]);
+    expect(replies[0].body.data.purchase._id).toBe(replies[1].body.data.purchase._id);
+    expect(replies[0].body.data.purchase).not.toHaveProperty('mutationSubmission');
+    await post('/purchases', { ...body, paidAmount: 10 }, key).expect(409);
+    await post('/purchases', body, key, tokens.staff).expect(403);
+    expect(await PurchaseEntry.countDocuments()).toBe(1);
+    expect(await StockLedger.countDocuments({ movementType: 'PURCHASE_IN' })).toBe(1);
+    expect((await Product.findById(fixture.product._id)).variants.id(fixture.variant._id).stock).toBe(22);
+    const account = await Supplier.findById(supplier._id);
+    expect(account).toMatchObject({ totalPurchased: 60, totalPaid: 20, pendingAmount: 40 });
+  });
+
+  test('parallel return creation claims the original quantity once and replays the same return', async () => {
+    await Return.init();
+    const fixture = await createProduct({ stock: 20 });
+    const bill = await post('/pos/order', { items: [{ productId: fixture.product._id, variantId: fixture.variant._id, qty: 2 }] }).expect(201);
+    const body = { type: 'customer_return', orderId: bill.body.data.order._id, refundMethod: 'cash',
+      items: [{ productId: String(fixture.product._id), variantId: String(fixture.variant._id), qty: 1, reason: 'Test', condition: 'good', restockItem: true }] };
+    const key = randomUUID();
+    const replies = await Promise.all([post('/returns', body, key), post('/returns', body, key)]);
+    expect(replies.map(r => r.status).sort()).toEqual([200, 201]);
+    expect(replies[0].body.data.return._id).toBe(replies[1].body.data.return._id);
+    expect(replies[0].body.data.return).not.toHaveProperty('mutationSubmission');
+    expect(await Return.countDocuments()).toBe(1);
+    await post('/returns', { ...body, notes: 'different' }, key).expect(409);
+    const ret = replies[0].body.data.return;
+    await Promise.all([post('/returns/' + ret._id + '/process', { action: 'approve' }).expect(200),
+      post('/returns/' + ret._id + '/process', { action: 'approve' }).expect(200)]);
+    expect(await StockLedger.countDocuments({ movementType: 'RETURN_IN' })).toBe(1);
+    expect((await Product.findById(fixture.product._id)).variants.id(fixture.variant._id).stock).toBe(19);
+  });
+
+  test('revision persistence failure rolls back a POS receipt, Udhar debit and stock as one unit', async () => {
+    const SyncRevision = mongoose.model('SyncRevision');
+    const fixture = await createProduct({ stock: 20 });
+    const account = await UdharCustomer.create({ tenantId: ids.storeA, name: 'Credit', phone: '9876543210', creditLimit: 500 });
+    const body = { items: [{ productId: fixture.product._id, variantId: fixture.variant._id, qty: 1 }], paymentMethod: 'credit', udharCustomerId: account._id };
+    const key = randomUUID();
+    const fault = vi.spyOn(SyncRevision, 'updateOne').mockRejectedValueOnce(new Error('Phase 10 publication fault'));
+    try { await post('/pos/order', body, key).expect(500); } finally { fault.mockRestore(); }
+    expect(await Order.countDocuments()).toBe(0);
+    expect(await StockLedger.countDocuments()).toBe(0);
+    expect(await UdharEntry.countDocuments()).toBe(0);
+    expect((await UdharCustomer.findById(account._id)).balance).toBe(0);
+    expect((await Product.findById(fixture.product._id)).variants.id(fixture.variant._id).stock).toBe(20);
+    await post('/pos/order', body, key).expect(201);
+    await post('/pos/order', body, key).expect(200);
+    expect((await UdharCustomer.findById(account._id)).balance).toBe(90);
+    expect(await UdharEntry.countDocuments()).toBe(1);
+    expect(await StockLedger.countDocuments()).toBe(1);
+  });
+
+  test('notification failure rolls packing acceptance back, including actor history and revisions', async () => {
+    const fixture = await createProduct();
+    const placed = await post('/storefront/store-alpha/orders', orderBody(fixture.product, fixture.variant), randomUUID(), tokens.customerA).expect(201);
+    const id = placed.body.data.order._id;
+    const before = await mongoose.model('SyncRevision').findById('tenant:' + ids.storeA).lean();
+    const fault = vi.spyOn(Notification, 'create').mockRejectedValueOnce(new Error('Phase 10 packing inbox fault'));
+    try { await post('/packing/orders/' + id + '/accept', {}).expect(500); } finally { fault.mockRestore(); }
+    expect((await Order.findById(id)).status).toBe('pending');
+    expect(await mongoose.model('StaffActivityLog').countDocuments({ orderId: id })).toBe(0);
+    expect(await mongoose.model('SyncRevision').findById('tenant:' + ids.storeA).lean()).toEqual(before);
+  });
+
+  test('a real API process dies after commit; a new process recovers the receipt, inbox and revision without duplicate stock', async () => {
+    const fixture = await createProduct({ stock: 20 });
+    const body = orderBody(fixture.product, fixture.variant), key = randomUUID();
+    const entry = fileURLToPath(new URL('./fixtures/order-restart-server.js', import.meta.url));
+    const child = fork(entry, [], { env: { ...process.env, TEST_DIE_AFTER_COMMIT: 'true' }, stdio: ['ignore', 'ignore', 'inherit', 'ipc'] });
+    const stopped = once(child, 'exit');
+    try {
+      const [port] = await once(child, 'message', { signal: AbortSignal.timeout(20000) });
+      await request('http://127.0.0.1:' + port).post('/api/v1/storefront/store-alpha/orders')
+        .set(auth(tokens.customerA)).set('Idempotency-Key', key).send(body).then(() => { throw new Error('Unexpected HTTP confirmation'); }, error => {
+          expect(error.message).toMatch(/socket hang up|ECONNRESET/);
+        });
+      expect((await stopped)[0]).toBe(77);
+    } finally { if (child.exitCode === null) { child.kill(); await stopped; } }
+    const stored = await Order.findOne({ tenantId: ids.storeA });
+    expect(stored).toBeTruthy();
+    expect(await Notification.countDocuments({ type: 'new_order', role: 'admin' })).toBe(1);
+    const revision = await mongoose.model('SyncRevision').findById('tenant:' + ids.storeA).lean();
+    expect(revision.versions.Order).toBe(1);
+    expect((await mongoose.model('SyncRevision').findById('platform')).revision).toBe(1);
+    const restarted = fork(entry, [], { stdio: ['ignore', 'ignore', 'inherit', 'ipc'] });
+    const exited = once(restarted, 'exit');
+    try {
+      const [port] = await once(restarted, 'message', { signal: AbortSignal.timeout(20000) });
+      const replay = await request('http://127.0.0.1:' + port).post('/api/v1/storefront/store-alpha/orders')
+        .set(auth(tokens.customerA)).set('Idempotency-Key', key).send(body).expect(200);
+      expect(replay.body.data.order._id).toBe(String(stored._id));
+    } finally { restarted.kill(); await exited; }
+    expect(await Order.countDocuments()).toBe(1);
+    expect(await StockLedger.countDocuments()).toBe(1);
+    expect((await Product.findById(fixture.product._id)).variants.id(fixture.variant._id).stock).toBe(19);
+  }, 60000);
+
+  test('transaction retries discard aborted callbacks and publish persisted notifications only once', async () => {
+    const { runInTransaction } = await import('../src/utils/transaction.js');
+    const { notifyAdmin } = await import('../src/services/notification.service.js');
+    let attempts = 0;
+    await runInTransaction(async session => {
+      await notifyAdmin(ids.storeA, 'new_order', 'Retry test', '', {}, session);
+      if (++attempts === 1) {
+        const error = new mongoose.mongo.MongoServerError({ message: 'Injected retry' });
+        error.addErrorLabel('TransientTransactionError');
+        throw error;
+      }
+    });
+    expect(attempts).toBe(2);
+    expect(await Notification.countDocuments()).toBe(1);
+  });
+});
+
+describe('Phase 10 stock, salary and recovery reconciliation', () => {
+  const post = (url, body, key = randomUUID(), token = tokens.ownerA) => request(app).post('/api/v1' + url)
+    .set(auth(token)).set('Idempotency-Key', key).send(body);
+  test('parallel stock adjustments post one movement and audit, and reject a changed payload or foreign variant', async () => {
+    const fixture = await createProduct({ stock: 20 });
+    const body = { productId: String(fixture.product._id), variantId: String(fixture.variant._id), adjustmentType: 'remove', quantity: 2, reason: 'damaged' };
+    const key = randomUUID();
+    const responses = await Promise.all([post('/inventory/adjust', body, key).expect(200), post('/inventory/adjust', body, key).expect(200)]);
+    expect(responses.map(r => r.body.data)).toEqual([{ stock: 18, quantityChange: -2 }, { stock: 18, quantityChange: -2 }]);
+    await post('/inventory/adjust', { ...body, quantity: 3 }, key).expect(409);
+    await post('/inventory/adjust', body, randomUUID(), tokens.ownerB).expect(404);
+    expect(await StockLedger.countDocuments()).toBe(1);
+    expect(await AuditLog.countDocuments({ action: 'stock_adjusted' })).toBe(1);
+    expect((await Product.findById(fixture.product._id)).variants.id(fixture.variant._id).stock).toBe(18);
+  });
+
+  test('audit failure rolls expense and stock posting back; original operations remain retryable', async () => {
+    const body = { category: 'electricity', amount: 12.34, method: 'cash', operationId: randomUUID() };
+    const fault = vi.spyOn(AuditLog, 'create').mockRejectedValueOnce(new Error('Phase 10 audit persistence fault'));
+    try { await post('/expenses', body).expect(500); } finally { fault.mockRestore(); }
+    expect(await Expense.countDocuments()).toBe(0);
+    const responses = await Promise.all([post('/expenses', body), post('/expenses', body)]);
+    expect(responses.map(r => r.status).sort()).toEqual([200, 201]);
+    expect(await Expense.countDocuments()).toBe(1);
+    expect(await AuditLog.countDocuments({ action: 'expense_added' })).toBe(1);
+  });
+
+  test('salary setup racing a payment retains the receipt sum and a matching status', async () => {
+    const StaffSalary = mongoose.model('StaffSalary');
+    await StaffSalary.init();
+    const body = { staffId: String(ids.staff), monthYear: '2026-11', monthlySalary: 100 };
+    const created = await post('/salary', body).expect(201);
+    const id = created.body.data.record._id;
+    const payment = { amount: 100, method: 'cash', operationId: randomUUID() };
+    await Promise.all([post('/salary', { ...body, monthlySalary: 200 }).expect(201), post('/salary/' + id + '/payment', payment).expect(200)]);
+    await post('/salary/' + id + '/payment', payment).expect(200);
+    const current = await StaffSalary.findById(id);
+    expect(current).toMatchObject({ monthlySalary: 200, totalPaid: 100, status: 'partial' });
+    expect(current.payments).toHaveLength(1);
+    expect(current.payments.reduce((sum, p) => sum + p.amount, 0)).toBe(current.totalPaid);
+    expect(await AuditLog.countDocuments({ action: 'salary_paid' })).toBe(1);
+  });
+
+  test('isolated restore retains private mutation receipts and the exact authoritative reconciliation', async () => {
+    const { captureTenantBackup } = await import('../src/services/tenantBackup.service.js');
+    const { restoreTenantBackup, assertRestoreReady } = await import('../src/services/backupRestore.js');
+    const { decodeDocument } = await import('../src/services/backupModels.js');
+    const fixture = await createProduct({ stock: 0 });
+    const key = randomUUID();
+    const body = { items: [{ productId: String(fixture.product._id), variantId: String(fixture.variant._id), quantity: 2, purchasePrice: 25 }] };
+    const original = await post('/purchases', body, key).expect(201);
+    const tenantId = String(ids.storeA);
+    const archive = await captureTenantBackup(tenantId, { kind: 'recovery' });
+    const receipt = decodeDocument(archive.data.purchases[0]).mutationSubmission;
+    expect(receipt).toMatchObject({ keyHash: expect.any(String), requestHash: expect.any(String) });
+    const owner = await captureTenantBackup(tenantId, { kind: 'owner' });
+    expect(owner.data.purchases[0]).not.toHaveProperty('mutationSubmission');
+    const databaseName = 'smart_kirana_restore_phase10';
+    const uploadsDirectory = path.join(backupTestRoot, 'phase10-receipts');
+    const restored = await restoreTenantBackup(mongoose.connection.getClient(), {
+      databaseName, uploadsDirectory, archive, expectedTenantId: tenantId, sourceDatabaseName: mongoose.connection.name,
+    });
+    expect(restored.reconciliation.after).toEqual(restored.reconciliation.before);
+    const db = mongoose.connection.getClient().db(databaseName);
+    await assertRestoreReady(db, uploadsDirectory);
+    const recovered = await db.collection(PurchaseEntry.collection.name).findOne({ _id: new mongoose.Types.ObjectId(original.body.data.purchase._id) });
+    expect(recovered.mutationSubmission).toEqual(receipt);
+    expect(await db.collection(StockLedger.collection.name).countDocuments()).toBe(1);
+    const recoveredProduct = await db.collection(Product.collection.name).findOne({ _id: fixture.product._id });
+    expect(recoveredProduct.variants[0].stock).toBe(2);
+  });
+});
+
+describe('Phase 10 restart and recovered receipt gates', () => {
+  const entry = fileURLToPath(new URL('./fixtures/order-restart-server.js', import.meta.url));
+  const withApi = async (env, work) => {
+    const child = fork(entry, [], { env: { ...process.env, TEST_DIE_AFTER_COMMIT: 'false', ...env },
+      stdio: ['ignore', 'ignore', 'inherit', 'ipc'] });
+    const exited = once(child, 'exit');
+    try {
+      const [port] = await once(child, 'message', { signal: AbortSignal.timeout(20000) });
+      return await work(request('http://127.0.0.1:' + port), exited);
+    } finally {
+      if (child.exitCode === null && child.signalCode === null) child.kill();
+      await exited;
+    }
+  };
+  const financialSnapshot = async (db = mongoose.connection.db) => {
+    const models = [Product, Order, PurchaseEntry, Return, StockLedger, Supplier, AuditLog, Notification, mongoose.model('SyncRevision')];
+    return Promise.all(models.map(model => db.collection(model.collection.name).find({}).sort({ _id: 1 }).toArray()));
+  };
+
+  test.each(['purchase', 'adjustment', 'return'])('%s receipt survives process death before HTTP confirmation and replays in a fresh process', async kind => {
+    await Promise.all([PurchaseEntry.init(), Return.init()]);
+    const fixture = await createProduct({ stock: 20 });
+    const foreign = await createProduct({ tenantId: ids.storeB, stock: 70 });
+    const foreignBefore = await Product.findById(foreign.product._id).lean();
+    const key = randomUUID();
+    let endpoint, body, Model, supplier;
+    if (kind === 'purchase') {
+      supplier = await Supplier.create({ tenantId: ids.storeA, name: 'Restart supplier' });
+      endpoint = '/purchases'; Model = PurchaseEntry;
+      body = { supplierId: String(supplier._id), paidAmount: 20, paymentMethod: 'cash',
+        items: [{ productId: String(fixture.product._id), variantId: String(fixture.variant._id), quantity: 2, purchasePrice: 30 }] };
+    } else if (kind === 'adjustment') {
+      endpoint = '/inventory/adjust'; Model = StockLedger;
+      body = { productId: String(fixture.product._id), variantId: String(fixture.variant._id), adjustmentType: 'remove', quantity: 2, reason: 'damaged' };
+    } else {
+      const bill = await request(app).post('/api/v1/pos/order').set(auth(tokens.ownerA)).set('Idempotency-Key', randomUUID())
+        .send({ items: [{ productId: fixture.product._id, variantId: fixture.variant._id, qty: 2 }], paymentMethod: 'counter' }).expect(201);
+      endpoint = '/returns'; Model = Return;
+      body = { type: 'customer_return', orderId: bill.body.data.order._id, refundMethod: 'cash',
+        items: [{ productId: String(fixture.product._id), variantId: String(fixture.variant._id), qty: 1,
+          reason: 'Restart test', condition: 'good', restockItem: true }] };
+    }
+    await settleRevisionWrites();
+    await withApi({ TEST_DIE_AFTER_COMMIT: 'true' }, async (api, exited) => {
+      await api.post('/api/v1' + endpoint).set(auth(tokens.ownerA)).set('Idempotency-Key', key).send(body)
+        .then(() => { throw new Error('Unexpected HTTP confirmation'); }, error => expect(error.message).toMatch(/socket hang up|ECONNRESET/));
+      expect((await exited)[0]).toBe(77);
+    });
+    const committed = await Model.findOne({ tenantId: ids.storeA, 'mutationSubmission.keyHash': { $exists: true } }).select('+mutationSubmission');
+    expect(committed).toBeTruthy();
+    const beforeReplay = await financialSnapshot();
+    await withApi({}, async api => {
+      for (let i = 0; i < 2; i++) {
+        const replay = await api.post('/api/v1' + endpoint).set(auth(tokens.ownerA)).set('Idempotency-Key', key).send(body).expect(200);
+        if (kind === 'purchase') expect(replay.body.data.purchase._id).toBe(String(committed._id));
+        if (kind === 'return') expect(replay.body.data.return._id).toBe(String(committed._id));
+        if (kind === 'adjustment') expect(replay.body.data).toEqual({ stock: 18, quantityChange: -2 });
+        expect(JSON.stringify(replay.body)).not.toContain('mutationSubmission');
+      }
+      await api.post('/api/v1' + endpoint).set(auth(tokens.ownerA)).set('Idempotency-Key', key)
+        .send({ ...body, note: 'changed request' }).expect(409);
+    });
+    expect(await financialSnapshot()).toEqual(beforeReplay);
+    expect(await Model.countDocuments({ tenantId: ids.storeA, 'mutationSubmission.keyHash': { $exists: true } })).toBe(1);
+    expect(await Product.findById(foreign.product._id).lean()).toEqual(foreignBefore);
+    if (kind === 'purchase') {
+      expect((await Product.findById(fixture.product._id)).variants.id(fixture.variant._id).stock).toBe(22);
+      expect(await Supplier.findById(supplier._id).lean()).toMatchObject({ totalPurchased: 60, totalPaid: 20, pendingAmount: 40 });
+      expect(await StockLedger.countDocuments({ tenantId: ids.storeA })).toBe(1);
+      expect(await AuditLog.countDocuments({ action: 'purchase_added' })).toBe(1);
+    } else if (kind === 'adjustment') {
+      expect((await Product.findById(fixture.product._id)).variants.id(fixture.variant._id).stock).toBe(18);
+      expect(await AuditLog.countDocuments({ action: 'stock_adjusted' })).toBe(1);
+    } else {
+      expect((await Order.findById(body.orderId)).items[0].returnReservedQty).toBe(1);
+      await Promise.all([1, 2].map(() => request(app).post('/api/v1/returns/' + committed._id + '/process')
+        .set(auth(tokens.ownerA)).send({ action: 'approve' }).expect(200)));
+      expect((await Product.findById(fixture.product._id)).variants.id(fixture.variant._id).stock).toBe(19);
+      expect(await StockLedger.countDocuments({ movementType: 'RETURN_IN' })).toBe(1);
+    }
+  }, 60000);
+
+  test('replay enforces current permissions, actor identity, deactivation and token revocation', async () => {
+    const fixture = await createProduct({ stock: 20 });
+    const body = { productId: String(fixture.product._id), variantId: String(fixture.variant._id),
+      adjustmentType: 'remove', quantity: 2, reason: 'damaged' };
+    const key = randomUUID();
+    await User.updateMany({ _id: { $in: [ids.staff, ids.discountStaff] } }, { $set: { permissions: ['inventory.adjust'] } });
+    const post = token => request(app).post('/api/v1/inventory/adjust').set(auth(token)).set('Idempotency-Key', key).send(body);
+    await post(tokens.staff).expect(200);
+    await settleRevisionWrites();
+    const before = await financialSnapshot();
+    await post(tokens.discountStaff).expect(409);
+    await User.updateOne({ _id: ids.staff }, { $set: { permissions: [] } });
+    await post(tokens.staff).expect(403);
+    await User.updateOne({ _id: ids.staff }, { $set: { permissions: ['inventory.adjust'], isActive: false } });
+    await post(tokens.staff).expect(401);
+    await User.updateOne({ _id: ids.staff }, { $set: { isActive: true }, $inc: { tokenVersion: 1 } });
+    await post(tokens.staff).expect(401);
+    const current = await User.findById(ids.staff).select('+tokenVersion');
+    await post(generateTokens(current).accessToken).expect(200);
+    expect(await financialSnapshot()).toEqual(before);
+  });
+
+  test('a restored purchase receipt replays over HTTP in a fresh process without duplicating stock or money', async () => {
+    await PurchaseEntry.init();
+    const { captureTenantBackup } = await import('../src/services/tenantBackup.service.js');
+    const { restoreTenantBackup, assertRestoreReady } = await import('../src/services/backupRestore.js');
+    const fixture = await createProduct({ stock: 0 });
+    const supplier = await Supplier.create({ tenantId: ids.storeA, name: 'Recovery supplier' });
+    const key = randomUUID(), body = { supplierId: String(supplier._id), paidAmount: 20, paymentMethod: 'cash',
+      items: [{ productId: String(fixture.product._id), variantId: String(fixture.variant._id), quantity: 2, purchasePrice: 30 }] };
+    const original = await request(app).post('/api/v1/purchases').set(auth(tokens.ownerA)).set('Idempotency-Key', key).send(body).expect(201);
+    await settleRevisionWrites();
+    const tenantId = String(ids.storeA), databaseName = 'smart_kirana_restore_http_phase10';
+    const uploadsDirectory = path.join(backupTestRoot, 'phase10-http-replay');
+    const archive = await captureTenantBackup(tenantId, { kind: 'recovery' });
+    const restored = await restoreTenantBackup(mongoose.connection.getClient(), {
+      databaseName, uploadsDirectory, archive, expectedTenantId: tenantId, sourceDatabaseName: mongoose.connection.name,
+    });
+    expect(restored.reconciliation.after).toEqual(restored.reconciliation.before);
+    const db = mongoose.connection.getClient().db(databaseName);
+    await assertRestoreReady(db, uploadsDirectory);
+    const sourceBefore = await financialSnapshot(), recoveredBefore = await financialSnapshot(db);
+    await withApi({ MONGODB_URI: replSet.getUri(databaseName), SMART_KIRANA_UPLOADS_ROOT: uploadsDirectory }, async api => {
+      const replay = await api.post('/api/v1/purchases').set(auth(tokens.ownerA)).set('Idempotency-Key', key).send(body).expect(200);
+      expect(replay.body.data.purchase._id).toBe(original.body.data.purchase._id);
+      expect(replay.body.data.purchase).not.toHaveProperty('mutationSubmission');
+      await api.post('/api/v1/purchases').set(auth(tokens.ownerA)).set('Idempotency-Key', key).send({ ...body, paidAmount: 30 }).expect(409);
+    });
+    expect(await financialSnapshot(db)).toEqual(recoveredBefore);
+    expect(await financialSnapshot()).toEqual(sourceBefore);
+    expect(await db.collection(PurchaseEntry.collection.name).countDocuments()).toBe(1);
+    expect(await db.collection(StockLedger.collection.name).countDocuments()).toBe(1);
+    expect((await db.collection(Product.collection.name).findOne({ _id: fixture.product._id })).variants[0].stock).toBe(2);
+    expect(await db.collection(Supplier.collection.name).findOne({ _id: supplier._id }))
+      .toMatchObject({ totalPurchased: 60, totalPaid: 20, pendingAmount: 40 });
+  }, 60000);
+});
+
+describe('Phase 10 ambiguous commit and tenant denial', () => {
+  test('an unknown commit acknowledgment retries commit without re-running the financial callback', async () => {
+    const { runInTransaction } = await import('../src/utils/transaction.js');
+    const start = mongoose.startSession.bind(mongoose);
+    let commits = 0, callbacks = 0;
+    const hook = vi.spyOn(mongoose, 'startSession').mockImplementationOnce(async (...args) => {
+      const session = await start(...args), commit = session.commitTransaction.bind(session);
+      session.commitTransaction = async (...params) => {
+        await commit(...params);
+        if (++commits === 1) {
+          const error = new mongoose.mongo.MongoServerError({ message: 'Lost commit acknowledgment' });
+          error.addErrorLabel('UnknownTransactionCommitResult');
+          throw error;
+        }
+      };
+      return session;
+    });
+    try {
+      await runInTransaction(async session => {
+        callbacks++;
+        await Expense.create([{ tenantId: ids.storeA, category: 'electricity', amount: 12.34, method: 'cash' }], { session });
+      });
+    } finally { hook.mockRestore(); }
+    expect(commits).toBe(2);
+    expect(callbacks).toBe(1);
+    expect(await Expense.countDocuments()).toBe(1);
+  });
+
+  test('foreign owner financial requests cannot read or write a different tenant’s disposable records', async () => {
+    const fixture = await createProduct();
+    const owner = (url, data) => request(app).post('/api/v1' + url).set(auth(tokens.ownerA)).send(data);
+    const expense = await owner('/expenses', { category: 'rent', amount: 10 }).expect(201);
+    const salary = await owner('/salary', { staffId: String(ids.staff), monthYear: '2026-11', monthlySalary: 100 }).expect(201);
+    const supplier = await Supplier.create({ tenantId: ids.storeA, name: 'Protected supplier' });
+    const purchase = await owner('/purchases', { supplierId: String(supplier._id), items: [{ productId: fixture.product._id, variantId: fixture.variant._id, quantity: 1, purchasePrice: 100 }] }).expect(201);
+    const collections = [Expense, mongoose.model('StaffSalary'), Supplier, PurchaseEntry, Product, StockLedger];
+    const snapshot = () => Promise.all(collections.map(model => model.find({ tenantId: ids.storeA }).sort({ _id: 1 }).lean()));
+    const before = await snapshot();
+    await request(app).get('/api/v1/purchases/' + purchase.body.data.purchase._id).set(auth(tokens.ownerB)).expect(404);
+    await request(app).post('/api/v1/purchases/' + purchase.body.data.purchase._id + '/payment').set(auth(tokens.ownerB))
+      .set('Idempotency-Key', randomUUID()).send({ amount: 1, method: 'cash' }).expect(404);
+    await request(app).post('/api/v1/suppliers/' + supplier._id + '/payment').set(auth(tokens.ownerB))
+      .set('Idempotency-Key', randomUUID()).send({ amount: 1, method: 'cash' }).expect(404);
+    await request(app).post('/api/v1/salary/' + salary.body.data.record._id + '/payment').set(auth(tokens.ownerB))
+      .send({ amount: 1, operationId: randomUUID() }).expect(404);
+    await request(app).patch('/api/v1/expenses/' + expense.body.data.expense._id).set(auth(tokens.ownerB)).send({ amount: 999 }).expect(404);
+    await request(app).post('/api/v1/inventory/adjust').set(auth(tokens.ownerB)).send({ productId: fixture.product._id, variantId: fixture.variant._id,
+      adjustmentType: 'remove', quantity: 1, reason: 'damaged' }).expect(404);
+    expect(await snapshot()).toEqual(before);
+    for (const url of ['/purchases', '/salary', '/expenses', '/suppliers', '/inventory/list', '/backup/full']) {
+      await request(app).get('/api/v1' + url).set(auth(tokens.customerA)).expect(403);
+      await request(app).get('/api/v1' + url).expect(401);
+    }
+  });
+});

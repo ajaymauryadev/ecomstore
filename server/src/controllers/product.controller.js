@@ -133,7 +133,7 @@ export const createProduct = asyncHandler(async (req, res) => {
       }));
     if (ledger.length) await StockLedger.create(ledger, { session, ordered: true });
     return created;
-  });
+  }, { req });
   await product.populate('categoryId', 'name emoji');
   sendSuccess(res, { product }, 201);
 });
@@ -190,19 +190,21 @@ export const updateProduct = asyncHandler(async (req, res) => {
     await current.save({ session });
     if (ledger.length) await StockLedger.create(ledger, { session, ordered: true });
     return current;
-  });
+  }, { req });
   const newRevision = productRevision(product);
   await product.populate('categoryId', 'name emoji');
   sendSuccess(res, { product, revision: newRevision });
 });
 
-export const deleteProduct = asyncHandler(async (req, res, next) => {
-  const product = await Product.findOneAndUpdate(
-    { _id: req.params.id, tenantId: req.tenantId },
-    { $set: { isActive: false, isOnline: false } },
-    { new: true }
-  );
-  if (!product) return next(new AppError('Product not found.', 404));
+export const deleteProduct = asyncHandler(async (req, res) => {
+  await runInTransaction(async session => {
+    const product = await Product.findOneAndUpdate(
+      { _id: req.params.id, tenantId: req.tenantId },
+      { $set: { isActive: false, isOnline: false } },
+      { new: true, session }
+    );
+    if (!product) throw new AppError('Product not found.', 404);
+  }, { req });
   sendSuccess(res, null);
 });
 
@@ -211,10 +213,12 @@ export const toggleProductField = asyncHandler(async (req, res, next) => {
   const { field } = req.params;
   if (!allowed.includes(field)) return next(new AppError('Invalid toggle field.', 400));
 
-  const product = await Product.findOne({ _id: req.params.id, tenantId: req.tenantId });
-  if (!product) return next(new AppError('Product not found.', 404));
-  product[field] = !product[field];
-  await product.save();
+  const product = await runInTransaction(async session => {
+    const current = await Product.findOne({ _id: req.params.id, tenantId: req.tenantId }).session(session);
+    if (!current) throw new AppError('Product not found.', 404);
+    current[field] = !current[field];
+    return current.save({ session });
+  }, { req });
   sendSuccess(res, { _id: product._id, field, value: product[field] });
 });
 
@@ -266,7 +270,7 @@ export const updateVariantStock = asyncHandler(async (req, res, next) => {
     }
     variant.stock = after;
     return variant;
-  });
+  }, { req });
   sendSuccess(res, { variant: result });
 });
 
@@ -319,6 +323,6 @@ export const bulkUpdatePrices = asyncHandler(async (req, res, next) => {
     });
     const result = await Product.bulkWrite(bulkOps, { session });
     if (result.matchedCount !== updates.length) throw new AppError('One or more product variants were not found.', 404);
-  });
+  }, { req });
   sendSuccess(res, null);
 });

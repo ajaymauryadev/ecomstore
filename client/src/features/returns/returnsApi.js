@@ -4,7 +4,7 @@ import { orderViewTags, soldProductIds, stockViewTags } from '../../api/workspac
 export const returnsApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     createReturn: builder.mutation({
-      query: (body) => ({ url: '/returns', method: 'POST', body }),
+      query: ({ idempotencyKey, ...body }) => ({ url: '/returns', method: 'POST', headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined, body }),
       invalidatesTags: [{ type: 'Return', id: 'LIST' }, { type: 'Return', id: 'STATS' }],
     }),
 

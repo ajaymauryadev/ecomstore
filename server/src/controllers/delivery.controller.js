@@ -64,8 +64,8 @@ export const updateDeliveryStatus = asyncHandler(async (req, res, next) => {
     const at = new Date();
     const action = status === 'delivered' ? 'delivery_completed' : 'delivery_started';
     recordOrderAction(current, req.user, action,
-      status === 'delivered' ? 'Order delivered' : 'Order is out for delivery',
-      { field: status === 'delivered' ? 'deliveredBy' : 'deliveryStartedBy', at });
+    status === 'delivered' ? 'Order delivered' : 'Order is out for delivery',
+    { field: status === 'delivered' ? 'deliveredBy' : 'deliveryStartedBy', at });
     if (status === 'delivered') {
       current.deliveredAt = at;
       if (current.paymentMethod === 'cod') current.recordPayment(current.deliveredAt);
@@ -81,18 +81,19 @@ export const updateDeliveryStatus = asyncHandler(async (req, res, next) => {
       tenantId: req.tenantId, staffId: req.user._id, staffName: req.user.name, staffRole: req.user.role,
       action, orderId: current._id, orderNumber: current.orderNumber,
     }], { session });
+    await notifyAdmin(req.tenantId, status, status === 'delivered' ? 'Order delivered' : 'Delivery started',
+    `Order #${current.orderNumber} updated by ${req.user.name}.`, { orderId: current._id, orderNumber: current.orderNumber }, session);
+    await logAudit({ tenantId: req.tenantId, action: status === 'delivered' ? 'order_delivered' : 'staff_action', user: req.user,
+    resource: { type: 'Order', id: current._id, label: current.orderNumber }, description: `Delivery marked ${status} by ${req.user.name}`, req, session });
     return { order: current, changed: true };
-  });
+  }, { req });
   const updated = order.order;
   if (order.changed) {
     try { emitToWorkers(req.tenantId, 'order:updated', { orderId: updated._id, status: updated.status }); } catch {}
     if (updated.customerId) safeEmitUser(updated.customerId, 'order:status_updated', {
       orderId: updated._id, orderNumber: updated.orderNumber, status: updated.status,
     });
-    await notifyAdmin(req.tenantId, status, status === 'delivered' ? 'Order delivered' : 'Delivery started',
-      `Order #${updated.orderNumber} updated by ${req.user.name}.`, { orderId: updated._id, orderNumber: updated.orderNumber });
-    await logAudit({ tenantId: req.tenantId, action: status === 'delivered' ? 'order_delivered' : 'staff_action', user: req.user,
-      resource: { type: 'Order', id: updated._id, label: updated.orderNumber }, description: `Delivery marked ${status} by ${req.user.name}`, req });
+
   }
   sendSuccess(res, { order: updated });
 });

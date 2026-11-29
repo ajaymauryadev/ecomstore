@@ -84,7 +84,6 @@ export function WorkspaceSyncStatus({ standalone = false }) {
   useSelector((state) => state.api.subscriptions);
   const subscriptions = store.dispatch(baseApi.internalActions.internal_getRTKQSubscriptions());
   const active = Object.entries(queries).filter(([key]) => subscriptions.getSubscriptionCount(key) > 0).map(([, query]) => query);
-  const timestamps = active.filter((query) => query.data !== undefined && query.fulfilledTimeStamp).map((query) => query.fulfilledTimeStamp);
   const checking = active.some((query) => query.status === 'pending');
   const missing = active.some((query) => query.data === undefined && query.status === 'rejected');
   const failed = active.some((query) => query.status === 'rejected');
@@ -98,9 +97,9 @@ export function WorkspaceSyncStatus({ standalone = false }) {
       : unreachable ? 'Server unavailable — showing saved data. Changes need server confirmation.'
         : throttled.length ? `Updates temporarily paused by the server request limit. ${retrySeconds > 0 ? `Retrying in ${retrySeconds} seconds.` : 'Retrying automatically.'} Saved data remains visible.`
           : checking ? 'Checking for updates — saved data remains visible.'
-          : failed ? 'Updates could not be downloaded — showing saved data.' : 'Showing saved data.';
+          : failed ? 'Updates could not be downloaded — showing saved data.' : '';
   if (missing && !throttled.length) message += ' Connect to the internet to download missing data.';
-  if (standalone && !offline && !offlineSession && !status.storageError && !status.logoutPending && !intents.length) return null;
+  if (!offline && !offlineSession && !unreachable && !failed && !checking && !status.storageError && !status.coverageWarning && !status.logoutPending && !intents.length) return null;
   const needsAttention = offline || unreachable || failed || status.storageError || status.logoutPending || intents.length > 0;
   const Icon = offline ? CloudOff : needsAttention ? AlertCircle : Cloud;
   return (
@@ -109,7 +108,6 @@ export function WorkspaceSyncStatus({ standalone = false }) {
         <summary className="saved-data-summary" aria-label="Connection and sync details" title={offline ? 'Offline · saved data' : needsAttention ? 'Connection needs attention' : 'Connection and sync details'}><Icon size={19} aria-hidden="true" /><span className="sr-only" role="status" aria-live="polite">{offline ? 'Offline · saved data' : 'Saved data'}</span></summary>
         <div className="saved-data-details">
           <span>{message}</span>
-          {timestamps.length > 0 && <span>Last synced (oldest visible snapshot): {new Date(Math.min(...timestamps)).toLocaleString()}.</span>}
           {status.storageError && <span>{status.storageError}</span>}
           {status.coverageWarning && <span>{status.coverageWarning}</span>}
           {status.logoutPending && <span>Signed out locally — connect online to finish signing out of the server.</span>}

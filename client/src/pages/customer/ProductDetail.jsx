@@ -13,11 +13,7 @@ import { formatCurrency } from '../../utils/formatters';
 import { cn } from '../../utils/cn';
 import Skeleton from '../../components/ui/Skeleton';
 
-const API_BASE = import.meta.env.VITE_API_URL?.replace('/api/v1', '') || '';
-function imgSrc(url) {
-  if (!url) return null;
-  return url?.startsWith('/') ? `${API_BASE}${url}` : url;
-}
+import { nullableImageSrc as imgSrc } from '../../utils/imageSrc';
 
 function ProductImage({ images, name }) {
   const [active, setActive] = useState(0);
@@ -27,7 +23,7 @@ function ProductImage({ images, name }) {
     <div className="space-y-2">
       <div className="aspect-square bg-navy-800 rounded-2xl overflow-hidden border border-navy-700/60">
         {validImgs[active] ? (
-          <img src={imgSrc(validImgs[active].url)} alt={name} className="w-full h-full object-contain p-4" />
+          <img src={imgSrc(validImgs[active].url)} width="640" height="640" decoding="async" alt={name} className="w-full h-full object-contain p-4" />
         ) : (
           <div className="w-full h-full flex items-center justify-center">
             <ShoppingCart size={48} strokeWidth={1} className="text-navy-600" />
@@ -48,7 +44,7 @@ function ProductImage({ images, name }) {
                 active === i ? 'border-gold-500' : 'border-navy-700/60 hover:border-navy-500'
               )}
             >
-              <img src={imgSrc(img.url)} alt="" className="w-full h-full object-cover" />
+              <img src={imgSrc(img.url)} width="56" height="56" loading="lazy" decoding="async" alt="" className="w-full h-full object-cover" />
             </button>
           ))}
         </div>
@@ -82,7 +78,7 @@ function RelatedCard({ product }) {
     <article className="bg-navy-800 rounded-xl border border-navy-700/60 hover:border-navy-600 overflow-hidden transition-all block min-w-0">
       <Link to={`/s/${storeSlug}/p/${product._id}`} aria-label={`View ${product.name}`} className="aspect-square bg-navy-750 relative overflow-hidden block">
         {product.mainImage ? (
-          <img src={imgSrc(product.mainImage)} alt={product.name} className="w-full h-full object-cover" />
+          <img src={imgSrc(product.mainImage)} width="240" height="240" loading="lazy" decoding="async" alt={product.name} className="w-full h-full object-cover" />
         ) : (
           <div className="w-full h-full flex items-center justify-center bg-navy-700/50">
             <ShoppingCart size={20} strokeWidth={1} className="text-navy-500" />

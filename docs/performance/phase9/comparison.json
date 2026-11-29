@@ -1,0 +1,94 @@
+{
+  "checks": {
+    "parseErrors": true,
+    "all172ContractFilesUnchanged": true,
+    "serverRouterRegistrationsUnchanged": true,
+    "allApiDefinitionsUnchanged": true,
+    "dependencyDeclarationsAndScriptsUnchanged": true,
+    "noRuntimeModuleRemoved": true,
+    "noNewBrokenLocalImport": true,
+    "noUnreachableClientModule": true,
+    "requiredOfflineCodeRetained": true
+  },
+  "changedContracts": [],
+  "missingRuntimeModules": [],
+  "newBrokenLocalImports": [],
+  "unusedModulesRemoved": [
+    {
+      "file": "client/src/app/workspaceWarmup.js",
+      "bytes": 1888
+    },
+    {
+      "file": "client/src/components/shared/RoleGuard.jsx",
+      "bytes": 511
+    },
+    {
+      "file": "client/src/components/ui/index.js",
+      "bytes": 312
+    }
+  ],
+  "deadModuleSourceBytesRemoved": 2711,
+  "unusedCardExportsRemoved": {
+    "file": "client/src/components/ui/Card.jsx",
+    "removedExports": [
+      "default",
+      "CardHeader",
+      "CardTitle"
+    ],
+    "bytesRemoved": 756,
+    "retained": "KPICard; directly imported by super-admin dashboard",
+    "consumers": [
+      {
+        "file": "client/src/components/ui/index.js",
+        "line": 3,
+        "specifier": "./Card",
+        "kind": "re-export",
+        "symbols": [
+          "default",
+          "CardHeader",
+          "CardTitle",
+          "KPICard"
+        ],
+        "target": "client/src/components/ui/Card.jsx"
+      },
+      {
+        "file": "client/src/pages/super-admin/Dashboard.jsx",
+        "line": 3,
+        "specifier": "../../components/ui/Card",
+        "kind": "static",
+        "symbols": [
+          "KPICard"
+        ],
+        "target": "client/src/components/ui/Card.jsx"
+      }
+    ]
+  },
+  "resolverDefinitions": {
+    "before": 10,
+    "after": {
+      "urlConstruction": 1,
+      "emptyValueAdapter": 1
+    }
+  },
+  "bundleBefore": {
+    "jsBytes": 1600801,
+    "jsGzipBytes": 505636,
+    "precacheEntries": 110,
+    "precacheBytes": 1766036,
+    "precacheGzipBytes": 551780
+  },
+  "bundleAfter": {
+    "jsBytes": 1600388,
+    "jsGzipBytes": 505525,
+    "precacheEntries": 111,
+    "precacheBytes": 1765623,
+    "precacheGzipBytes": 551668
+  },
+  "bundleDifference": {
+    "jsBytes": -413,
+    "jsGzipBytes": -111,
+    "precacheEntries": 1,
+    "precacheBytes": -413,
+    "precacheGzipBytes": -112
+  }
+}

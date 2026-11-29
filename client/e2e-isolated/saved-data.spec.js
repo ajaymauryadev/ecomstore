@@ -205,13 +205,16 @@ for (const [role, paths] of Object.entries(routes)) {
     // Already downloaded exact query variants must never be read again for routing.
     for (const [key, count] of counts) expect(reads.get(key), key).toBe(count);
     if (role === 'customer') await expect(page.locator('.saved-data-status')).toHaveCount(0);
-    else await expect(page.locator('.saved-data-status')).toContainText('Last synced');
+    else {
+      // Healthy online views no longer display an aggregate snapshot age.
+      await expect(page.getByText('Last synced (oldest visible snapshot):', { exact: false })).toHaveCount(0);
+    }
     // A fresh document has no in-memory Redux state or access token.
     await page.context().setOffline(true);
     await page.reload();
     await expect(page.locator('main')).toBeVisible();
     await expect(page.locator(role === 'customer' ? '.customer-store-note' : '.saved-data-status')).toContainText('Offline');
-    if (role !== 'customer') await expect(page.locator('.saved-data-status')).toContainText('Last synced');
+    if (role !== 'customer') await expect(page.locator('.saved-data-status')).toContainText('Offline — showing last synced data');
     await expect(page.getByText('This view is waiting for its first download')).toHaveCount(0);
     for (const path of actual) {
       await navigate(page, path);

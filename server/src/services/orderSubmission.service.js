@@ -25,7 +25,7 @@ export const submitOrder = async ({ req, tenantId, operation, guest = false }, c
   const key = req.get('Idempotency-Key');
   if (key === undefined) {
     const guestAccessToken = guest ? generateGuestOrderToken() : null;
-    const order = await runInTransaction((session) => createOrder(session, { guestAccessToken }));
+    const order = await runInTransaction((session) => createOrder(session, { guestAccessToken }), { req, tenantId });
     return { order, guestAccessToken, replayed: false };
   }
   if (!/^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$/.test(key)) {
@@ -55,7 +55,7 @@ export const submitOrder = async ({ req, tenantId, operation, guest = false }, c
       if (existing) return replay(existing);
       const order = await createOrder(session, { orderSubmission, guestAccessToken });
       return { order, guestAccessToken, replayed: false };
-    });
+    }, { req, tenantId });
   } catch (error) {
     if (error.code !== 11000 || !error.keyPattern?.[keyPath]) throw error;
     const existing = await query().readConcern('majority');

@@ -2,7 +2,7 @@
 export function backgroundAllowed() {
   const connection = navigator.connection;
   return navigator.onLine !== false && document.visibilityState !== 'hidden' &&
-    !connection?.saveData && !['slow-2g', '2g'].includes(connection?.effectiveType);
+    !connection?.saveData && !['slow-2g', '2g', '3g'].includes(connection?.effectiveType);
 }
 
 export function scheduleBackgroundTasks(tasks, { isCurrent = () => true, isReady = () => true, delay = 350 } = {}) {

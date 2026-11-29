@@ -1,0 +1,38 @@
+[
+  {
+    "path": "/staff/dashboard",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "Hello, Offline",
+    "result": "PASS"
+  },
+  {
+    "path": "/staff/deliveries",
+    "condition": "first-install; no prior business download required; unavailable data is allowed",
+    "heading": "My deliveries",
+    "result": "PASS"
+  },
+  {
+    "path": "/staff/dashboard",
+    "condition": "online visit",
+    "heading": "Connection interrupted",
+    "result": "PASS"
+  },
+  {
+    "path": "/staff/deliveries",
+    "condition": "online visit",
+    "heading": "Connection interrupted",
+    "result": "PASS"
+  },
+  {
+    "path": "/staff/dashboard",
+    "condition": "visited offline reload",
+    "heading": "Hello, Offline",
+    "result": "PASS"
+  },
+  {
+    "path": "/staff/deliveries",
+    "condition": "visited offline reload",
+    "heading": "My deliveries",
+    "result": "PASS"
+  }
+]

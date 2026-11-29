@@ -1,0 +1,25 @@
+{
+  "method": "WCAG sRGB relative luminance from exact checkpoint/final CSS; deterministic calculation, not latency samples",
+  "raw": [
+    {
+      "selector": ".storefront-product-price > p:last-child:not(:first-child)",
+      "background": "#ffffff",
+      "sampleCount": 1,
+      "before": "#7a8290",
+      "after": "#606975",
+      "beforeRatio": 3.8721875467094637,
+      "afterRatio": 5.563119826039876,
+      "minimumRatio": 4.5
+    },
+    {
+      "selector": ".customer-layout .customer-main .space-y-5 > .grid:has(h1) > .space-y-4 > .items-baseline > .line-through",
+      "background": "#ffffff",
+      "sampleCount": 1,
+      "before": "#697a94",
+      "after": "#536681",
+      "beforeRatio": 4.364009402698911,
+      "afterRatio": 5.857178119416473,
+      "minimumRatio": 4.5
+    }
+  ]
+}

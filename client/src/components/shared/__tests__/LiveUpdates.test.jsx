@@ -2,7 +2,7 @@ import { act, render } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import authReducer, { clearCredentials } from '../../../features/auth/authSlice';
+import authReducer, { clearCredentials, setCredentials } from '../../../features/auth/authSlice';
 import { baseApi } from '../../../api/baseApi';
 import LiveUpdates from '../LiveUpdates';
 
@@ -64,6 +64,18 @@ describe('live query refreshes', () => {
     await flush();
     expect(read).toHaveBeenCalledTimes(3);
   });
+  test('ignores another account or tenant revision hint', async () => {
+    store.dispatch(setCredentials({ user: { _id: 'owner-a', tenantId: 'store-a', role: 'store_owner' },
+      accessToken: 'test-token' }));
+    await subscribe([{ type: 'Notification' }, { type: 'Product' }]);
+    receive('data:changed', { tags: ['Notification'], userId: 'owner-b' });
+    receive('data:changed', { tags: ['Product'], tenantId: 'store-b' });
+    await flush();
+    expect(read).not.toHaveBeenCalled();
+    receive('data:changed', { tags: ['Notification'], userId: 'owner-a' });
+    await flush();
+    expect(read.mock.calls.map(([tag]) => tag)).toEqual([{ type: 'Notification' }]);
+  });
   test('refreshes each affected subscription once for an order and notification burst', async () => {
     const affected = [
       { type: 'Order', id: 'admin-one' },
@@ -86,12 +98,16 @@ describe('live query refreshes', () => {
     expect(read).toHaveBeenCalledTimes(affected.length + 2);
   });
 
-  test('recovers list, packing and account subscriptions on reconnection', async () => {
+  test('reconnect requests a revision probe without blindly refetching business views', async () => {
     const tags = [{ type: 'Packing', id: 'missed-order' }, { type: 'CurrentUser' }, { type: 'Order', id: 'ADMIN_LIST' }];
     await subscribe(tags);
+    const probe = vi.fn();
+    window.addEventListener('saved-data-reconnect', probe);
     receive('connect');
     await flush();
-    expect(read).toHaveBeenCalledTimes(tags.length);
+    expect(probe).toHaveBeenCalledTimes(1);
+    expect(read).not.toHaveBeenCalled();
+    window.removeEventListener('saved-data-reconnect', probe);
   });
 
   test('checklist changes refresh their session and packing activity without fetching unrelated business views', async () => {

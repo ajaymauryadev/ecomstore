@@ -21,7 +21,7 @@ test('public catalog becomes useful while IndexedDB never opens', async ({ page,
   await expect(page.locator('#root .startup-shell')).toHaveCount(0);
 });
 
-test('a protected page stays gated when identity storage is blocked', async ({ page, storefront }) => {
+test('a protected page offers explicit sign-in when identity storage stays blocked', async ({ page, storefront }) => {
   await storefront.seedStore('phase2-blocked', credentials('blocked'));
   const login = await page.request.post(`${storefront.apiOrigin}/api/v1/auth/login`, { data: credentials('blocked') });
   expect(login.status()).toBe(200);
@@ -34,6 +34,14 @@ test('a protected page stays gated when identity storage is blocked', async ({ p
   await expect(page.locator('#root .startup-shell')).toBeVisible();
   await expect(page.getByText("Today's sales", { exact: true })).toHaveCount(0);
   expect(refreshes).toBe(0);
+  await expect(page.getByText('Device storage could not be checked.')).toBeVisible({ timeout: 6000 });
+  await expect(page.getByText("Today's sales", { exact: true })).toHaveCount(0);
+  expect(refreshes).toBe(0);
+  await page.getByRole('link', { name: 'Sign in' }).click();
+  await page.getByLabel('Email Address').fill(credentials('blocked').email);
+  await page.locator('input').and(page.getByLabel('Password')).fill(credentials('blocked').password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByText("Today's sales", { exact: true })).toBeVisible();
 });
 
 test('a rejected identity-marker read gates the old cookie until explicit sign-in', async ({ page, storefront }) => {

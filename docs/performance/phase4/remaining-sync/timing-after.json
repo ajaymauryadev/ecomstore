@@ -1,0 +1,201 @@
+{
+  "conditions": {
+    "node": "v24.14.1",
+    "mongo": "7.0.14",
+    "pool": 10,
+    "members": 1,
+    "storageEngine": "wiredTiger",
+    "network": "loopback",
+    "warmupPerRoute": 1,
+    "samplesPerRoute": 10,
+    "sequential": true
+  },
+  "samples": {
+    "category": [
+      {
+        "ms": 34.14559999999983,
+        "status": 201
+      },
+      {
+        "ms": 22.070600000000013,
+        "status": 201
+      },
+      {
+        "ms": 20.47519999999986,
+        "status": 201
+      },
+      {
+        "ms": 17.086499999999432,
+        "status": 201
+      },
+      {
+        "ms": 22.813900000000103,
+        "status": 201
+      },
+      {
+        "ms": 17.031700000000455,
+        "status": 201
+      },
+      {
+        "ms": 29.051300000000083,
+        "status": 201
+      },
+      {
+        "ms": 32.11580000000049,
+        "status": 201
+      },
+      {
+        "ms": 22.938200000000506,
+        "status": 201
+      },
+      {
+        "ms": 29.28349999999955,
+        "status": 201
+      }
+    ],
+    "product": [
+      {
+        "ms": 35.704900000000634,
+        "status": 200
+      },
+      {
+        "ms": 24.97989999999936,
+        "status": 200
+      },
+      {
+        "ms": 16.395700000000033,
+        "status": 200
+      },
+      {
+        "ms": 26.556500000000597,
+        "status": 200
+      },
+      {
+        "ms": 19.30490000000009,
+        "status": 200
+      },
+      {
+        "ms": 16.90389999999934,
+        "status": 200
+      },
+      {
+        "ms": 31.952899999999318,
+        "status": 200
+      },
+      {
+        "ms": 34.835299999999734,
+        "status": 200
+      },
+      {
+        "ms": 30.015699999999924,
+        "status": 200
+      },
+      {
+        "ms": 29.863800000000992,
+        "status": 200
+      }
+    ],
+    "inbox": [
+      {
+        "ms": 18.94799999999941,
+        "status": 200
+      },
+      {
+        "ms": 20.857100000000173,
+        "status": 200
+      },
+      {
+        "ms": 12.081100000000333,
+        "status": 200
+      },
+      {
+        "ms": 17.6266999999998,
+        "status": 200
+      },
+      {
+        "ms": 13.263899999999921,
+        "status": 200
+      },
+      {
+        "ms": 13.1221000000005,
+        "status": 200
+      },
+      {
+        "ms": 16.878099999999904,
+        "status": 200
+      },
+      {
+        "ms": 19.247600000000602,
+        "status": 200
+      },
+      {
+        "ms": 17.325600000000122,
+        "status": 200
+      },
+      {
+        "ms": 21.63880000000063,
+        "status": 200
+      }
+    ]
+  },
+  "stats": {
+    "category": {
+      "n": 10,
+      "p50": 22.813900000000103,
+      "p95": 34.14559999999983
+    },
+    "product": {
+      "n": 10,
+      "p50": 26.556500000000597,
+      "p95": 35.704900000000634
+    },
+    "inbox": {
+      "n": 10,
+      "p50": 17.325600000000122,
+      "p95": 21.63880000000063
+    }
+  },
+  "invariants": {
+    "categories": 11,
+    "readNotices": 11,
+    "productStock": 10,
+    "finalName": "Fixture rice 10"
+  },
+  "revisions": [
+    {
+      "_id": "tenant:6b0b1c6dedb8eef364ff8bf8",
+      "revision": 22,
+      "versions": {
+        "AuditLog": 22,
+        "Category": 22,
+        "Inventory": 22,
+        "Product": 22,
+        "Dashboard": 11,
+        "Notification": 11,
+        "Reports": 11,
+        "StockLedger": 11
+      }
+    },
+    {
+      "_id": "platform",
+      "revision": 22,
+      "versions": {
+        "AuditLog": 22,
+        "Category": 22,
+        "Inventory": 22,
+        "Product": 22,
+        "Dashboard": 11,
+        "Notification": 11,
+        "Reports": 11,
+        "StockLedger": 11
+      }
+    },
+    {
+      "_id": "user:6b0b1c6dedb8eef364ff8bf9",
+      "revision": 11,
+      "versions": {
+        "Notification": 11
+      }
+    }
+  ]
+}

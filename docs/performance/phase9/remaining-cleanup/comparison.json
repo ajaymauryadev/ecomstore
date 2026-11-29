@@ -1,0 +1,33 @@
+{
+  "checks": {
+    "allInventoriedSourceHashesUnchanged": true,
+    "allContractHashesUnchanged": true,
+    "routerDeclarationsUnchanged": true,
+    "apiDeclarationsUnchanged": true,
+    "noParseErrors": true,
+    "noUnreachableClientModule": true,
+    "manifestsAndLockfilesUnchanged": true,
+    "requiredOfflineModulesReachable": true
+  },
+  "parsedFiles": 455,
+  "contractFiles": 174,
+  "endpoints": 188,
+  "routeRegistrations": 254,
+  "unreachableModules": [],
+  "changedFiles": [],
+  "changedContracts": [],
+  "sourceBytesBefore": 2776459.0,
+  "sourceBytesAfter": 2776459.0,
+  "nonLiteralImports": [
+    {
+      "file": "server/audit/readiness-probe.mjs",
+      "line": 25,
+      "expression": "import(`../src/models/${name}.js`)"
+    },
+    {
+      "file": "server/scripts/phase10-reliability-benchmark.js",
+      "line": 20,
+      "expression": "import(pathToFileURL(path.join(sourceRoot, name)).href)"
+    }
+  ]
+}

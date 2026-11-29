@@ -28,6 +28,8 @@ export default defineConfig({
         manualChunks: {
           vendor: ['react', 'react-dom', 'react-router-dom'],
           redux: ['@reduxjs/toolkit', 'react-redux'],
+          // Shared tree-shaken glyphs otherwise emit dozens of tiny requests.
+          icons: ['lucide-react'],
         },
       },
     },

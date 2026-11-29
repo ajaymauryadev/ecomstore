@@ -1,0 +1,246 @@
+{
+  "condition": "Chromium disposable Mongo/API fixture, production preview, same five fresh contexts per viewport; service worker blocked; first inbox and Unread→All filter",
+  "build": "phase3 checkpoint",
+  "summary": {
+    "390": {
+      "headingMs": {
+        "p50": 202,
+        "p75": 209,
+        "p95": 215
+      },
+      "freshMs": {
+        "p50": 212,
+        "p75": 219,
+        "p95": 224
+      },
+      "filterMs": {
+        "p50": 161,
+        "p75": 173,
+        "p95": 180
+      },
+      "cls": {
+        "p50": 0,
+        "p75": 0,
+        "p95": 0
+      },
+      "apiRequests": {
+        "p50": 9,
+        "p75": 9,
+        "p95": 9
+      },
+      "apiBytes": {
+        "p50": 13953,
+        "p75": 13954,
+        "p95": 13956
+      }
+    },
+    "1365": {
+      "headingMs": {
+        "p50": 201,
+        "p75": 208,
+        "p95": 220
+      },
+      "freshMs": {
+        "p50": 212,
+        "p75": 218,
+        "p95": 230
+      },
+      "filterMs": {
+        "p50": 163,
+        "p75": 175,
+        "p95": 205
+      },
+      "cls": {
+        "p50": 0,
+        "p75": 0,
+        "p95": 0
+      },
+      "apiRequests": {
+        "p50": 9,
+        "p75": 9,
+        "p95": 9
+      },
+      "apiBytes": {
+        "p50": 13959,
+        "p75": 13960,
+        "p95": 13960
+      }
+    }
+  },
+  "raw": {
+    "390": [
+      {
+        "headingMs": 196,
+        "freshMs": 206,
+        "filterMs": 180,
+        "cls": 0,
+        "observedInteractionDurationsMs": [
+          16,
+          16,
+          16,
+          16,
+          16,
+          16
+        ],
+        "documentNavigations": 1,
+        "apiRequests": 9,
+        "apiBytes": 13956
+      },
+      {
+        "headingMs": 209,
+        "freshMs": 219,
+        "filterMs": 161,
+        "cls": 0,
+        "observedInteractionDurationsMs": [
+          16,
+          16,
+          16,
+          16,
+          16,
+          16
+        ],
+        "documentNavigations": 1,
+        "apiRequests": 9,
+        "apiBytes": 13953
+      },
+      {
+        "headingMs": 202,
+        "freshMs": 212,
+        "filterMs": 161,
+        "cls": 0,
+        "observedInteractionDurationsMs": [
+          16,
+          16,
+          16,
+          16,
+          16,
+          16
+        ],
+        "documentNavigations": 1,
+        "apiRequests": 9,
+        "apiBytes": 13954
+      },
+      {
+        "headingMs": 215,
+        "freshMs": 224,
+        "filterMs": 70,
+        "cls": 0,
+        "observedInteractionDurationsMs": [
+          16,
+          16,
+          16,
+          16,
+          16,
+          16
+        ],
+        "documentNavigations": 1,
+        "apiRequests": 9,
+        "apiBytes": 13952
+      },
+      {
+        "headingMs": 189,
+        "freshMs": 199,
+        "filterMs": 173,
+        "cls": 0,
+        "observedInteractionDurationsMs": [
+          16,
+          16,
+          16,
+          16,
+          16,
+          16
+        ],
+        "documentNavigations": 1,
+        "apiRequests": 9,
+        "apiBytes": 13952
+      }
+    ],
+    "1365": [
+      {
+        "headingMs": 201,
+        "freshMs": 212,
+        "filterMs": 149,
+        "cls": 0,
+        "observedInteractionDurationsMs": [
+          24,
+          24,
+          24,
+          16,
+          16,
+          16
+        ],
+        "documentNavigations": 1,
+        "apiRequests": 9,
+        "apiBytes": 13957
+      },
+      {
+        "headingMs": 198,
+        "freshMs": 210,
+        "filterMs": 159,
+        "cls": 0,
+        "observedInteractionDurationsMs": [
+          24,
+          24,
+          24,
+          16,
+          16,
+          16
+        ],
+        "documentNavigations": 1,
+        "apiRequests": 9,
+        "apiBytes": 13960
+      },
+      {
+        "headingMs": 220,
+        "freshMs": 230,
+        "filterMs": 205,
+        "cls": 0,
+        "observedInteractionDurationsMs": [
+          16,
+          16,
+          16,
+          16,
+          16,
+          16
+        ],
+        "documentNavigations": 1,
+        "apiRequests": 9,
+        "apiBytes": 13960
+      },
+      {
+        "headingMs": 208,
+        "freshMs": 218,
+        "filterMs": 175,
+        "cls": 0,
+        "observedInteractionDurationsMs": [
+          16,
+          16,
+          16,
+          16,
+          16,
+          16
+        ],
+        "documentNavigations": 1,
+        "apiRequests": 9,
+        "apiBytes": 13959
+      },
+      {
+        "headingMs": 195,
+        "freshMs": 205,
+        "filterMs": 163,
+        "cls": 0,
+        "observedInteractionDurationsMs": [
+          16,
+          16,
+          16,
+          16,
+          16,
+          16
+        ],
+        "documentNavigations": 1,
+        "apiRequests": 9,
+        "apiBytes": 13951
+      }
+    ]
+  }
+}

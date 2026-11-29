@@ -1,3 +1,4 @@
+import { useIdempotentSubmission } from '../../hooks/useIdempotentSubmission';
 import { useState } from 'react';
 import { Plus, Minus, AlertTriangle } from 'lucide-react';
 import { useAdjustStockMutation } from '../../features/inventory/inventoryApi';
@@ -24,6 +25,7 @@ export default function StockAdjustmentModal({ isOpen, onClose, product, variant
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
   const [adjustStock, { isLoading }] = useAdjustStockMutation();
+  const { submit, retryPending } = useIdempotentSubmission(adjustStock, `stock:adjust:${product?._id}:${variant?._id}`, { persist: true });
 
   const currentStock = variant?.stock ?? 0;
   const filteredReasons = REASONS.filter(
@@ -40,18 +42,18 @@ export default function StockAdjustmentModal({ isOpen, onClose, product, variant
   const handleClose = () => { reset(); onClose(); };
 
   const handleSubmit = async () => {
-    if (!quantity || Number(quantity) <= 0) return toast.error('Enter a valid quantity');
-    if (!reason) return toast.error('Select a reason');
+    if (!retryPending && (!quantity || Number(quantity) <= 0)) return toast.error('Enter a valid quantity');
+    if (!retryPending && !reason) return toast.error('Select a reason');
 
     try {
-      const result = await adjustStock({
+      const result = await submit({
         productId: product._id,
         variantId: variant._id,
         adjustmentType,
         quantity: Number(quantity),
         reason,
         note,
-      }).unwrap();
+      });
 
       toast.success(result.message || 'Stock adjusted!');
       handleClose();
@@ -182,7 +184,7 @@ export default function StockAdjustmentModal({ isOpen, onClose, product, variant
             onClick={handleSubmit}
             variant={adjustmentType === 'remove' ? 'danger' : 'primary'}
           >
-            {adjustmentType === 'add' ? 'Add Stock' : 'Remove Stock'}
+            {retryPending ? 'Retry original adjustment' : adjustmentType === 'add' ? 'Add Stock' : 'Remove Stock'}
           </Button>
         </div>
       </div>

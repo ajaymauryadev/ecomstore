@@ -145,7 +145,7 @@ export async function postSupplierPayment({ req, supplierId, purchaseId }) {
       await supplier.save({ session });
     }
     return { supplier, purchase, payment };
-  });
+  }, { req });
 }
 
 export async function recordPurchaseOpening({ purchase, supplier, paidMinor, method, recordedBy, session }) {

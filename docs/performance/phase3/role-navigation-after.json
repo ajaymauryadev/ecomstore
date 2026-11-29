@@ -1,0 +1,208 @@
+[
+  {
+    "role": "store_owner",
+    "scope": "Local disposable data, client route navigation; not hosted capacity or field Web Vitals.",
+    "measurements": [
+      {
+        "route": "/store/dashboard",
+        "visibleMs": 610
+      },
+      {
+        "route": "/store/products",
+        "visibleMs": 82
+      },
+      {
+        "route": "/store/pos",
+        "visibleMs": 82
+      },
+      {
+        "route": "/store/inventory",
+        "visibleMs": 83
+      },
+      {
+        "route": "/store/orders",
+        "visibleMs": 82
+      },
+      {
+        "route": "/store/udhar",
+        "visibleMs": 84
+      },
+      {
+        "route": "/store/daily-closing",
+        "visibleMs": 198
+      },
+      {
+        "route": "/store/reports",
+        "visibleMs": 166
+      },
+      {
+        "route": "/store/sales",
+        "visibleMs": 83
+      },
+      {
+        "route": "/store/orders/payment-queue",
+        "visibleMs": 66
+      },
+      {
+        "route": "/store/packing/work",
+        "visibleMs": 84
+      },
+      {
+        "route": "/store/packing",
+        "visibleMs": 64
+      },
+      {
+        "route": "/store/deliveries",
+        "visibleMs": 67
+      },
+      {
+        "route": "/store/returns",
+        "visibleMs": 66
+      },
+      {
+        "route": "/store/categories",
+        "visibleMs": 64
+      },
+      {
+        "route": "/store/inventory/low-stock",
+        "visibleMs": 68
+      },
+      {
+        "route": "/store/purchases",
+        "visibleMs": 64
+      },
+      {
+        "route": "/store/suppliers",
+        "visibleMs": 66
+      },
+      {
+        "route": "/store/expenses",
+        "visibleMs": 65
+      },
+      {
+        "route": "/store/salary",
+        "visibleMs": 67
+      },
+      {
+        "route": "/store/supplier-payments",
+        "visibleMs": 66
+      },
+      {
+        "route": "/store/profit-loss",
+        "visibleMs": 98
+      },
+      {
+        "route": "/store/staff",
+        "visibleMs": 66
+      },
+      {
+        "route": "/store/staff-activity",
+        "visibleMs": 66
+      },
+      {
+        "route": "/store/coupons",
+        "visibleMs": 66
+      },
+      {
+        "route": "/store/offers",
+        "visibleMs": 66
+      },
+      {
+        "route": "/store/settings",
+        "visibleMs": 183
+      },
+      {
+        "route": "/store/notifications",
+        "visibleMs": 64
+      },
+      {
+        "route": "/store/backup",
+        "visibleMs": 66
+      },
+      {
+        "route": "/store/audit-logs",
+        "visibleMs": 66
+      },
+      {
+        "route": "/store/dashboard",
+        "visibleMs": 64
+      }
+    ]
+  },
+  {
+    "role": "staff",
+    "scope": "Local disposable data, client route navigation; not hosted capacity or field Web Vitals.",
+    "measurements": [
+      {
+        "route": "/staff/dashboard",
+        "visibleMs": 583
+      },
+      {
+        "route": "/staff/orders",
+        "visibleMs": 83
+      },
+      {
+        "route": "/staff/pos",
+        "visibleMs": 82
+      },
+      {
+        "route": "/staff/packing",
+        "visibleMs": 66
+      }
+    ]
+  },
+  {
+    "role": "packer",
+    "scope": "Local disposable data, client route navigation; not hosted capacity or field Web Vitals.",
+    "measurements": [
+      {
+        "route": "/staff/dashboard",
+        "visibleMs": 598
+      },
+      {
+        "route": "/staff/packing",
+        "visibleMs": 67
+      },
+      {
+        "route": "/store/products",
+        "visibleMs": 182
+      }
+    ]
+  },
+  {
+    "role": "delivery",
+    "scope": "Local disposable data, client route navigation; not hosted capacity or field Web Vitals.",
+    "measurements": [
+      {
+        "route": "/staff/dashboard",
+        "visibleMs": 519
+      },
+      {
+        "route": "/staff/deliveries",
+        "visibleMs": 66
+      }
+    ]
+  },
+  {
+    "role": "super_admin",
+    "scope": "Local disposable data, client route navigation; not hosted capacity or field Web Vitals.",
+    "measurements": [
+      {
+        "route": "/super-admin/dashboard",
+        "visibleMs": 381
+      },
+      {
+        "route": "/super-admin/stores",
+        "visibleMs": 77
+      },
+      {
+        "route": "/super-admin/plans",
+        "visibleMs": 67
+      },
+      {
+        "route": "/super-admin/audit-logs",
+        "visibleMs": 65
+      }
+    ]
+  }
+]

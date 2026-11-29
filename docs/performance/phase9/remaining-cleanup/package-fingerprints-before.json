@@ -1,0 +1,18 @@
+[
+  {
+    "path": "client/package.json",
+    "sha256": "DFF08D837FDCD779B60E8FF1BB76127FD10DFC008791A6C77A5091B982BC77D3"
+  },
+  {
+    "path": "client/package-lock.json",
+    "sha256": "77668CBFEB08EBD56DF611E11F3668CFFBD9939989A78094867B7544ED9298F2"
+  },
+  {
+    "path": "server/package.json",
+    "sha256": "700203103FA4C5987EF85B2711A18DCD00E34D1CD6E3D7819F61A666E7236AC3"
+  },
+  {
+    "path": "server/package-lock.json",
+    "sha256": "CAF4DC53A0F881D7CDB776EB4139020354B6ECE0F0141C74B8960F787587AF0A"
+  }
+]

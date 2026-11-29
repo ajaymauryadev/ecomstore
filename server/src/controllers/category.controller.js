@@ -64,7 +64,7 @@ export const createCategory = asyncHandler(async (req, res) => {
     const created = new Category({ tenantId, name, description, emoji: emoji || undefined, image, parentId, sortOrder });
     await validateParent(tenantId, created._id, created.parentId, session);
     return created.save({ session });
-  });
+  }, { req });
 
   sendSuccess(res, { category }, 201);
 });
@@ -83,7 +83,7 @@ export const updateCategory = asyncHandler(async (req, res) => {
     current.set(updates);
     if ('parentId' in updates) await validateParent(tenantId, current._id, current.parentId, session);
     return current.save({ session });
-  });
+  }, { req });
   sendSuccess(res, { category });
 });
 
@@ -101,7 +101,7 @@ export const deleteCategory = asyncHandler(async (req, res) => {
     }
 
     await category.deleteOne({ session });
-  });
+  }, { req });
   sendSuccess(res, null);
 });
 
@@ -109,14 +109,14 @@ export const reorderCategories = asyncHandler(async (req, res) => {
   const { orders } = req.body;
   if (!Array.isArray(orders)) return;
 
-  await Category.bulkWrite(
+  await runInTransaction(session => Category.bulkWrite(
     orders.map(({ id, sortOrder }) => ({
       updateOne: {
         filter: { _id: id, tenantId: req.tenantId },
         update: { $set: { sortOrder } },
       },
-    }))
-  );
+    })), { session }
+  ), { req });
 
   sendSuccess(res, null);
 });

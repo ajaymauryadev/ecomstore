@@ -24,6 +24,8 @@ export const downloadProductSample = asyncHandler(async (req, res) => {
 });
 
 export const importProducts = asyncHandler(async (req, res) => {
+  // Preview validates input but never publishes a catalog mutation.
+  if (req.body.preview === 'true') req.skipSavedDataChange = true;
   const result = await runInTransaction(async (session) => {
     // Serialize catalog imports and category edits, including concurrent duplicate imports.
     await lockCategoryReferences(req.tenantId, session);
@@ -51,6 +53,6 @@ export const importProducts = asyncHandler(async (req, res) => {
     })));
     if (ledger.length) await StockLedger.create(ledger, { session, ordered: true });
     return summary;
-  });
+  }, { req });
   sendSuccess(res, result, req.body.preview === 'true' ? 200 : 201);
 });

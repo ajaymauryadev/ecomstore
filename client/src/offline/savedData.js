@@ -11,6 +11,20 @@ export const viewMemory = new Map();
 let sessionChannel;
 const storageFailure = (dispatch) => dispatch(savedDataStatus({ storageError: 'Changes could not be saved on this device. Offline data may be incomplete.' }));
 const online = () => globalThis.navigator?.onLine !== false;
+const IDENTITY_MARKER_WAIT_MS = 3000;
+
+async function readLogoutPending() {
+  if (readPendingLogoutMarker()) return true;
+  let timer;
+  try {
+    return await Promise.race([
+      savedStorage.get('identity', 'logoutPending'),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('Identity marker read timed out')), IDENTITY_MARKER_WAIT_MS);
+      }),
+    ]);
+  } finally { clearTimeout(timer); }
+}
 
 export async function restoreScope(store) {
   const scope = accountScope(store.getState().auth);
@@ -42,7 +56,7 @@ export async function initializeSavedData(store) {
   const bootEpoch = selectSessionEpoch(store.getState());
   let markerVerified = false;
   try {
-    const logoutPending = readPendingLogoutMarker() || await savedStorage.get('identity', 'logoutPending');
+    const logoutPending = await readLogoutPending();
     markerVerified = true;
     if (selectSessionEpoch(store.getState()) !== bootEpoch) return;
     if (logoutPending) {
@@ -139,6 +153,7 @@ export const savedDataMiddleware = (store) => {
     }, 100);
   };
   let chain = Promise.resolve();
+  let persistedSnapshot;
   const persist = () => {
     if (saveTimer !== undefined || saveIdle !== undefined) return;
     const save = () => {
@@ -149,7 +164,14 @@ export const savedDataMiddleware = (store) => {
       const snapshot = businessSnapshot(state);
       chain = chain.then(async () => {
         if (epoch !== selectSessionEpoch(store.getState())) return;
+        const previous = persistedSnapshot;
+        const keys = Object.keys(snapshot.queries);
+        if (previous?.scope === scope && previous.snapshot.omitted === snapshot.omitted &&
+            keys.length === Object.keys(previous.snapshot.queries).length &&
+            keys.every((key) => previous.snapshot.queries[key] === snapshot.queries[key]) &&
+            JSON.stringify(previous.snapshot.provided) === JSON.stringify(snapshot.provided)) return;
         await savedStorage.put('snapshots', scope, snapshot);
+        persistedSnapshot = { scope, snapshot };
         if (epoch === selectSessionEpoch(store.getState())) store.dispatch(savedDataStatus({ coverageWarning: snapshot.omitted
           ? 'Some downloaded data exceeds the device cache limit. Use narrower filters to prepare it for offline access.' : null }));
       }).catch(() => storageFailure(store.dispatch));
@@ -199,6 +221,7 @@ export const savedDataMiddleware = (store) => {
     if (action.type === HYDRATE_SAVED_DATA) markStale(Object.keys(action.payload.queries));
     if (action.type === 'api/executeQuery/rejected' && action.meta.condition && action.meta.arg.subscribe !== false && invalidated.has(action.meta.arg.queryCacheKey)) scheduleRefresh();
     if (selectSessionEpoch(previous) !== selectSessionEpoch(state)) {
+      persistedSnapshot = undefined;
       clearTimeout(saveTimer);
       saveTimer = undefined;
       if (saveIdle !== undefined) window.cancelIdleCallback?.(saveIdle);
@@ -263,6 +286,7 @@ export function startSavedDataSync(store) {
     };
   }
   let running = false;
+  let pendingCheck = false;
   let lastCheck = 0;
   const revisions = new Map();
   const checkRevision = async () => {
@@ -279,26 +303,33 @@ export function startSavedDataSync(store) {
     const keys = new Set();
     for (const slug of slugs) {
       const result = await store.dispatch(baseApi.endpoints.getSyncRevision.initiate(slug, { subscribe: false, forceRefetch: true }));
-      if (selectSessionEpoch(store.getState()) !== epoch || result.error) return;
+      if (stopped || selectSessionEpoch(store.getState()) !== epoch || result.error) return;
       checked.set(slug, result.data?.data);
       for (const key of changedQueryKeys(store.getState(), revisions.get(scope)?.get(slug), result.data?.data)) keys.add(key);
     }
     // Retry unsuccessful reads even if the revision did not change.
     for (const [key, query] of Object.entries(store.getState().api.queries)) if (retryableRead(query)) keys.add(key);
-    if (selectSessionEpoch(store.getState()) === epoch) {
+    if (!stopped && selectSessionEpoch(store.getState()) === epoch) {
       if (keys.size) store.dispatch({ type: INVALIDATE_SAVED_QUERIES, payload: [...keys] });
       revisions.set(scope, checked);
     }
   };
   const check = async (force = false) => {
-    if (stopped || running || !online() || document.visibilityState === 'hidden' || (!force && Date.now() - lastCheck < 60000)) return;
+    if (stopped || !online() || document.visibilityState === 'hidden') return;
     if (store.getState().savedData.restoring) return;
+    // A reconnect/session change can arrive after an in-flight probe captured
+    // its counters. Coalesce that burst into one fresh check after it settles.
+    if (running) { pendingCheck ||= force; return; }
+    if (!force && Date.now() - lastCheck < 60000) return;
     running = true;
     lastCheck = Date.now();
     // Write replay and reads are independent. A delayed packing request or a
     // device-storage error must never hold the inbox or revision probe hostage.
     syncOutbox();
-    try { await checkRevision(); } finally { running = false; }
+    try { await checkRevision(); } finally {
+      running = false;
+      if (pendingCheck) { pendingCheck = false; void check(true); }
+    }
   };
   const connection = () => {
     store.dispatch(savedDataStatus({ offline: !online() }));
@@ -324,6 +355,7 @@ export function startSavedDataSync(store) {
   window.addEventListener('saved-cart-storage-error', cartStorageError);
   window.addEventListener('saved-outbox-changed', syncOutbox);
   window.addEventListener('online', connection);
+  window.addEventListener('saved-data-reconnect', connection);
   window.addEventListener('offline', connection);
   window.addEventListener('focus', focus);
   document.addEventListener('visibilitychange', focus);
@@ -345,6 +377,7 @@ export function startSavedDataSync(store) {
     clearTimeout(outboxTimer);
     clearInterval(interval); unsubscribe();
     window.removeEventListener('online', connection); window.removeEventListener('offline', connection);
+    window.removeEventListener('saved-data-reconnect', connection);
     window.removeEventListener('focus', focus); document.removeEventListener('visibilitychange', focus);
     window.removeEventListener('saved-cart-storage-error', cartStorageError);
     window.removeEventListener('saved-outbox-changed', syncOutbox);

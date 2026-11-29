@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
-import { io } from 'socket.io-client';
 import { selectAccessToken, selectCurrentUser } from '../../features/auth/authSlice';
 import { SocketContext } from '../../hooks/SocketContext';
 
@@ -26,21 +25,42 @@ export default function SocketProvider({ children }) {
 
   useEffect(() => {
     if (import.meta.env.VITE_DISABLE_WEBSOCKETS === 'true' || !token || !userId) return undefined;
-    const connection = io(import.meta.env.VITE_WS_URL || undefined, {
-      auth: { token }, transports: ['polling', 'websocket'],
-      reconnection: true, reconnectionDelay: 1000, reconnectionDelayMax: 10000,
-    });
+    let disposed = false;
+    let connection;
+    let loading = false;
     const publish = (event, ...args) => {
       if (connectionRef.current !== connection) return;
       for (const handler of [...(listeners.current.get(event) || [])]) handler(...args);
     };
-    connectionRef.current = connection;
-    setSocket(connection);
-    connection.onAny(publish);
-    connection.on('connect', () => { setConnected(true); publish('connect'); });
-    connection.on('disconnect', () => { setConnected(false); publish('disconnect'); });
-    connection.on('connect_error', () => setConnected(false));
+    const start = async () => {
+      if (disposed || connection || loading) return;
+      loading = true;
+      try {
+        // Guests and sign-in screens never execute the realtime transport.
+        const { io } = await import('socket.io-client');
+        if (disposed) return;
+        connection = io(import.meta.env.VITE_WS_URL || undefined, {
+          auth: { token }, transports: ['polling', 'websocket'],
+          reconnection: true, reconnectionDelay: 1000, reconnectionDelayMax: 10000,
+        });
+        connectionRef.current = connection;
+        setSocket(connection);
+        connection.onAny(publish);
+        connection.on('connect', () => { setConnected(true); publish('connect'); });
+        connection.on('disconnect', () => { setConnected(false); publish('disconnect'); });
+        connection.on('connect_error', () => setConnected(false));
+      } catch {
+        // Offline startup can retry when connectivity returns. Revision probes
+        // remain available while the transport chunk cannot be downloaded.
+        if (!disposed) setConnected(false);
+      } finally { loading = false; }
+    };
+    void start();
+    window.addEventListener('online', start);
     return () => {
+      disposed = true;
+      window.removeEventListener('online', start);
+      if (!connection) return;
       connection.offAny(publish);
       connection.removeAllListeners();
       connection.disconnect();

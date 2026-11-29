@@ -1,0 +1,867 @@
+{
+  "conditions": {
+    "browser": "140.0.7339.16",
+    "viewport": "1365x768",
+    "contextsPerRoleConnection": 3,
+    "fixtureProducts": 61,
+    "serviceWorkers": "blocked",
+    "fontCSS": "empty local stub",
+    "constrained": {
+      "latencyMs": 100,
+      "downloadBytesPerSecond": 250000,
+      "uploadBytesPerSecond": 125000,
+      "navigatorType": "3g"
+    },
+    "normal": "loopback, navigator 4g",
+    "bytes": "Chromium Network.loadingFinished encodedDataLength, API GET responses only",
+    "cache": "fresh context cold; same-context route revisit warm"
+  },
+  "samples": [
+    {
+      "connection": "4g",
+      "role": "guest",
+      "sample": 0,
+      "coldUsefulMs": 544,
+      "warmUsefulMs": 27,
+      "requests": [
+        {
+          "arm": "cold",
+          "path": "/api/v1/storefront/phase6-waterfall",
+          "query": "",
+          "started": 93940.642173,
+          "status": 200,
+          "responseMs": 16.090000004624017,
+          "durationMs": 15.633000002708286,
+          "encodedBytes": 1548
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/storefront/phase6-waterfall/products",
+          "query": "?page=1&limit=20",
+          "started": 93940.721763,
+          "status": 200,
+          "responseMs": 31.159999998635612,
+          "durationMs": 30.72400001110509,
+          "encodedBytes": 1798
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/storefront/phase6-waterfall/categories",
+          "query": "",
+          "started": 93940.721923,
+          "status": 200,
+          "responseMs": 29.460999998264015,
+          "durationMs": 29.018000001087785,
+          "encodedBytes": 1117
+        }
+      ],
+      "coldRequests": 3,
+      "warmRequests": 0,
+      "coldEncodedBytes": 4463,
+      "warmEncodedBytes": 0
+    },
+    {
+      "connection": "4g",
+      "role": "guest",
+      "sample": 1,
+      "coldUsefulMs": 491,
+      "warmUsefulMs": 29,
+      "requests": [
+        {
+          "arm": "cold",
+          "path": "/api/v1/storefront/phase6-waterfall",
+          "query": "",
+          "started": 93943.274592,
+          "status": 200,
+          "responseMs": 6.943999993382022,
+          "durationMs": 6.393999996362254,
+          "encodedBytes": 1548
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/storefront/phase6-waterfall/products",
+          "query": "?page=1&limit=20",
+          "started": 93943.361649,
+          "status": 200,
+          "responseMs": 21.82599999650847,
+          "durationMs": 21.34600000863429,
+          "encodedBytes": 1798
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/storefront/phase6-waterfall/categories",
+          "query": "",
+          "started": 93943.363283,
+          "status": 200,
+          "responseMs": 18.624000003910623,
+          "durationMs": 18.026999998255633,
+          "encodedBytes": 1117
+        }
+      ],
+      "coldRequests": 3,
+      "warmRequests": 0,
+      "coldEncodedBytes": 4463,
+      "warmEncodedBytes": 0
+    },
+    {
+      "connection": "4g",
+      "role": "guest",
+      "sample": 2,
+      "coldUsefulMs": 534,
+      "warmUsefulMs": 39,
+      "requests": [
+        {
+          "arm": "cold",
+          "path": "/api/v1/storefront/phase6-waterfall",
+          "query": "",
+          "started": 93945.899357,
+          "status": 200,
+          "responseMs": 12.514000001829118,
+          "durationMs": 11.925999991944991,
+          "encodedBytes": 1548
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/storefront/phase6-waterfall/products",
+          "query": "?page=1&limit=20",
+          "started": 93946.008043,
+          "status": 200,
+          "responseMs": 23.392000002786517,
+          "durationMs": 22.837000011350028,
+          "encodedBytes": 1798
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/storefront/phase6-waterfall/categories",
+          "query": "",
+          "started": 93946.008527,
+          "status": 200,
+          "responseMs": 21.764999997685663,
+          "durationMs": 21.197000009124167,
+          "encodedBytes": 1117
+        }
+      ],
+      "coldRequests": 3,
+      "warmRequests": 0,
+      "coldEncodedBytes": 4463,
+      "warmEncodedBytes": 0
+    },
+    {
+      "connection": "4g",
+      "role": "owner",
+      "sample": 0,
+      "coldUsefulMs": 525,
+      "warmUsefulMs": 27,
+      "requests": [
+        {
+          "arm": "cold",
+          "path": "/api/v1/notifications/unread-count",
+          "query": "",
+          "started": 93948.92539,
+          "status": 200,
+          "responseMs": 68.57699999818578,
+          "durationMs": 66.60199999168981,
+          "encodedBytes": 1143
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/notifications",
+          "query": "?limit=20",
+          "started": 93948.925585,
+          "status": 200,
+          "responseMs": 68.78899999719579,
+          "durationMs": 66.66299999051262,
+          "encodedBytes": 1229
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/auth/me",
+          "query": "",
+          "started": 93948.925687,
+          "status": 200,
+          "responseMs": 67.92600000335369,
+          "durationMs": 65.6779999990249,
+          "encodedBytes": 2005
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/products",
+          "query": "?page=1&limit=5",
+          "started": 93948.925847,
+          "status": 200,
+          "responseMs": 75.29199999407865,
+          "durationMs": 70.31699999060947,
+          "encodedBytes": 1672
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/categories",
+          "query": "",
+          "started": 93948.925985,
+          "status": 200,
+          "responseMs": 68.91500001074746,
+          "durationMs": 67.18399999954272,
+          "encodedBytes": 1149
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/storefront/phase6-waterfall/admin/orders/payment-queue",
+          "query": "?limit=1",
+          "started": 93948.926115,
+          "status": 200,
+          "responseMs": 68.48800000443589,
+          "durationMs": 66.61600001098122,
+          "encodedBytes": 1228
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/packing/admin/queue",
+          "query": "?limit=1",
+          "started": 93948.926229,
+          "status": 200,
+          "responseMs": 114.79199999303091,
+          "durationMs": 92.79299998888746,
+          "encodedBytes": 1228
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/sync/revision",
+          "query": "",
+          "started": 93949.058692,
+          "status": 200,
+          "responseMs": 12.689999988651834,
+          "durationMs": 12.17499999620486,
+          "encodedBytes": 1132
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/products",
+          "query": "?page=2&limit=5",
+          "started": 93949.397984,
+          "status": 200,
+          "responseMs": 15.88800000899937,
+          "durationMs": 15.350000001490116,
+          "encodedBytes": 1658
+        }
+      ],
+      "coldRequests": 9,
+      "warmRequests": 0,
+      "coldEncodedBytes": 12444,
+      "warmEncodedBytes": 0
+    },
+    {
+      "connection": "4g",
+      "role": "owner",
+      "sample": 1,
+      "coldUsefulMs": 496,
+      "warmUsefulMs": 25,
+      "requests": [
+        {
+          "arm": "cold",
+          "path": "/api/v1/notifications/unread-count",
+          "query": "",
+          "started": 93952.240122,
+          "status": 200,
+          "responseMs": 37.53899999719579,
+          "durationMs": 36.12499999871943,
+          "encodedBytes": 1143
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/notifications",
+          "query": "?limit=20",
+          "started": 93952.240326,
+          "status": 200,
+          "responseMs": 41.69199999887496,
+          "durationMs": 40.90100000030361,
+          "encodedBytes": 1229
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/auth/me",
+          "query": "",
+          "started": 93952.240453,
+          "status": 200,
+          "responseMs": 44.84399998909794,
+          "durationMs": 42.281999994884245,
+          "encodedBytes": 2005
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/products",
+          "query": "?page=1&limit=5",
+          "started": 93952.240605,
+          "status": 200,
+          "responseMs": 54.55600000277627,
+          "durationMs": 53.755000000819564,
+          "encodedBytes": 1672
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/categories",
+          "query": "",
+          "started": 93952.240729,
+          "status": 200,
+          "responseMs": 41.65100000682287,
+          "durationMs": 40.791000006720424,
+          "encodedBytes": 1149
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/storefront/phase6-waterfall/admin/orders/payment-queue",
+          "query": "?limit=1",
+          "started": 93952.24086,
+          "status": 200,
+          "responseMs": 50.47999999078456,
+          "durationMs": 46.222999997553416,
+          "encodedBytes": 1228
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/packing/admin/queue",
+          "query": "?limit=1",
+          "started": 93952.240974,
+          "status": 200,
+          "responseMs": 64.70499999704771,
+          "durationMs": 64.07999999646563,
+          "encodedBytes": 1228
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/sync/revision",
+          "query": "",
+          "started": 93952.266037,
+          "status": 200,
+          "responseMs": 39.9500000057742,
+          "durationMs": 39.139000000432134,
+          "encodedBytes": 1132
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/products",
+          "query": "?page=2&limit=5",
+          "started": 93952.674736,
+          "status": 200,
+          "responseMs": 22.5979999959236,
+          "durationMs": 22.1670000028098,
+          "encodedBytes": 1658
+        }
+      ],
+      "coldRequests": 9,
+      "warmRequests": 0,
+      "coldEncodedBytes": 12444,
+      "warmEncodedBytes": 0
+    },
+    {
+      "connection": "4g",
+      "role": "owner",
+      "sample": 2,
+      "coldUsefulMs": 497,
+      "warmUsefulMs": 30,
+      "requests": [
+        {
+          "arm": "cold",
+          "path": "/api/v1/notifications/unread-count",
+          "query": "",
+          "started": 93955.495558,
+          "status": 200,
+          "responseMs": 33.400000000256114,
+          "durationMs": 26.09600000141654,
+          "encodedBytes": 1143
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/notifications",
+          "query": "?limit=20",
+          "started": 93955.495756,
+          "status": 200,
+          "responseMs": 42.801999996299855,
+          "durationMs": 41.461999993771315,
+          "encodedBytes": 1229
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/auth/me",
+          "query": "",
+          "started": 93955.495885,
+          "status": 200,
+          "responseMs": 46.17100000905339,
+          "durationMs": 45.45299999881536,
+          "encodedBytes": 2005
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/products",
+          "query": "?page=1&limit=5",
+          "started": 93955.496009,
+          "status": 200,
+          "responseMs": 66.01800001226366,
+          "durationMs": 65.45999999798369,
+          "encodedBytes": 1672
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/categories",
+          "query": "",
+          "started": 93955.496131,
+          "status": 200,
+          "responseMs": 56.062999996356666,
+          "durationMs": 53.607999987434596,
+          "encodedBytes": 1149
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/storefront/phase6-waterfall/admin/orders/payment-queue",
+          "query": "?limit=1",
+          "started": 93955.496271,
+          "status": 200,
+          "responseMs": 58.639000009861775,
+          "durationMs": 58.15100000472739,
+          "encodedBytes": 1228
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/packing/admin/queue",
+          "query": "?limit=1",
+          "started": 93955.496411,
+          "status": 200,
+          "responseMs": 72.27699999930337,
+          "durationMs": 71.71499999822117,
+          "encodedBytes": 1228
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/sync/revision",
+          "query": "",
+          "started": 93955.523893,
+          "status": 200,
+          "responseMs": 58.18199999339413,
+          "durationMs": 45.59899999003392,
+          "encodedBytes": 1132
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/products",
+          "query": "?page=2&limit=5",
+          "started": 93955.947248,
+          "status": 200,
+          "responseMs": 11.433000006945804,
+          "durationMs": 10.90900000417605,
+          "encodedBytes": 1658
+        }
+      ],
+      "coldRequests": 9,
+      "warmRequests": 0,
+      "coldEncodedBytes": 12444,
+      "warmEncodedBytes": 0
+    },
+    {
+      "connection": "3g",
+      "role": "guest",
+      "sample": 0,
+      "coldUsefulMs": 2888,
+      "warmUsefulMs": 29,
+      "requests": [
+        {
+          "arm": "cold",
+          "path": "/api/v1/storefront/phase6-waterfall",
+          "query": "",
+          "started": 93959.693749,
+          "status": 200,
+          "responseMs": 120.58499999693595,
+          "durationMs": 120.15099999553058,
+          "encodedBytes": 1548
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/storefront/phase6-waterfall/products",
+          "query": "?page=1&limit=20",
+          "started": 93960.043601,
+          "status": 200,
+          "responseMs": 124.08100000175182,
+          "durationMs": 138.33200000226498,
+          "encodedBytes": 1798
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/storefront/phase6-waterfall/categories",
+          "query": "",
+          "started": 93960.043794,
+          "status": 200,
+          "responseMs": 124.09500000649132,
+          "durationMs": 122.6100000058068,
+          "encodedBytes": 1117
+        }
+      ],
+      "coldRequests": 3,
+      "warmRequests": 0,
+      "coldEncodedBytes": 4463,
+      "warmEncodedBytes": 0
+    },
+    {
+      "connection": "3g",
+      "role": "guest",
+      "sample": 1,
+      "coldUsefulMs": 2900,
+      "warmUsefulMs": 32,
+      "requests": [
+        {
+          "arm": "cold",
+          "path": "/api/v1/storefront/phase6-waterfall",
+          "query": "",
+          "started": 93964.474641,
+          "status": 200,
+          "responseMs": 121.60900000890251,
+          "durationMs": 121.0620000056224,
+          "encodedBytes": 1548
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/storefront/phase6-waterfall/products",
+          "query": "?page=1&limit=20",
+          "started": 93964.842456,
+          "status": 200,
+          "responseMs": 121.26800000260118,
+          "durationMs": 135.77700000314508,
+          "encodedBytes": 1798
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/storefront/phase6-waterfall/categories",
+          "query": "",
+          "started": 93964.842765,
+          "status": 200,
+          "responseMs": 121.22700001054909,
+          "durationMs": 120.44300000707153,
+          "encodedBytes": 1117
+        }
+      ],
+      "coldRequests": 3,
+      "warmRequests": 0,
+      "coldEncodedBytes": 4463,
+      "warmEncodedBytes": 0
+    },
+    {
+      "connection": "3g",
+      "role": "guest",
+      "sample": 2,
+      "coldUsefulMs": 2870,
+      "warmUsefulMs": 34,
+      "requests": [
+        {
+          "arm": "cold",
+          "path": "/api/v1/storefront/phase6-waterfall",
+          "query": "",
+          "started": 93969.277772,
+          "status": 200,
+          "responseMs": 126.24899999354966,
+          "durationMs": 125.71700000262354,
+          "encodedBytes": 1548
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/storefront/phase6-waterfall/products",
+          "query": "?page=1&limit=20",
+          "started": 93969.645075,
+          "status": 200,
+          "responseMs": 125.0140000047395,
+          "durationMs": 140.16300000366755,
+          "encodedBytes": 1798
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/storefront/phase6-waterfall/categories",
+          "query": "",
+          "started": 93969.645246,
+          "status": 200,
+          "responseMs": 125.07399999594782,
+          "durationMs": 124.33000000601169,
+          "encodedBytes": 1117
+        }
+      ],
+      "coldRequests": 3,
+      "warmRequests": 0,
+      "coldEncodedBytes": 4463,
+      "warmEncodedBytes": 0
+    },
+    {
+      "connection": "3g",
+      "role": "owner",
+      "sample": 0,
+      "coldUsefulMs": 2925,
+      "warmUsefulMs": 46,
+      "requests": [
+        {
+          "arm": "cold",
+          "path": "/api/v1/notifications/unread-count",
+          "query": "",
+          "started": 93974.632607,
+          "status": 200,
+          "responseMs": 119.30399999255314,
+          "durationMs": 117.92699999932665,
+          "encodedBytes": 1143
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/notifications",
+          "query": "?limit=20",
+          "started": 93974.632956,
+          "status": 200,
+          "responseMs": 124.45099999604281,
+          "durationMs": 123.185000004014,
+          "encodedBytes": 1229
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/auth/me",
+          "query": "",
+          "started": 93974.633158,
+          "status": 200,
+          "responseMs": 134.73700000031386,
+          "durationMs": 149.23700000508688,
+          "encodedBytes": 2005
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/storefront/phase6-waterfall/admin/orders/payment-queue",
+          "query": "?limit=1",
+          "started": 93974.633356,
+          "status": 200,
+          "responseMs": 134.96199999644887,
+          "durationMs": 133.08499999402557,
+          "encodedBytes": 1228
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/packing/admin/queue",
+          "query": "?limit=1",
+          "started": 93974.633536,
+          "status": 200,
+          "responseMs": 144.90100000693928,
+          "durationMs": 142.02400000067428,
+          "encodedBytes": 1228
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/products",
+          "query": "?page=1&limit=5",
+          "started": 93974.663416,
+          "status": 200,
+          "responseMs": 203.99799999722745,
+          "durationMs": 219.09900000900961,
+          "encodedBytes": 1672
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/categories",
+          "query": "",
+          "started": 93974.663754,
+          "status": 200,
+          "responseMs": 204.31300000927877,
+          "durationMs": 202.77100001112558,
+          "encodedBytes": 1149
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/sync/revision",
+          "query": "",
+          "started": 93974.940431,
+          "status": 200,
+          "responseMs": 135.8500000060303,
+          "durationMs": 135.00500000372995,
+          "encodedBytes": 1132
+        }
+      ],
+      "coldRequests": 8,
+      "warmRequests": 0,
+      "coldEncodedBytes": 10786,
+      "warmEncodedBytes": 0
+    },
+    {
+      "connection": "3g",
+      "role": "owner",
+      "sample": 1,
+      "coldUsefulMs": 3011,
+      "warmUsefulMs": 63,
+      "requests": [
+        {
+          "arm": "cold",
+          "path": "/api/v1/notifications/unread-count",
+          "query": "",
+          "started": 93980.643239,
+          "status": 200,
+          "responseMs": 175.52499999874271,
+          "durationMs": 168.72600000351667,
+          "encodedBytes": 1143
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/notifications",
+          "query": "?limit=20",
+          "started": 93980.643816,
+          "status": 200,
+          "responseMs": 188.51900000299793,
+          "durationMs": 172.66799999924842,
+          "encodedBytes": 1229
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/auth/me",
+          "query": "",
+          "started": 93980.644186,
+          "status": 200,
+          "responseMs": 189.20300000172574,
+          "durationMs": 183.37800000153948,
+          "encodedBytes": 2005
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/storefront/phase6-waterfall/admin/orders/payment-queue",
+          "query": "?limit=1",
+          "started": 93980.644562,
+          "status": 200,
+          "responseMs": 206.47200000530574,
+          "durationMs": 199.00999999663327,
+          "encodedBytes": 1228
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/packing/admin/queue",
+          "query": "?limit=1",
+          "started": 93980.64522,
+          "status": 200,
+          "responseMs": 259.7199999872828,
+          "durationMs": 258.58599999628495,
+          "encodedBytes": 1228
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/products",
+          "query": "?page=1&limit=5",
+          "started": 93980.761489,
+          "status": 200,
+          "responseMs": 213.62500000395812,
+          "durationMs": 230.135000005248,
+          "encodedBytes": 1672
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/categories",
+          "query": "",
+          "started": 93980.761846,
+          "status": 200,
+          "responseMs": 208.9890000061132,
+          "durationMs": 207.8660000115633,
+          "encodedBytes": 1149
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/sync/revision",
+          "query": "",
+          "started": 93981.065157,
+          "status": 200,
+          "responseMs": 142.809999990277,
+          "durationMs": 141.63299999199808,
+          "encodedBytes": 1132
+        }
+      ],
+      "coldRequests": 8,
+      "warmRequests": 0,
+      "coldEncodedBytes": 10786,
+      "warmEncodedBytes": 0
+    },
+    {
+      "connection": "3g",
+      "role": "owner",
+      "sample": 2,
+      "coldUsefulMs": 3087,
+      "warmUsefulMs": 108,
+      "requests": [
+        {
+          "arm": "cold",
+          "path": "/api/v1/notifications/unread-count",
+          "query": "",
+          "started": 93986.951055,
+          "status": 200,
+          "responseMs": 203.1950000091456,
+          "durationMs": 194.45700000505894,
+          "encodedBytes": 1142
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/notifications",
+          "query": "?limit=20",
+          "started": 93986.952009,
+          "status": 200,
+          "responseMs": 202.74500000232365,
+          "durationMs": 194.73200000356883,
+          "encodedBytes": 1228
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/auth/me",
+          "query": "",
+          "started": 93986.952277,
+          "status": 200,
+          "responseMs": 230.11699999915436,
+          "durationMs": 237.3139999981504,
+          "encodedBytes": 2004
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/storefront/phase6-waterfall/admin/orders/payment-queue",
+          "query": "?limit=1",
+          "started": 93986.952543,
+          "status": 200,
+          "responseMs": 211.36299999488983,
+          "durationMs": 209.78599999216385,
+          "encodedBytes": 1228
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/packing/admin/queue",
+          "query": "?limit=1",
+          "started": 93986.952762,
+          "status": 200,
+          "responseMs": 230.0729999988107,
+          "durationMs": 228.93100000510458,
+          "encodedBytes": 1228
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/products",
+          "query": "?page=1&limit=5",
+          "started": 93987.070693,
+          "status": 200,
+          "responseMs": 252.04199999279808,
+          "durationMs": 254.0069999959087,
+          "encodedBytes": 1672
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/categories",
+          "query": "",
+          "started": 93987.071153,
+          "status": 200,
+          "responseMs": 238.55100000218954,
+          "durationMs": 236.36999999871477,
+          "encodedBytes": 1149
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/sync/revision",
+          "query": "",
+          "started": 93987.313528,
+          "status": 200,
+          "responseMs": 134.85499999660533,
+          "durationMs": 133.24900000588968,
+          "encodedBytes": 1131
+        }
+      ],
+      "coldRequests": 8,
+      "warmRequests": 0,
+      "coldEncodedBytes": 10782,
+      "warmEncodedBytes": 0
+    }
+  ]
+}

@@ -26,7 +26,7 @@ import BillPaymentHistory from '../../../components/orders/BillPaymentHistory';
 import { useCursorPages } from '../../../hooks/useCursorPages';
 
 function fmt(n) {
-  return formatCurrency(n ?? 0);
+  return n == null ? '—' : formatCurrency(n);
 }
 
 function fmtDate(d, timeZone) {
@@ -209,8 +209,8 @@ export default function UdharPage() {
       {/* Stats */}
       {statsQuery.isError ? <LoadError title="Could not load the credit summary" error={statsQuery.error} retry={statsQuery.refetch} /> : (
       <div className="grid min-[380px]:grid-cols-2 xl:grid-cols-4 gap-3" aria-busy={statsQuery.isLoading}>
-        <StatCard label="Total Customers" value={stats.totalCustomers ?? 0} icon={Users} iconColor="text-blue-400" />
-        <StatCard label="With Due" value={stats.customersWithDue ?? 0} icon={AlertCircle} iconColor="text-gold-400" color="text-gold-400" />
+        <StatCard label="Total Customers" value={stats.totalCustomers ?? '—'} icon={Users} iconColor="text-blue-400" />
+        <StatCard label="With Due" value={stats.customersWithDue ?? '—'} icon={AlertCircle} iconColor="text-gold-400" color="text-gold-400" />
         <StatCard label="Total Due" value={fmt(stats.totalDue)} icon={TrendingUp} iconColor="text-red-400" color="text-red-400" />
         <StatCard label="Max Due" value={fmt(stats.maxDue)} icon={CreditCard} iconColor="text-slate-400" />
       </div>)}
@@ -330,7 +330,7 @@ export default function UdharPage() {
               <div className="p-4 sm:p-5" aria-busy={ledgerLoading}>
                 <div className="flex gap-2 mb-4">{['bills', 'history'].map((tab) => <button key={tab} type="button" aria-pressed={historyTab === tab} className={historyTab === tab ? 'btn-primary' : 'btn-secondary'} onClick={() => setHistoryTab(tab)}>{tab === 'bills' ? 'Bills' : 'Account history'}</button>)}</div>
                 {historyTab === 'bills' ? <CustomerBillsPanel customerId={selectedCustomer._id} timeZone={timeZone} onReceive={canManage ? (bill) => setShowTxModal({ bill }) : undefined} /> : <>
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-3"><h2 className="text-base font-bold">Purchases & payments</h2><span className="text-xs text-slate-500">{ledgerMeta.total || 0} entries</span></div>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-3"><h2 className="text-base font-bold">Purchases & payments</h2><span className="text-xs text-slate-500">{ledgerMeta.total == null ? 'Entries unavailable' : `${ledgerMeta.total} entries`}</span></div>
                 {ledgerData?.data?.summary && <div className="grid grid-cols-2 gap-3 rounded-xl bg-navy-750 p-3 mb-3 text-sm"><div><p className="text-xs text-slate-500">Purchases on Udhar</p><p className="font-bold mt-1">{fmt(ledgerData.data.summary.totalDebits)}</p></div><div><p className="text-xs text-slate-500">Payments & adjustments</p><p className="font-bold mt-1 text-emerald-400">{fmt(ledgerData.data.summary.totalCredits)}</p></div></div>}
                 {ledgerLoading && !ledgerData && <p role="status" className="text-sm text-slate-500">Loading transactions…</p>}
                 {ledgerData?.data?.entries?.length === 0 ? (

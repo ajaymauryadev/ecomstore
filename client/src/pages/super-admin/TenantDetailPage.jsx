@@ -129,9 +129,9 @@ export default function TenantDetailPage() {
       {/* Stats */}
       <div className="grid grid-cols-3 gap-4">
         {[
-          { label: 'Products', value: stats?.productCount ?? 0, icon: Package, color: 'text-blue-400 bg-blue-500/10' },
-          { label: 'Orders', value: stats?.orderCount ?? 0, icon: ShoppingBag, color: 'text-gold-400 bg-gold-500/10' },
-          { label: 'Staff', value: stats?.userCount ?? 0, icon: Users, color: 'text-purple-400 bg-purple-500/10' },
+          { label: 'Products', value: stats?.productCount ?? '—', icon: Package, color: 'text-blue-400 bg-blue-500/10' },
+          { label: 'Orders', value: stats?.orderCount ?? '—', icon: ShoppingBag, color: 'text-gold-400 bg-gold-500/10' },
+          { label: 'Staff', value: stats?.userCount ?? '—', icon: Users, color: 'text-purple-400 bg-purple-500/10' },
         ].map((s) => (
           <div key={s.label} className="kpi-card p-3 sm:p-5">
             <div className={cn('p-2.5 rounded-xl w-fit', s.color)}><s.icon size={18} /></div>

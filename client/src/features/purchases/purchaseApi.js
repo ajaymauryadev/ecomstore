@@ -25,7 +25,7 @@ export const purchaseApi = baseApi.injectEndpoints({
     }),
 
     createPurchase: builder.mutation({
-      query: (body) => ({ url: '/purchases', method: 'POST', body }),
+      query: ({ idempotencyKey, ...body }) => ({ url: '/purchases', method: 'POST', headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined, body }),
       invalidatesTags: (result, error, { items }) => error ? [] : [
         { type: 'Purchase', id: 'LIST' },
         { type: 'Purchase', id: 'STATS' },

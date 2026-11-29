@@ -96,9 +96,9 @@ export default function StoreOwnerDashboard() {
                 <OverviewMetric title={historical ? `Sales on ${savedDate}` : "Today's sales"} value={kpis.revenueToday == null ? '—' : formatCurrency(kpis.revenueToday)} icon={TrendingUp}
                   to={hasPermission(user, PERMISSIONS.REPORTS_SENSITIVE) ? ROUTES.STORE.SALES : undefined}
                   detail={trend != null ? `${trend > 0 ? '+' : ''}${trend}% vs yesterday · View breakdown` : 'View POS & online breakdown'} tone="bg-blue-500/10 text-blue-400" />
-                <OverviewMetric title="Pending orders" value={kpis.pendingOrderCount ?? pendingOrders.length} icon={ClipboardList}
+                <OverviewMetric title="Pending orders" value={kpis.pendingOrderCount ?? (Array.isArray(data?.data?.pendingOrders) ? pendingOrders.length : '—')} icon={ClipboardList}
                   to={ROUTES.STORE.ORDERS} tone="bg-purple-500/10 text-purple-400" />
-                <OverviewMetric title="Low stock" value={kpis.lowStockCount ?? lowStock.length} icon={AlertTriangle}
+                <OverviewMetric title="Low stock" value={kpis.lowStockCount ?? (Array.isArray(data?.data?.lowStock) ? lowStock.length : '—')} icon={AlertTriangle}
                   to={ROUTES.STORE.INVENTORY_LOW_STOCK} detail="Product variants" tone="bg-amber-500/10 text-amber-400" />
               </>
             )}

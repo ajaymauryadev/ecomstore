@@ -1,3 +1,4 @@
+import { useIdempotentSubmission } from '../../../hooks/useIdempotentSubmission';
 import { useSavedViewState } from '../../../offline/useSavedViewState';
 import { useState, useCallback, useRef } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
@@ -197,6 +198,7 @@ export default function PurchaseForm() {
   const navigate = useNavigate();
   const { id } = useParams(); // if id exists → view mode
   const [createPurchase, { isLoading }] = useCreatePurchaseMutation();
+  const { submit: submitCreation, retryPending } = useIdempotentSubmission(createPurchase, 'purchase:create', { persist: true });
 
   // Form state
   const [supplierId, setSupplierId] = useSavedViewState('PurchaseForm:PurchaseForm:supplierId', '');
@@ -254,7 +256,7 @@ export default function PurchaseForm() {
 
   const handleSubmit = async () => {
     if (isLoading) return;
-    if (!items.some((i) => i.productId)) return toast.error('Add at least one product');
+    if (!retryPending && !items.some((i) => i.productId)) return toast.error('Add at least one product');
     const validItems = items.filter((i) => i.productId);
     if (validItems.some((i) => !Number.isInteger(Number(i.quantity)) || Number(i.quantity) < 1
       || i.purchasePrice === '' || !Number.isFinite(Number(i.purchasePrice)) || Number(i.purchasePrice) < 0)) {
@@ -265,7 +267,7 @@ export default function PurchaseForm() {
     }
 
     try {
-      await createPurchase({
+      await submitCreation({
         supplierId: supplierId || undefined,
         supplierName: !supplierId ? supplierName : undefined,
         invoiceNumber, purchaseDate, vehicleType, vehicleNumber,
@@ -277,7 +279,7 @@ export default function PurchaseForm() {
         })),
         paidAmount: parseFloat(paidAmount) || 0,
         paymentMethod, note,
-      }).unwrap();
+      });
       setItems([{ ...EMPTY_ITEM }]);
       setInvoiceNumber('');
       setPaidAmount('');
@@ -525,7 +527,7 @@ export default function PurchaseForm() {
       <div className="flex gap-3 justify-end pb-8">
         <Link to={ROUTES.STORE.PURCHASES} className="btn btn-secondary btn-md">Cancel</Link>
         <Button size="md" isLoading={isLoading} onClick={handleSubmit} className="px-8">
-          Save Purchase & Update Stock
+          {retryPending ? 'Retry original purchase' : 'Save Purchase & Update Stock'}
         </Button>
       </div>
 

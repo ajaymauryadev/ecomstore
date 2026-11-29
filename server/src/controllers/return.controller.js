@@ -1,3 +1,4 @@
+import { submitMutation } from '../services/mutationSubmission.service.js';
 import mongoose from 'mongoose';
 import Return, { ACTIVE_RETURN_STATUSES, RETURN_TYPES } from '../models/Return.js';
 import Order from '../models/Order.js';
@@ -67,7 +68,7 @@ export const createReturn = asyncHandler(async (req, res, next) => {
     return next(new AppError('A return must contain between 1 and 100 items.', 400));
   }
 
-  const created = await runInTransaction(async (session) => {
+  const { record: created, replayed } = await submitMutation({ req, Model: Return }, async (session) => {
     let orderNumber;
     let customerInfo;
     let supplierName;
@@ -252,18 +253,18 @@ export const createReturn = asyncHandler(async (req, res, next) => {
       totalValue: fromMinorUnits(valueMinor),
       reservationClaimed: true,
     }], { session });
+    await logAudit({
+      tenantId: req.tenantId,
+      action: 'return_created',
+      user: req.user,
+      resource: { type: 'Return', id: ret._id, label: type.replace('_', ' ') },
+      description: `${type.replace('_', ' ')} created`,
+      req, session,
+    });
     return ret;
   });
 
-  await logAudit({
-    tenantId: req.tenantId,
-    action: 'return_created',
-    user: req.user,
-    resource: { type: 'Return', id: created._id, label: type.replace('_', ' ') },
-    description: `${type.replace('_', ' ')} created`,
-    req,
-  });
-  sendSuccess(res, { return: created }, 201);
+  sendSuccess(res, { return: created }, replayed ? 200 : 201);
 });
 
 export const processReturn = asyncHandler(async (req, res, next) => {
@@ -385,7 +386,7 @@ export const processReturn = asyncHandler(async (req, res, next) => {
     ret.processedByName = req.user.name;
     await ret.save({ session });
     return ret;
-  });
+  }, { req });
   sendSuccess(res, { return: processed });
 });
 

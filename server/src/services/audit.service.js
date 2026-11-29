@@ -1,9 +1,9 @@
 import AuditLog from '../models/AuditLog.js';
 import { logger } from '../config/logger.js';
 
-export const logAudit = async ({ tenantId, action, user, resource, changes, description, req }) => {
+export const logAudit = async ({ tenantId, action, user, resource, changes, description, req, session }) => {
   try {
-    await AuditLog.create({
+    await AuditLog.create([{
       tenantId,
       action,
       performedBy: user ? { userId: user._id, name: user.name, role: user.role } : undefined,
@@ -12,8 +12,9 @@ export const logAudit = async ({ tenantId, action, user, resource, changes, desc
       description,
       ip: req?.ip || req?.headers?.['x-forwarded-for'],
       userAgent: req?.headers?.['user-agent'],
-    });
+    }], { session });
   } catch (err) {
+    if (session) throw err;
     logger.error(`Audit write failed: ${err.message}`);
   }
 };

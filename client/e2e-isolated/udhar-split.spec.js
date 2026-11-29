@@ -44,7 +44,17 @@ for (const width of [390, 1440]) {
     await page.screenshot({ path: testInfo.outputPath('pending-thermal-bill.png'), fullPage: true });
     expect((await storefront.UdharCustomer.findById(customer._id)).balance).toBe(50);
     await page.getByRole('button', { name: 'New Sale', exact: true }).click();
+    let releaseStats;
+    const statsGate = new Promise(resolve => { releaseStats = resolve; });
+    await page.route('**/api/v1/udhar/stats', async (route) => {
+      await statsGate;
+      await route.continue();
+    });
     await page.goto(storefront.origin + '/store/udhar');
+    try {
+      await expect(page.getByText('Total Customers').locator('..')).toContainText('—');
+    } finally { releaseStats(); }
+    await expect(page.getByText('Total Customers').locator('..')).toContainText('1');
     await page.getByRole('textbox', { name: 'Search credit customers' }).fill('76543');
     await page.getByRole('button', { name: /Ajay Sharma/ }).click();
     await expect(page.getByText('Pending on this bill', { exact: true })).toBeVisible();

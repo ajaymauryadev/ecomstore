@@ -48,7 +48,7 @@
 .storefront-product-price-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .25rem; min-height: 1.5rem; }
 .storefront-product-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: .375rem; min-width: 0; }
 .storefront-product-price > p:first-child { color: #101c33; font-size: 1rem; font-weight: 800; letter-spacing: -.035em; }
-.storefront-product-price > p:last-child:not(:first-child) { color: #7a8290; font-size: .625rem; }
+.storefront-product-price > p:last-child:not(:first-child) { color: #606975; font-size: .625rem; }
 .storefront-product-saving { flex-shrink: 0; padding: .2rem .3rem; border-radius: .375rem; background: #ffe9ec; color: #c51c35; font-size: .5rem; font-weight: 650; line-height: 1; white-space: nowrap; }
 .storefront-add { display: flex; align-items: center; justify-content: center; gap: .375rem; width: 100%; min-height: 2.5rem; border: 1px solid #0751ff; border-radius: .75rem; background: #0649f5; color: #fff; font-size: .6875rem; line-height: 1; font-weight: 650; white-space: nowrap; }
 .storefront-add > svg { width: .875rem; height: .875rem; flex-shrink: 0; }
@@ -126,7 +126,7 @@
 .customer-layout .customer-main .space-y-5 > .grid:has(h1) p:has(+ h1) { font-size: .9375rem; color: #596c88; }
 .customer-layout .customer-main .space-y-5 > .grid:has(h1) > .space-y-4 > .items-baseline { flex-wrap: wrap; align-items: center; gap: .75rem; }
 .customer-layout .customer-main .space-y-5 > .grid:has(h1) > .space-y-4 > .items-baseline > span:first-child { color: #0046f5; font-size: clamp(2rem, 7vw, 2.75rem); font-weight: 850; letter-spacing: -.05em; line-height: 1.15; }
-.customer-layout .customer-main .space-y-5 > .grid:has(h1) > .space-y-4 > .items-baseline > .line-through { color: #697a94; font-size: 1.25rem; font-weight: 600; }
+.customer-layout .customer-main .space-y-5 > .grid:has(h1) > .space-y-4 > .items-baseline > .line-through { color: #536681; font-size: 1.25rem; font-weight: 600; }
 .customer-layout .customer-main .space-y-5 > .grid:has(h1) > .space-y-4 > div:has(> p + .flex > button) > p { color: #405572; font-size: .875rem; text-transform: none; letter-spacing: 0; }
 .customer-layout .customer-main .space-y-5 > .grid:has(h1) button.flex-col { min-width: 4rem; min-height: 2.75rem; align-items: center; justify-content: center; border: 1px solid #e0e6f0; border-radius: .875rem; background: #fff; color: #102342; }
 .customer-layout .customer-main .space-y-5 > .grid:has(h1) button.flex-col[class*="border-gold"] { border: 2px solid #0648ff; background: #f7faff; color: #102342; box-shadow: 0 2px 5px #0047ff0a; }

@@ -52,9 +52,9 @@ test('selects an active out-of-stock variant from the paginated response and sav
   expect(screen.getByPlaceholderText('optional')).toHaveValue(80);
   fireEvent.change(screen.getAllByPlaceholderText('0')[0], { target: { value: '2' } });
   await user.click(screen.getByRole('button', { name: /save purchase & update stock/i }));
-  expect(createPurchase).toHaveBeenCalledWith(expect.objectContaining({
+  await waitFor(() => expect(createPurchase).toHaveBeenCalledWith(expect.objectContaining({
     items: [expect.objectContaining({ productId: 'rice', variantId: 'small', quantity: 2, purchasePrice: 60, sellingPrice: 80 })],
-  }));
+  })));
 });
 
 test('passes product search text to the query', async () => {

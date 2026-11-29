@@ -2,6 +2,7 @@ import Notification from '../models/Notification.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess, sendPaginated } from '../utils/response.js';
 import { parsePagination } from '../utils/query.js';
+import { runInTransaction } from '../utils/transaction.js';
 
 const inboxFilter = (req) => ({
   tenantId: req.tenantId,
@@ -36,15 +37,16 @@ export const getUnreadCount = asyncHandler(async (req, res) => {
 
 export const markRead = asyncHandler(async (req, res) => {
   const filter = { ...inboxFilter(req), _id: req.params.id };
-  await Notification.findOneAndUpdate(
+  await runInTransaction(session => Notification.findOneAndUpdate(
     filter,
-    { isRead: true, readAt: new Date() }
-  );
+    { isRead: true, readAt: new Date() },
+    { session }
+  ), { req });
   sendSuccess(res, { message: 'Marked as read.' });
 });
 
 export const markAllRead = asyncHandler(async (req, res) => {
   const filter = { ...inboxFilter(req), isRead: false };
-  await Notification.updateMany(filter, { isRead: true, readAt: new Date() });
+  await runInTransaction(session => Notification.updateMany(filter, { isRead: true, readAt: new Date() }, { session }), { req });
   sendSuccess(res, { message: 'All notifications marked as read.' });
 });

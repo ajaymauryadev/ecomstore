@@ -65,8 +65,7 @@ const PAYMENT_STATUS_META = {
   refunded:  { label: 'Refunded',  color: 'text-amber-400' },
 };
 
-const API_BASE = import.meta.env.VITE_API_URL?.replace('/api/v1', '') || '';
-function imgSrc(url) { return url?.startsWith('/') ? `${API_BASE}${url}` : url; }
+import { imageSrc as imgSrc } from '../../../utils/imageSrc';
 
 function formatDate(str) {
   return new Date(str).toLocaleDateString('en-IN', {

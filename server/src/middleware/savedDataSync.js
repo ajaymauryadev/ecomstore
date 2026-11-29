@@ -50,6 +50,7 @@ export function trackSavedDataChanges(req, res, next) {
       const scopes = new Set(personal ? [`user:${req.user._id}`] : [revisionScope(tenantId), 'platform']);
       // Platform lists/counters can change after a tenant action, too.
       for (const scope of scopes) {
+        if (req.recordedRevisionScopes?.has(scope)) continue;
         if (req.tenantRevisionRecorded && scope === revisionScope(tenantId)) continue;
         await incrementSyncRevision(scope, tags);
       }
@@ -58,10 +59,10 @@ export function trackSavedDataChanges(req, res, next) {
         // Reading an inbox must not redownload every owner's saved report,
         // catalog and order page. Other tabs of this recipient still update.
         if (personal) {
-          io.to(`user:${req.user._id}`).emit('data:changed', { tags });
+          io.to(`user:${req.user._id}`).emit('data:changed', { tags, userId: String(req.user._id) });
         } else {
-          if (tenantId) io.to(`tenant:${tenantId}`).emit('data:changed', { tags });
-          io.to('super_admin').emit('data:changed', { tags });
+          if (tenantId) io.to(`tenant:${tenantId}`).emit('data:changed', { tags, tenantId: String(tenantId) });
+          io.to('super_admin').emit('data:changed', { tags, tenantId: tenantId ? String(tenantId) : undefined });
         }
       } catch { /* Polling is available in builds without socket connections. */ }
     })().catch((error) => logger.error('Could not publish saved-data revision', { message: error.message }));

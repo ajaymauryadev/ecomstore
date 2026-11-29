@@ -8,11 +8,7 @@ import Spinner from '../../../components/ui/Spinner';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ROUTES } from '../../../constants/routes';
 
-const API_BASE = import.meta.env.VITE_API_URL?.replace('/api/v1', '') || '';
-function imgSrc(url) {
-  if (!url) return null;
-  return url.startsWith('/') ? `${API_BASE}${url}` : url;
-}
+import { nullableImageSrc as imgSrc } from '../../../utils/imageSrc';
 
 export default function LowStockPage() {
   const { data, isLoading, refetch } = useGetLowStockProductsQuery();

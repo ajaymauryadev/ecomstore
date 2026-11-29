@@ -50,6 +50,7 @@ const purchaseEntrySchema = new mongoose.Schema({
   paymentMethod: { type: String, enum: ['cash', 'upi', 'bank_transfer', 'cheque', 'credit'], default: 'cash' },
   note: { type: String, trim: true },
   isStockUpdated: { type: Boolean, default: false },
+  mutationSubmission: { type: new mongoose.Schema({ keyHash: String, requestHash: String }, { _id: false }), select: false },
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
 }, {
   timestamps: true,
@@ -58,6 +59,7 @@ const purchaseEntrySchema = new mongoose.Schema({
 });
 
 purchaseEntrySchema.index({ tenantId: 1, purchaseDate: -1 });
+purchaseEntrySchema.index({ tenantId: 1, 'mutationSubmission.keyHash': 1 }, { unique: true, partialFilterExpression: { 'mutationSubmission.keyHash': { $type: 'string' } } });
 purchaseEntrySchema.index({ tenantId: 1, supplierId: 1, purchaseDate: 1, _id: 1 });
 purchaseEntrySchema.index({ tenantId: 1, paymentStatus: 1 });
 purchaseEntrySchema.index({ tenantId: 1, 'accountEntries.postedAt': 1 });

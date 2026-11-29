@@ -26,11 +26,7 @@ import StoreSearch from '../products/StoreSearch';
 import { CustomerConnectionStatus } from '../../offline/SavedDataStatus';
 import { useStorefrontWarmup } from '../../app/storefrontWarmup';
 
-const API_BASE = import.meta.env.VITE_API_URL?.replace('/api/v1', '') || '';
-function imgSrc(url) {
-  if (!url) return null;
-  return url?.startsWith('/') ? `${API_BASE}${url}` : url;
-}
+import { nullableImageSrc as imgSrc } from '../../utils/imageSrc';
 
 function searchDestination(storeSlug, location, search) {
   const base = `/s/${storeSlug}`;
@@ -64,7 +60,7 @@ function CartDrawer({ isOpen, onClose }) {
               {items.map((item) => (
                 <div key={item._id} className="flex items-center gap-3 bg-navy-800 rounded-xl p-3 border border-navy-700/40">
                   {item.image ? (
-                    <img src={imgSrc(item.image)} alt={item.name} className="w-14 h-14 rounded-lg object-cover bg-navy-700 shrink-0" />
+                    <img src={imgSrc(item.image)} width="56" height="56" loading="lazy" decoding="async" alt={item.name} className="w-14 h-14 rounded-lg object-cover bg-navy-700 shrink-0" />
                   ) : (
                     <div className="w-14 h-14 rounded-lg bg-navy-700 shrink-0 flex items-center justify-center">
                       <ShoppingCart size={18} className="text-navy-500" />

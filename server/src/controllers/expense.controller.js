@@ -1,3 +1,4 @@
+import { runInTransaction } from '../utils/transaction.js';
 import Expense from '../models/Expense.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { AppError } from '../utils/AppError.js';
@@ -75,8 +76,20 @@ export const createExpense = asyncHandler(async (req, res, next) => {
     recordedByName: req.user.name,
   };
   let expense;
-  try { expense = await Expense.create(fields); }
-  catch (error) {
+  try {
+    expense = await runInTransaction(async (session) => {
+      const [created] = await Expense.create([fields], { session });
+      await logAudit({
+        tenantId: req.tenantId,
+        action: 'expense_added',
+        user: req.user,
+        resource: { type: 'Expense', id: created._id, label: category },
+        description: `Expense recorded (${category})`,
+        req, session,
+      });
+      return created;
+    }, { req });
+  } catch (error) {
     if (error.code !== 11000 || !operationId) throw error;
     expense = await Expense.findOne({ tenantId: req.tenantId, operationId });
     const same = expense && ['category', 'amount', 'method', 'name', 'paidTo', 'description', 'receiptUrl']
@@ -85,47 +98,49 @@ export const createExpense = asyncHandler(async (req, res, next) => {
     req.skipSavedDataChange = true;
     return sendSuccess(res, { expense });
   }
-  await logAudit({
-    tenantId: req.tenantId,
-    action: 'expense_added',
-    user: req.user,
-    resource: { type: 'Expense', id: expense._id, label: category },
-    description: `Expense recorded (${category})`,
-    req,
-  });
+
   sendSuccess(res, { expense }, 201);
 });
 
 export const updateExpense = asyncHandler(async (req, res, next) => {
-  const expense = await Expense.findOne({
-    _id: req.params.id, tenantId: req.tenantId, isActive: { $ne: false },
-  });
-  if (!expense) return next(new AppError('Expense not found.', 404));
-  const { category, amount, method, description, date, receiptUrl, name, paidTo } = req.body;
-  if (category !== undefined) expense.category = category;
-  if (amount !== undefined) {
-    expense.amount = fromMinorUnits(toMinorUnits(amount, 'expense amount', { allowZero: false }));
-  }
-  if (description !== undefined) expense.description = String(description || '').trim().slice(0, 500);
-  if (name !== undefined) expense.name = name.trim();
-  if (paidTo !== undefined) expense.paidTo = paidTo.trim();
-  if (method !== undefined) expense.method = method;
-  if (date !== undefined) expense.date = accountingTimestamp(date, req.storeTimeZone);
-  if (receiptUrl !== undefined) expense.receiptUrl = receiptUrl ? String(receiptUrl).trim().slice(0, 500) : null;
-  await expense.save();
-  await logAudit({ tenantId: req.tenantId, action: 'expense_updated', user: req.user,
-    resource: { type: 'Expense', id: expense._id, label: expense.name || expense.category }, description: 'Expense updated', req });
+  const expense = await runInTransaction(async (session) => {
+    const expense = await Expense.findOne({
+      _id: req.params.id, tenantId: req.tenantId, isActive: { $ne: false },
+    }).session(session);
+    if (!expense) throw new AppError('Expense not found.', 404);
+    const { category, amount, method, description, date, receiptUrl, name, paidTo } = req.body;
+    if (category !== undefined) expense.category = category;
+    if (amount !== undefined) {
+      expense.amount = fromMinorUnits(toMinorUnits(amount, 'expense amount', { allowZero: false }));
+    }
+    if (description !== undefined) expense.description = String(description || '').trim().slice(0, 500);
+    if (name !== undefined) expense.name = name.trim();
+    if (paidTo !== undefined) expense.paidTo = paidTo.trim();
+    if (method !== undefined) expense.method = method;
+    if (date !== undefined) expense.date = accountingTimestamp(date, req.storeTimeZone);
+    if (receiptUrl !== undefined) expense.receiptUrl = receiptUrl ? String(receiptUrl).trim().slice(0, 500) : null;
+    await expense.save({ session });
+    await logAudit({ tenantId: req.tenantId, action: 'expense_updated', user: req.user,
+      resource: { type: 'Expense', id: expense._id, label: expense.name || expense.category }, description: 'Expense updated', req, session });
+    return expense;
+  }, { req });
+
   sendSuccess(res, { expense });
 });
 
 export const deleteExpense = asyncHandler(async (req, res, next) => {
-  const expense = await Expense.findOneAndUpdate(
-    { _id: req.params.id, tenantId: req.tenantId, isActive: { $ne: false } },
-    { $set: { isActive: false } },
-    { new: true }
-  );
+  const expense = await runInTransaction(async (session) => {
+    const expense = await Expense.findOneAndUpdate(
+      { _id: req.params.id, tenantId: req.tenantId, isActive: { $ne: false } },
+      { $set: { isActive: false } },
+      { new: true, session }
+    );
+    if (!expense) throw new AppError('Expense not found.', 404);
+    await logAudit({ tenantId: req.tenantId, action: 'expense_archived', user: req.user,
+      resource: { type: 'Expense', id: expense._id, label: expense.name || expense.category }, description: 'Expense archived', req, session });
+    return expense;
+  }, { req });
   if (!expense) return next(new AppError('Expense not found.', 404));
-  await logAudit({ tenantId: req.tenantId, action: 'expense_archived', user: req.user,
-    resource: { type: 'Expense', id: expense._id, label: expense.name || expense.category }, description: 'Expense archived', req });
+
   sendSuccess(res, { message: 'Expense archived.' });
 });

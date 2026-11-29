@@ -1,0 +1,376 @@
+{
+  "conditionsMatch": true,
+  "before": {
+    "4g-guest": {
+      "coldRequests": {
+        "n": 3,
+        "p50": 3,
+        "p95": 3,
+        "p99": 3
+      },
+      "warmRequests": {
+        "n": 3,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0
+      },
+      "coldEncodedBytes": {
+        "n": 3,
+        "p50": 4463,
+        "p95": 4463,
+        "p99": 4463
+      },
+      "warmEncodedBytes": {
+        "n": 3,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0
+      },
+      "coldUsefulMs": {
+        "n": 3,
+        "p50": 534,
+        "p95": 544,
+        "p99": 544
+      },
+      "warmUsefulMs": {
+        "n": 3,
+        "p50": 29,
+        "p95": 39,
+        "p99": 39
+      },
+      "clientObservedApiMs": {
+        "n": 9,
+        "p50": 21.197000009124167,
+        "p95": 30.72400001110509,
+        "p99": 30.72400001110509
+      },
+      "errors429": 0,
+      "errors5xx": 0
+    },
+    "4g-owner": {
+      "coldRequests": {
+        "n": 3,
+        "p50": 9,
+        "p95": 9,
+        "p99": 9
+      },
+      "warmRequests": {
+        "n": 3,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0
+      },
+      "coldEncodedBytes": {
+        "n": 3,
+        "p50": 12444,
+        "p95": 12444,
+        "p99": 12444
+      },
+      "warmEncodedBytes": {
+        "n": 3,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0
+      },
+      "coldUsefulMs": {
+        "n": 3,
+        "p50": 497,
+        "p95": 525,
+        "p99": 525
+      },
+      "warmUsefulMs": {
+        "n": 3,
+        "p50": 27,
+        "p95": 30,
+        "p99": 30
+      },
+      "clientObservedApiMs": {
+        "n": 27,
+        "p50": 46.222999997553416,
+        "p95": 71.71499999822117,
+        "p99": 92.79299998888746
+      },
+      "errors429": 0,
+      "errors5xx": 0
+    },
+    "3g-guest": {
+      "coldRequests": {
+        "n": 3,
+        "p50": 3,
+        "p95": 3,
+        "p99": 3
+      },
+      "warmRequests": {
+        "n": 3,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0
+      },
+      "coldEncodedBytes": {
+        "n": 3,
+        "p50": 4463,
+        "p95": 4463,
+        "p99": 4463
+      },
+      "warmEncodedBytes": {
+        "n": 3,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0
+      },
+      "coldUsefulMs": {
+        "n": 3,
+        "p50": 2888,
+        "p95": 2900,
+        "p99": 2900
+      },
+      "warmUsefulMs": {
+        "n": 3,
+        "p50": 32,
+        "p95": 34,
+        "p99": 34
+      },
+      "clientObservedApiMs": {
+        "n": 9,
+        "p50": 124.33000000601169,
+        "p95": 140.16300000366755,
+        "p99": 140.16300000366755
+      },
+      "errors429": 0,
+      "errors5xx": 0
+    },
+    "3g-owner": {
+      "coldRequests": {
+        "n": 3,
+        "p50": 8,
+        "p95": 8,
+        "p99": 8
+      },
+      "warmRequests": {
+        "n": 3,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0
+      },
+      "coldEncodedBytes": {
+        "n": 3,
+        "p50": 10786,
+        "p95": 10786,
+        "p99": 10786
+      },
+      "warmEncodedBytes": {
+        "n": 3,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0
+      },
+      "coldUsefulMs": {
+        "n": 3,
+        "p50": 3011,
+        "p95": 3087,
+        "p99": 3087
+      },
+      "warmUsefulMs": {
+        "n": 3,
+        "p50": 63,
+        "p95": 108,
+        "p99": 108
+      },
+      "clientObservedApiMs": {
+        "n": 24,
+        "p50": 194.45700000505894,
+        "p95": 254.0069999959087,
+        "p99": 258.58599999628495
+      },
+      "errors429": 0,
+      "errors5xx": 0
+    }
+  },
+  "after": {
+    "4g-guest": {
+      "coldRequests": {
+        "n": 3,
+        "p50": 3,
+        "p95": 3,
+        "p99": 3
+      },
+      "warmRequests": {
+        "n": 3,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0
+      },
+      "coldEncodedBytes": {
+        "n": 3,
+        "p50": 4496,
+        "p95": 4496,
+        "p99": 4496
+      },
+      "warmEncodedBytes": {
+        "n": 3,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0
+      },
+      "coldUsefulMs": {
+        "n": 3,
+        "p50": 797,
+        "p95": 1422,
+        "p99": 1422
+      },
+      "warmUsefulMs": {
+        "n": 3,
+        "p50": 95,
+        "p95": 123,
+        "p99": 123
+      },
+      "clientObservedApiMs": {
+        "n": 9,
+        "p50": 53.45599999418482,
+        "p95": 94.08300000359304,
+        "p99": 94.08300000359304
+      },
+      "errors429": 0,
+      "errors5xx": 0
+    },
+    "4g-owner": {
+      "coldRequests": {
+        "n": 3,
+        "p50": 9,
+        "p95": 9,
+        "p99": 9
+      },
+      "warmRequests": {
+        "n": 3,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0
+      },
+      "coldEncodedBytes": {
+        "n": 3,
+        "p50": 12452,
+        "p95": 12452,
+        "p99": 12452
+      },
+      "warmEncodedBytes": {
+        "n": 3,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0
+      },
+      "coldUsefulMs": {
+        "n": 3,
+        "p50": 1249,
+        "p95": 1293,
+        "p99": 1293
+      },
+      "warmUsefulMs": {
+        "n": 3,
+        "p50": 84,
+        "p95": 94,
+        "p99": 94
+      },
+      "clientObservedApiMs": {
+        "n": 27,
+        "p50": 126.4509999891743,
+        "p95": 236.5529999951832,
+        "p99": 248.73399999341927
+      },
+      "errors429": 0,
+      "errors5xx": 0
+    },
+    "3g-guest": {
+      "coldRequests": {
+        "n": 3,
+        "p50": 3,
+        "p95": 3,
+        "p99": 3
+      },
+      "warmRequests": {
+        "n": 3,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0
+      },
+      "coldEncodedBytes": {
+        "n": 3,
+        "p50": 4496,
+        "p95": 4496,
+        "p99": 4496
+      },
+      "warmEncodedBytes": {
+        "n": 3,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0
+      },
+      "coldUsefulMs": {
+        "n": 3,
+        "p50": 3081,
+        "p95": 3112,
+        "p99": 3112
+      },
+      "warmUsefulMs": {
+        "n": 3,
+        "p50": 72,
+        "p95": 78,
+        "p99": 78
+      },
+      "clientObservedApiMs": {
+        "n": 9,
+        "p50": 138.95900000352412,
+        "p95": 147.33599999453872,
+        "p99": 147.33599999453872
+      },
+      "errors429": 0,
+      "errors5xx": 0
+    },
+    "3g-owner": {
+      "coldRequests": {
+        "n": 3,
+        "p50": 8,
+        "p95": 8,
+        "p99": 8
+      },
+      "warmRequests": {
+        "n": 3,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0
+      },
+      "coldEncodedBytes": {
+        "n": 3,
+        "p50": 10786,
+        "p95": 10786,
+        "p99": 10786
+      },
+      "warmEncodedBytes": {
+        "n": 3,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0
+      },
+      "coldUsefulMs": {
+        "n": 3,
+        "p50": 2890,
+        "p95": 2934,
+        "p99": 2934
+      },
+      "warmUsefulMs": {
+        "n": 3,
+        "p50": 30,
+        "p95": 30,
+        "p99": 30
+      },
+      "clientObservedApiMs": {
+        "n": 24,
+        "p50": 135.87500000721775,
+        "p95": 197.62600000831299,
+        "p99": 239.0960000047926
+      },
+      "errors429": 0,
+      "errors5xx": 0
+    }
+  },
+  "note": "Three contexts per role/profile per arm; p95/p99 route values are maxima, not stable tail estimates. API durations include browser/network delay, not isolated server processing."
+}

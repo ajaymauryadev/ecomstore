@@ -18,7 +18,7 @@ import { cn } from '../../../utils/cn';
 import toast from 'react-hot-toast';
 
 function fmt(n) {
-  return `₹${(n ?? 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+  return n == null ? '—' : `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
 }
 
 const STATUS_CONFIG = {
@@ -127,7 +127,7 @@ export default function SalaryPage() {
           { label: 'Total Salary', value: fmt(stats.totalSalary), color: 'text-slate-100' },
           { label: 'Total Paid', value: fmt(stats.totalPaid), color: 'text-emerald-400' },
           { label: 'Total Due', value: fmt(stats.totalDue), color: 'text-red-400' },
-          { label: 'Staff Count', value: stats.staffCount ?? 0, color: 'text-gold-400' },
+          { label: 'Staff Count', value: stats.staffCount ?? '—', color: 'text-gold-400' },
         ].map((s) => (
           <div key={s.label} className="bg-navy-800 border border-navy-700/60 rounded-xl p-4">
             <p className="text-xs text-slate-500 uppercase tracking-wide mb-1">{s.label}</p>
@@ -141,9 +141,9 @@ export default function SalaryPage() {
         <div className="px-4 py-3 border-b border-navy-700/40 flex items-center justify-between">
           <p className="text-sm font-semibold text-slate-300">Salary Records</p>
           <div className="flex gap-2 text-xs">
-            <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400">Paid: {stats.paidCount ?? 0}</span>
-            <span className="px-2 py-0.5 rounded-full bg-gold-500/10 text-gold-400">Partial: {stats.partialCount ?? 0}</span>
-            <span className="px-2 py-0.5 rounded-full bg-red-500/10 text-red-400">Unpaid: {stats.unpaidCount ?? 0}</span>
+            <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400">Paid: {stats.paidCount ?? '—'}</span>
+            <span className="px-2 py-0.5 rounded-full bg-gold-500/10 text-gold-400">Partial: {stats.partialCount ?? '—'}</span>
+            <span className="px-2 py-0.5 rounded-full bg-red-500/10 text-red-400">Unpaid: {stats.unpaidCount ?? '—'}</span>
           </div>
         </div>
         {isLoading ? (

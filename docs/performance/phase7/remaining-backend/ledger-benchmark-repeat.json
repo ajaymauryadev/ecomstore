@@ -1,0 +1,1200 @@
+{
+  "conditions": {
+    "node": "v24.14.1",
+    "mongo": "7.0.14",
+    "pool": 10,
+    "engine": "wiredTiger",
+    "tenants": 2,
+    "rowsPerTenant": 21000,
+    "targetProductHistory": 20000,
+    "variantsPerProduct": 20,
+    "queryWarmups": 2,
+    "querySamples": 30,
+    "protocol": "identical documents/indexes in paired collections; candidate adds one index; same process/DB; sequential warm reads"
+  },
+  "indexBuildMs": 258.14150000000063,
+  "indexBytesAdded": 450560,
+  "reads": {
+    "first": {
+      "before": {
+        "ids": [
+          "6b0bba984bdf90091ccadd50",
+          "6b0bba984bdf90091ccb225f",
+          "6b0bba984bdf90091ccb194e",
+          "6b0bba984bdf90091ccb103d",
+          "6b0bba984bdf90091ccb072c",
+          "6b0bba984bdf90091ccafe1b",
+          "6b0bba984bdf90091ccaf50a",
+          "6b0bba984bdf90091ccaebf9",
+          "6b0bba984bdf90091ccae2e8",
+          "6b0bba984bdf90091ccb27f7",
+          "6b0bba984bdf90091ccb1ee6",
+          "6b0bba984bdf90091ccb15d5",
+          "6b0bba984bdf90091ccb0cc4",
+          "6b0bba984bdf90091ccb03b3",
+          "6b0bba984bdf90091ccafaa2",
+          "6b0bba984bdf90091ccaf191",
+          "6b0bba984bdf90091ccae880",
+          "6b0bba984bdf90091ccadf6f",
+          "6b0bba984bdf90091ccb247e",
+          "6b0bba984bdf90091ccb1b6d"
+        ],
+        "total": 20000,
+        "samples": [
+          55.494800000000396,
+          58.53089999999975,
+          59.90479999999934,
+          62.562700000000405,
+          58.01810000000023,
+          67.83370000000014,
+          57.21649999999954,
+          51.202000000000226,
+          65.77950000000055,
+          52.67119999999977,
+          50.85159999999996,
+          54.66150000000016,
+          57.546400000000176,
+          59.39879999999994,
+          49.96059999999943,
+          55.70499999999993,
+          61.72620000000006,
+          57.200700000000325,
+          57.8728000000001,
+          58.54780000000028,
+          62.750600000000304,
+          63.537999999999556,
+          58.9413999999997,
+          63.062299999999595,
+          58.65699999999924,
+          63.6239000000005,
+          60.685199999999895,
+          58.56260000000111,
+          59.417600000000675,
+          51.56640000000152
+        ],
+        "n": 30,
+        "p50Ms": 58.54780000000028,
+        "p95Ms": 65.77950000000055,
+        "keysExamined": 20000,
+        "docsExamined": 20,
+        "blockingSort": true,
+        "winningPlan": {
+          "stage": "FETCH",
+          "inputStage": {
+            "stage": "SORT",
+            "sortPattern": {
+              "createdAt": -1
+            },
+            "memLimit": 104857600,
+            "limitAmount": 20,
+            "type": "default",
+            "inputStage": {
+              "stage": "IXSCAN",
+              "keyPattern": {
+                "tenantId": 1,
+                "productId": 1,
+                "variantId": 1,
+                "createdAt": -1
+              },
+              "indexName": "tenantId_1_productId_1_variantId_1_createdAt_-1",
+              "isMultiKey": false,
+              "multiKeyPaths": {
+                "tenantId": [],
+                "productId": [],
+                "variantId": [],
+                "createdAt": []
+              },
+              "isUnique": false,
+              "isSparse": false,
+              "isPartial": false,
+              "indexVersion": 2,
+              "direction": "forward",
+              "indexBounds": {
+                "tenantId": [
+                  "[ObjectId('6b0bba984bdf90091ccadd38'), ObjectId('6b0bba984bdf90091ccadd38')]"
+                ],
+                "productId": [
+                  "[ObjectId('6b0bba984bdf90091ccadd3a'), ObjectId('6b0bba984bdf90091ccadd3a')]"
+                ],
+                "variantId": [
+                  "[MinKey, MaxKey]"
+                ],
+                "createdAt": [
+                  "[MaxKey, MinKey]"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "after": {
+        "ids": [
+          "6b0bba984bdf90091ccadd50",
+          "6b0bba984bdf90091ccb225f",
+          "6b0bba984bdf90091ccb194e",
+          "6b0bba984bdf90091ccb103d",
+          "6b0bba984bdf90091ccb072c",
+          "6b0bba984bdf90091ccafe1b",
+          "6b0bba984bdf90091ccaf50a",
+          "6b0bba984bdf90091ccaebf9",
+          "6b0bba984bdf90091ccae2e8",
+          "6b0bba984bdf90091ccb27f7",
+          "6b0bba984bdf90091ccb1ee6",
+          "6b0bba984bdf90091ccb15d5",
+          "6b0bba984bdf90091ccb0cc4",
+          "6b0bba984bdf90091ccb03b3",
+          "6b0bba984bdf90091ccafaa2",
+          "6b0bba984bdf90091ccaf191",
+          "6b0bba984bdf90091ccae880",
+          "6b0bba984bdf90091ccadf6f",
+          "6b0bba984bdf90091ccb247e",
+          "6b0bba984bdf90091ccb1b6d"
+        ],
+        "total": 20000,
+        "samples": [
+          1.9804000000003725,
+          1.8503000000000611,
+          2.5856000000003405,
+          1.7650999999987107,
+          2.35740000000078,
+          1.8340000000007421,
+          2.5203999999994267,
+          1.6823999999996886,
+          1.8549999999995634,
+          1.95470000000023,
+          1.6508000000012544,
+          1.8929000000007363,
+          1.7027999999991152,
+          2.0917000000008557,
+          1.836699999999837,
+          1.9711999999999534,
+          4.223099999999249,
+          6.103699999999662,
+          6.635399999999208,
+          2.0070999999989,
+          2.511800000000221,
+          2.6741000000001804,
+          3.2584999999999127,
+          2.8106000000007043,
+          2.0623999999988882,
+          1.8981000000003405,
+          2.215600000001359,
+          2.194099999998798,
+          2.111699999999473,
+          1.9808000000011816
+        ],
+        "n": 30,
+        "p50Ms": 2.0070999999989,
+        "p95Ms": 6.103699999999662,
+        "keysExamined": 20,
+        "docsExamined": 20,
+        "blockingSort": false,
+        "winningPlan": {
+          "stage": "LIMIT",
+          "limitAmount": 20,
+          "inputStage": {
+            "stage": "FETCH",
+            "inputStage": {
+              "stage": "IXSCAN",
+              "keyPattern": {
+                "tenantId": 1,
+                "productId": 1,
+                "createdAt": -1
+              },
+              "indexName": "stock_ledger_product_history",
+              "isMultiKey": false,
+              "multiKeyPaths": {
+                "tenantId": [],
+                "productId": [],
+                "createdAt": []
+              },
+              "isUnique": false,
+              "isSparse": false,
+              "isPartial": false,
+              "indexVersion": 2,
+              "direction": "forward",
+              "indexBounds": {
+                "tenantId": [
+                  "[ObjectId('6b0bba984bdf90091ccadd38'), ObjectId('6b0bba984bdf90091ccadd38')]"
+                ],
+                "productId": [
+                  "[ObjectId('6b0bba984bdf90091ccadd3a'), ObjectId('6b0bba984bdf90091ccadd3a')]"
+                ],
+                "createdAt": [
+                  "[MaxKey, MinKey]"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "deep": {
+      "before": {
+        "ids": [
+          "6b0bba984bdf90091ccaf0d8",
+          "6b0bba984bdf90091ccae7c7",
+          "6b0bba984bdf90091ccadeb6",
+          "6b0bba984bdf90091ccb23c5",
+          "6b0bba984bdf90091ccb1ab4",
+          "6b0bba984bdf90091ccb11a3",
+          "6b0bba984bdf90091ccb0892",
+          "6b0bba984bdf90091ccaff81",
+          "6b0bba984bdf90091ccaf670",
+          "6b0bba984bdf90091ccaed5f",
+          "6b0bba984bdf90091ccae44e",
+          "6b0bba984bdf90091ccb295d",
+          "6b0bba984bdf90091ccb204c",
+          "6b0bba984bdf90091ccb173b",
+          "6b0bba984bdf90091ccb0e2a",
+          "6b0bba984bdf90091ccb0519",
+          "6b0bba984bdf90091ccafc08",
+          "6b0bba984bdf90091ccaf2f7",
+          "6b0bba984bdf90091ccae9e6",
+          "6b0bba984bdf90091ccae0d5"
+        ],
+        "total": 20000,
+        "samples": [
+          95.73729999999887,
+          94.39809999999852,
+          96.0601000000006,
+          106.37940000000162,
+          90.49279999999999,
+          88.59929999999986,
+          93.91920000000027,
+          84.76030000000173,
+          101.2377000000015,
+          93.03909999999996,
+          89.03800000000047,
+          113.67669999999998,
+          97.29150000000118,
+          92.10840000000098,
+          98.6906999999992,
+          100.30189999999857,
+          98.59430000000066,
+          83.89879999999903,
+          86.46140000000014,
+          93.79010000000017,
+          89.5680999999986,
+          85.36030000000028,
+          84.83839999999873,
+          88.3770999999997,
+          70.6182000000008,
+          105.11280000000079,
+          81.08830000000125,
+          89.77410000000054,
+          94.98149999999987,
+          87.02140000000145
+        ],
+        "n": 30,
+        "p50Ms": 92.10840000000098,
+        "p95Ms": 106.37940000000162,
+        "keysExamined": 20000,
+        "docsExamined": 20,
+        "blockingSort": true,
+        "winningPlan": {
+          "stage": "FETCH",
+          "inputStage": {
+            "stage": "SKIP",
+            "skipAmount": 15000,
+            "inputStage": {
+              "stage": "SORT",
+              "sortPattern": {
+                "createdAt": -1
+              },
+              "memLimit": 104857600,
+              "limitAmount": 15020,
+              "type": "default",
+              "inputStage": {
+                "stage": "IXSCAN",
+                "keyPattern": {
+                  "tenantId": 1,
+                  "productId": 1,
+                  "variantId": 1,
+                  "createdAt": -1
+                },
+                "indexName": "tenantId_1_productId_1_variantId_1_createdAt_-1",
+                "isMultiKey": false,
+                "multiKeyPaths": {
+                  "tenantId": [],
+                  "productId": [],
+                  "variantId": [],
+                  "createdAt": []
+                },
+                "isUnique": false,
+                "isSparse": false,
+                "isPartial": false,
+                "indexVersion": 2,
+                "direction": "forward",
+                "indexBounds": {
+                  "tenantId": [
+                    "[ObjectId('6b0bba984bdf90091ccadd38'), ObjectId('6b0bba984bdf90091ccadd38')]"
+                  ],
+                  "productId": [
+                    "[ObjectId('6b0bba984bdf90091ccadd3a'), ObjectId('6b0bba984bdf90091ccadd3a')]"
+                  ],
+                  "variantId": [
+                    "[MinKey, MaxKey]"
+                  ],
+                  "createdAt": [
+                    "[MaxKey, MinKey]"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "after": {
+        "ids": [
+          "6b0bba984bdf90091ccaf0d8",
+          "6b0bba984bdf90091ccae7c7",
+          "6b0bba984bdf90091ccadeb6",
+          "6b0bba984bdf90091ccb23c5",
+          "6b0bba984bdf90091ccb1ab4",
+          "6b0bba984bdf90091ccb11a3",
+          "6b0bba984bdf90091ccb0892",
+          "6b0bba984bdf90091ccaff81",
+          "6b0bba984bdf90091ccaf670",
+          "6b0bba984bdf90091ccaed5f",
+          "6b0bba984bdf90091ccae44e",
+          "6b0bba984bdf90091ccb295d",
+          "6b0bba984bdf90091ccb204c",
+          "6b0bba984bdf90091ccb173b",
+          "6b0bba984bdf90091ccb0e2a",
+          "6b0bba984bdf90091ccb0519",
+          "6b0bba984bdf90091ccafc08",
+          "6b0bba984bdf90091ccaf2f7",
+          "6b0bba984bdf90091ccae9e6",
+          "6b0bba984bdf90091ccae0d5"
+        ],
+        "total": 20000,
+        "samples": [
+          238.83950000000004,
+          225.36659999999938,
+          240.67499999999927,
+          243.66189999999915,
+          236.48589999999967,
+          243.03809999999976,
+          259.5766000000003,
+          248.48389999999927,
+          21.056099999999788,
+          23.845900000000256,
+          29.228900000000067,
+          20.09100000000035,
+          21.937599999999293,
+          25.14890000000014,
+          25.760600000001432,
+          24.06840000000011,
+          27.14509999999973,
+          26.96980000000076,
+          26.162599999999657,
+          25.52610000000095,
+          19.10230000000047,
+          25.278599999999642,
+          23.283299999999144,
+          23.775400000000445,
+          29.614199999999983,
+          21.66699999999946,
+          44.881900000000314,
+          21.81710000000021,
+          21.718599999998332,
+          20.749799999999595
+        ],
+        "n": 30,
+        "p50Ms": 25.52610000000095,
+        "p95Ms": 248.48389999999927,
+        "keysExamined": 15020,
+        "docsExamined": 20,
+        "blockingSort": false,
+        "winningPlan": {
+          "stage": "LIMIT",
+          "limitAmount": 20,
+          "inputStage": {
+            "stage": "FETCH",
+            "inputStage": {
+              "stage": "SKIP",
+              "skipAmount": 15000,
+              "inputStage": {
+                "stage": "IXSCAN",
+                "keyPattern": {
+                  "tenantId": 1,
+                  "productId": 1,
+                  "createdAt": -1
+                },
+                "indexName": "stock_ledger_product_history",
+                "isMultiKey": false,
+                "multiKeyPaths": {
+                  "tenantId": [],
+                  "productId": [],
+                  "createdAt": []
+                },
+                "isUnique": false,
+                "isSparse": false,
+                "isPartial": false,
+                "indexVersion": 2,
+                "direction": "forward",
+                "indexBounds": {
+                  "tenantId": [
+                    "[ObjectId('6b0bba984bdf90091ccadd38'), ObjectId('6b0bba984bdf90091ccadd38')]"
+                  ],
+                  "productId": [
+                    "[ObjectId('6b0bba984bdf90091ccadd3a'), ObjectId('6b0bba984bdf90091ccadd3a')]"
+                  ],
+                  "createdAt": [
+                    "[MaxKey, MinKey]"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "variant": {
+      "before": {
+        "ids": [
+          "6b0bba984bdf90091ccadf6f",
+          "6b0bba984bdf90091ccb147b",
+          "6b0bba984bdf90091ccafb67",
+          "6b0bba984bdf90091ccae253",
+          "6b0bba984bdf90091ccb175f",
+          "6b0bba984bdf90091ccafe4b",
+          "6b0bba984bdf90091ccae537",
+          "6b0bba984bdf90091ccb1a43",
+          "6b0bba984bdf90091ccb012f",
+          "6b0bba984bdf90091ccae81b",
+          "6b0bba984bdf90091ccb1d27",
+          "6b0bba984bdf90091ccb0413",
+          "6b0bba984bdf90091ccaeaff",
+          "6b0bba984bdf90091ccb200b",
+          "6b0bba984bdf90091ccb06f7",
+          "6b0bba984bdf90091ccaede3",
+          "6b0bba984bdf90091ccb22ef",
+          "6b0bba984bdf90091ccb09db",
+          "6b0bba984bdf90091ccaf0c7",
+          "6b0bba984bdf90091ccb25d3"
+        ],
+        "total": 1000,
+        "samples": [
+          1.8325999999997293,
+          2.019900000001144,
+          2.2559999999994034,
+          2.2911999999996624,
+          2.47229999999945,
+          2.302799999999479,
+          2.344200000001365,
+          1.3333000000002357,
+          1.4853000000002794,
+          1.3847999999998137,
+          1.69590000000062,
+          3.2524999999986903,
+          2.250500000000102,
+          2.832800000000134,
+          2.8008000000008906,
+          3.512399999999616,
+          2.944600000000719,
+          2.245999999999185,
+          2.176499999999578,
+          2.025499999999738,
+          1.9222000000008848,
+          2.0561999999990803,
+          2.772800000000643,
+          2.5689999999995052,
+          3.5781000000006316,
+          2.2603999999992084,
+          2.48450000000048,
+          2.19590000000062,
+          2.330899999999019,
+          2.936099999998987
+        ],
+        "n": 30,
+        "p50Ms": 2.2603999999992084,
+        "p95Ms": 3.512399999999616,
+        "keysExamined": 20,
+        "docsExamined": 20,
+        "blockingSort": false,
+        "winningPlan": {
+          "stage": "LIMIT",
+          "limitAmount": 20,
+          "inputStage": {
+            "stage": "FETCH",
+            "inputStage": {
+              "stage": "IXSCAN",
+              "keyPattern": {
+                "tenantId": 1,
+                "productId": 1,
+                "variantId": 1,
+                "createdAt": -1
+              },
+              "indexName": "tenantId_1_productId_1_variantId_1_createdAt_-1",
+              "isMultiKey": false,
+              "multiKeyPaths": {
+                "tenantId": [],
+                "productId": [],
+                "variantId": [],
+                "createdAt": []
+              },
+              "isUnique": false,
+              "isSparse": false,
+              "isPartial": false,
+              "indexVersion": 2,
+              "direction": "forward",
+              "indexBounds": {
+                "tenantId": [
+                  "[ObjectId('6b0bba984bdf90091ccadd38'), ObjectId('6b0bba984bdf90091ccadd38')]"
+                ],
+                "productId": [
+                  "[ObjectId('6b0bba984bdf90091ccadd3a'), ObjectId('6b0bba984bdf90091ccadd3a')]"
+                ],
+                "variantId": [
+                  "[ObjectId('6b0bba984bdf90091ccadd3f'), ObjectId('6b0bba984bdf90091ccadd3f')]"
+                ],
+                "createdAt": [
+                  "[MaxKey, MinKey]"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "after": {
+        "ids": [
+          "6b0bba984bdf90091ccadf6f",
+          "6b0bba984bdf90091ccb147b",
+          "6b0bba984bdf90091ccafb67",
+          "6b0bba984bdf90091ccae253",
+          "6b0bba984bdf90091ccb175f",
+          "6b0bba984bdf90091ccafe4b",
+          "6b0bba984bdf90091ccae537",
+          "6b0bba984bdf90091ccb1a43",
+          "6b0bba984bdf90091ccb012f",
+          "6b0bba984bdf90091ccae81b",
+          "6b0bba984bdf90091ccb1d27",
+          "6b0bba984bdf90091ccb0413",
+          "6b0bba984bdf90091ccaeaff",
+          "6b0bba984bdf90091ccb200b",
+          "6b0bba984bdf90091ccb06f7",
+          "6b0bba984bdf90091ccaede3",
+          "6b0bba984bdf90091ccb22ef",
+          "6b0bba984bdf90091ccb09db",
+          "6b0bba984bdf90091ccaf0c7",
+          "6b0bba984bdf90091ccb25d3"
+        ],
+        "total": 1000,
+        "samples": [
+          2.856600000000981,
+          2.09059999999954,
+          2.6805999999996857,
+          2.233300000001691,
+          2.308500000001004,
+          2.771099999999933,
+          2.2505999999993946,
+          1.3011999999998807,
+          1.8704999999990832,
+          1.5509000000001834,
+          2.2036000000007334,
+          2.1406999999999243,
+          1.874100000000908,
+          1.6730999999999767,
+          1.932200000001103,
+          1.7097000000012486,
+          1.9029999999984284,
+          1.6849999999994907,
+          1.8294999999998254,
+          1.4583000000002357,
+          1.4465000000000146,
+          1.6288000000004104,
+          1.8261999999995169,
+          1.6570000000010623,
+          1.5680999999985943,
+          1.5280999999995402,
+          1.6080000000001746,
+          1.7142000000003463,
+          4.316999999999098,
+          4.1502999999993335
+        ],
+        "n": 30,
+        "p50Ms": 1.8294999999998254,
+        "p95Ms": 4.1502999999993335,
+        "keysExamined": 20,
+        "docsExamined": 20,
+        "blockingSort": false,
+        "winningPlan": {
+          "stage": "LIMIT",
+          "limitAmount": 20,
+          "inputStage": {
+            "stage": "FETCH",
+            "inputStage": {
+              "stage": "IXSCAN",
+              "keyPattern": {
+                "tenantId": 1,
+                "productId": 1,
+                "variantId": 1,
+                "createdAt": -1
+              },
+              "indexName": "tenantId_1_productId_1_variantId_1_createdAt_-1",
+              "isMultiKey": false,
+              "multiKeyPaths": {
+                "tenantId": [],
+                "productId": [],
+                "variantId": [],
+                "createdAt": []
+              },
+              "isUnique": false,
+              "isSparse": false,
+              "isPartial": false,
+              "indexVersion": 2,
+              "direction": "forward",
+              "indexBounds": {
+                "tenantId": [
+                  "[ObjectId('6b0bba984bdf90091ccadd38'), ObjectId('6b0bba984bdf90091ccadd38')]"
+                ],
+                "productId": [
+                  "[ObjectId('6b0bba984bdf90091ccadd3a'), ObjectId('6b0bba984bdf90091ccadd3a')]"
+                ],
+                "variantId": [
+                  "[ObjectId('6b0bba984bdf90091ccadd3f'), ObjectId('6b0bba984bdf90091ccadd3f')]"
+                ],
+                "createdAt": [
+                  "[MaxKey, MinKey]"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "date": {
+      "before": {
+        "ids": [
+          "6b0bba984bdf90091ccadd50",
+          "6b0bba984bdf90091ccb225f",
+          "6b0bba984bdf90091ccb194e",
+          "6b0bba984bdf90091ccb103d",
+          "6b0bba984bdf90091ccb072c",
+          "6b0bba984bdf90091ccafe1b",
+          "6b0bba984bdf90091ccaf50a",
+          "6b0bba984bdf90091ccaebf9",
+          "6b0bba984bdf90091ccae2e8",
+          "6b0bba984bdf90091ccb27f7",
+          "6b0bba984bdf90091ccb1ee6",
+          "6b0bba984bdf90091ccb15d5",
+          "6b0bba984bdf90091ccb0cc4",
+          "6b0bba984bdf90091ccb03b3",
+          "6b0bba984bdf90091ccafaa2",
+          "6b0bba984bdf90091ccaf191",
+          "6b0bba984bdf90091ccae880",
+          "6b0bba984bdf90091ccadf6f",
+          "6b0bba984bdf90091ccb247e",
+          "6b0bba984bdf90091ccb1b6d"
+        ],
+        "total": 1001,
+        "samples": [
+          5.528000000000247,
+          5.410700000000361,
+          5.882900000000518,
+          5.422400000001289,
+          5.861399999999776,
+          5.447100000001228,
+          5.107500000000073,
+          6.577299999999013,
+          4.795500000000175,
+          7.345600000000559,
+          7.195999999999913,
+          7.224299999999857,
+          7.005199999999604,
+          9.12670000000071,
+          6.967700000001059,
+          7.4416999999994005,
+          8.093399999999747,
+          7.066899999999805,
+          6.718799999998737,
+          5.6700999999993655,
+          6.075699999999415,
+          6.199099999999817,
+          5.922800000000279,
+          6.096999999999753,
+          7.073999999998705,
+          7.95470000000023,
+          5.695400000000518,
+          5.627800000000207,
+          5.196700000000419,
+          4.9909999999999854
+        ],
+        "n": 30,
+        "p50Ms": 6.075699999999415,
+        "p95Ms": 8.093399999999747,
+        "keysExamined": 1022,
+        "docsExamined": 20,
+        "blockingSort": true,
+        "winningPlan": {
+          "stage": "FETCH",
+          "inputStage": {
+            "stage": "SORT",
+            "sortPattern": {
+              "createdAt": -1
+            },
+            "memLimit": 104857600,
+            "limitAmount": 20,
+            "type": "default",
+            "inputStage": {
+              "stage": "IXSCAN",
+              "keyPattern": {
+                "tenantId": 1,
+                "productId": 1,
+                "variantId": 1,
+                "createdAt": -1
+              },
+              "indexName": "tenantId_1_productId_1_variantId_1_createdAt_-1",
+              "isMultiKey": false,
+              "multiKeyPaths": {
+                "tenantId": [],
+                "productId": [],
+                "variantId": [],
+                "createdAt": []
+              },
+              "isUnique": false,
+              "isSparse": false,
+              "isPartial": false,
+              "indexVersion": 2,
+              "direction": "forward",
+              "indexBounds": {
+                "tenantId": [
+                  "[ObjectId('6b0bba984bdf90091ccadd38'), ObjectId('6b0bba984bdf90091ccadd38')]"
+                ],
+                "productId": [
+                  "[ObjectId('6b0bba984bdf90091ccadd3a'), ObjectId('6b0bba984bdf90091ccadd3a')]"
+                ],
+                "variantId": [
+                  "[MinKey, MaxKey]"
+                ],
+                "createdAt": [
+                  "[new Date(9223372036854775807), new Date(1795909400000)]"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "after": {
+        "ids": [
+          "6b0bba984bdf90091ccadd50",
+          "6b0bba984bdf90091ccb225f",
+          "6b0bba984bdf90091ccb194e",
+          "6b0bba984bdf90091ccb103d",
+          "6b0bba984bdf90091ccb072c",
+          "6b0bba984bdf90091ccafe1b",
+          "6b0bba984bdf90091ccaf50a",
+          "6b0bba984bdf90091ccaebf9",
+          "6b0bba984bdf90091ccae2e8",
+          "6b0bba984bdf90091ccb27f7",
+          "6b0bba984bdf90091ccb1ee6",
+          "6b0bba984bdf90091ccb15d5",
+          "6b0bba984bdf90091ccb0cc4",
+          "6b0bba984bdf90091ccb03b3",
+          "6b0bba984bdf90091ccafaa2",
+          "6b0bba984bdf90091ccaf191",
+          "6b0bba984bdf90091ccae880",
+          "6b0bba984bdf90091ccadf6f",
+          "6b0bba984bdf90091ccb247e",
+          "6b0bba984bdf90091ccb1b6d"
+        ],
+        "total": 1001,
+        "samples": [
+          1.6237999999993917,
+          1.6369999999988067,
+          1.555000000000291,
+          1.5388000000002648,
+          1.5959000000002561,
+          1.9739000000008673,
+          1.5516000000006898,
+          1.6009000000012747,
+          2.4082000000016706,
+          1.8932999999997264,
+          1.6626000000014756,
+          1.5437000000001717,
+          1.612199999999575,
+          1.171700000000783,
+          1.4380999999993946,
+          2.0583999999998923,
+          1.5305000000007567,
+          1.6628000000000611,
+          2.8052999999999884,
+          1.6728000000002794,
+          1.595999999999549,
+          1.6247999999995955,
+          1.5828000000001339,
+          1.546200000000681,
+          2.2846000000008644,
+          1.6957000000002154,
+          1.6119999999991705,
+          2.0164999999997235,
+          1.8849000000009255,
+          1.446700000000419
+        ],
+        "n": 30,
+        "p50Ms": 1.612199999999575,
+        "p95Ms": 2.4082000000016706,
+        "keysExamined": 20,
+        "docsExamined": 20,
+        "blockingSort": false,
+        "winningPlan": {
+          "stage": "LIMIT",
+          "limitAmount": 20,
+          "inputStage": {
+            "stage": "FETCH",
+            "inputStage": {
+              "stage": "IXSCAN",
+              "keyPattern": {
+                "tenantId": 1,
+                "productId": 1,
+                "createdAt": -1
+              },
+              "indexName": "stock_ledger_product_history",
+              "isMultiKey": false,
+              "multiKeyPaths": {
+                "tenantId": [],
+                "productId": [],
+                "createdAt": []
+              },
+              "isUnique": false,
+              "isSparse": false,
+              "isPartial": false,
+              "indexVersion": 2,
+              "direction": "forward",
+              "indexBounds": {
+                "tenantId": [
+                  "[ObjectId('6b0bba984bdf90091ccadd38'), ObjectId('6b0bba984bdf90091ccadd38')]"
+                ],
+                "productId": [
+                  "[ObjectId('6b0bba984bdf90091ccadd3a'), ObjectId('6b0bba984bdf90091ccadd3a')]"
+                ],
+                "createdAt": [
+                  "[new Date(9223372036854775807), new Date(1795909400000)]"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "empty": {
+      "before": {
+        "ids": [],
+        "total": 0,
+        "samples": [
+          1.6411000000007334,
+          1.4221999999990658,
+          1.6468999999997322,
+          1.5226000000002387,
+          1.5544000000008964,
+          1.4020999999993364,
+          1.5784999999996217,
+          1.3127000000004045,
+          1.2862999999997555,
+          1.358700000000681,
+          1.4898000000011962,
+          1.5192999999999302,
+          1.2718000000004395,
+          1.5445999999992637,
+          1.5285000000003492,
+          1.5725000000002183,
+          1.5115999999998166,
+          1.6957999999995081,
+          1.6514999999999418,
+          1.940099999999802,
+          1.1931000000004133,
+          1.171199999998862,
+          1.3827000000001135,
+          1.1945999999988999,
+          1.67870000000039,
+          1.548399999999674,
+          1.4441999999999098,
+          1.3422000000009575,
+          1.429599999999482,
+          1.3317000000006374
+        ],
+        "n": 30,
+        "p50Ms": 1.4898000000011962,
+        "p95Ms": 1.6957999999995081,
+        "keysExamined": 0,
+        "docsExamined": 0,
+        "blockingSort": true,
+        "winningPlan": {
+          "stage": "FETCH",
+          "inputStage": {
+            "stage": "SORT",
+            "sortPattern": {
+              "createdAt": -1
+            },
+            "memLimit": 104857600,
+            "limitAmount": 20,
+            "type": "default",
+            "inputStage": {
+              "stage": "IXSCAN",
+              "keyPattern": {
+                "tenantId": 1,
+                "productId": 1,
+                "variantId": 1,
+                "createdAt": -1
+              },
+              "indexName": "tenantId_1_productId_1_variantId_1_createdAt_-1",
+              "isMultiKey": false,
+              "multiKeyPaths": {
+                "tenantId": [],
+                "productId": [],
+                "variantId": [],
+                "createdAt": []
+              },
+              "isUnique": false,
+              "isSparse": false,
+              "isPartial": false,
+              "indexVersion": 2,
+              "direction": "forward",
+              "indexBounds": {
+                "tenantId": [
+                  "[ObjectId('6b0bba984bdf90091ccadd38'), ObjectId('6b0bba984bdf90091ccadd38')]"
+                ],
+                "productId": [
+                  "[ObjectId('6b0bba9c4bdf90091ccb8160'), ObjectId('6b0bba9c4bdf90091ccb8160')]"
+                ],
+                "variantId": [
+                  "[MinKey, MaxKey]"
+                ],
+                "createdAt": [
+                  "[MaxKey, MinKey]"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "after": {
+        "ids": [],
+        "total": 0,
+        "samples": [
+          1.388600000000224,
+          1.2008000000005268,
+          1.1529000000009546,
+          1.1486000000004424,
+          1.3252000000011321,
+          1.0419000000001688,
+          0.850800000000163,
+          1.224899999999252,
+          1.25879999999961,
+          1.2312999999994645,
+          1.3186000000005151,
+          1.3540999999986525,
+          1.1874000000007072,
+          1.1041999999997643,
+          1.1037999999989552,
+          1.0499999999992724,
+          1.0886000000009517,
+          1.2091999999993277,
+          1.2562999999991007,
+          1.1511999999984255,
+          1.0726999999988038,
+          1.079200000000128,
+          1.1026999999994587,
+          1.3154000000013184,
+          1.1054000000003725,
+          1.3273000000008324,
+          1.9434999999994034,
+          1.414199999999255,
+          0.9349999999994907,
+          1.0052000000014232
+        ],
+        "n": 30,
+        "p50Ms": 1.1529000000009546,
+        "p95Ms": 1.414199999999255,
+        "keysExamined": 0,
+        "docsExamined": 0,
+        "blockingSort": false,
+        "winningPlan": {
+          "stage": "LIMIT",
+          "limitAmount": 20,
+          "inputStage": {
+            "stage": "FETCH",
+            "inputStage": {
+              "stage": "IXSCAN",
+              "keyPattern": {
+                "tenantId": 1,
+                "productId": 1,
+                "createdAt": -1
+              },
+              "indexName": "stock_ledger_product_history",
+              "isMultiKey": false,
+              "multiKeyPaths": {
+                "tenantId": [],
+                "productId": [],
+                "createdAt": []
+              },
+              "isUnique": false,
+              "isSparse": false,
+              "isPartial": false,
+              "indexVersion": 2,
+              "direction": "forward",
+              "indexBounds": {
+                "tenantId": [
+                  "[ObjectId('6b0bba984bdf90091ccadd38'), ObjectId('6b0bba984bdf90091ccadd38')]"
+                ],
+                "productId": [
+                  "[ObjectId('6b0bba9c4bdf90091ccb8160'), ObjectId('6b0bba9c4bdf90091ccb8160')]"
+                ],
+                "createdAt": [
+                  "[MaxKey, MinKey]"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "writes": {
+    "before": {
+      "samples": [
+        7.7959999999984575,
+        6.4275999999990745,
+        5.911399999999048,
+        4.963400000000547,
+        4.828700000000026
+      ],
+      "n": 5,
+      "p50Ms": 5.911399999999048,
+      "p95Ms": 7.7959999999984575
+    },
+    "after": {
+      "samples": [
+        5.64719999999943,
+        5.779000000000451,
+        6.162900000001173,
+        5.581900000001042,
+        5.373700000000099
+      ],
+      "n": 5,
+      "p50Ms": 5.64719999999943,
+      "p95Ms": 6.162900000001173
+    }
+  },
+  "mixed": {
+    "before": {
+      "readSamples": [
+        139.98709999999846,
+        142.994200000001,
+        151.6952000000001,
+        152.68830000000162,
+        153.73290000000088,
+        162.65750000000116,
+        167.09739999999874,
+        170.60270000000128,
+        181.41939999999886,
+        187.5618000000013,
+        289.40619999999944,
+        295.3299999999999,
+        301.641999999998,
+        310.9879000000019,
+        313.21960000000036,
+        314.9879000000019,
+        315.9234000000015,
+        316.96989999999823,
+        318.6602000000021,
+        324.45939999999973
+      ],
+      "writeSamples": [
+        151.03410000000076,
+        149.04039999999804,
+        141.2550999999985,
+        140.7927000000018,
+        141.20969999999943,
+        133.5072,
+        129.3208999999988,
+        126.17890000000261,
+        115.49179999999978,
+        109.77460000000065,
+        11.67410000000018,
+        6.680499999998574,
+        4.595400000001973,
+        1.4481999999989057,
+        1.1749999999992724,
+        2.9923999999991793,
+        3.4189000000005763,
+        2.6723999999994703,
+        1.1274000000012165,
+        1.2893999999978405
+      ],
+      "reads": {
+        "n": 20,
+        "p50Ms": 187.5618000000013,
+        "p95Ms": 318.6602000000021
+      },
+      "writes": {
+        "n": 20,
+        "p50Ms": 11.67410000000018,
+        "p95Ms": 149.04039999999804
+      }
+    },
+    "after": {
+      "readSamples": [
+        5.689699999998993,
+        6.585799999997107,
+        7.319900000002235,
+        8.109499999998661,
+        8.74619999999777,
+        9.567800000000716,
+        12.757799999999406,
+        13.786999999996624,
+        14.82470000000103,
+        15.712299999999232,
+        16.575799999998708,
+        17.43959999999788,
+        18.281299999998737,
+        19.768299999999726,
+        21.08220000000074,
+        22.372400000000198,
+        23.63630000000194,
+        24.925200000001496,
+        26.2471000000005,
+        36.329499999999825
+      ],
+      "writeSamples": [
+        20.83759999999893,
+        21.058999999997468,
+        21.135600000001432,
+        20.789199999999255,
+        18.71320000000196,
+        18.591199999998935,
+        18.1333999999988,
+        17.77059999999983,
+        17.440599999998085,
+        16.41400000000067,
+        15.668099999998958,
+        14.422600000001694,
+        13.21979999999894,
+        12.009799999999814,
+        10.764800000000832,
+        9.501299999999901,
+        32.907600000002276,
+        31.893199999998615,
+        23.587800000001153,
+        4.356700000000274
+      ],
+      "reads": {
+        "n": 20,
+        "p50Ms": 15.712299999999232,
+        "p95Ms": 26.2471000000005
+      },
+      "writes": {
+        "n": 20,
+        "p50Ms": 17.77059999999983,
+        "p95Ms": 31.893199999998615
+      }
+    }
+  },
+  "invariants": {
+    "samePageIdsAndCounts": true,
+    "finalRowsPerCollection": 42520,
+    "tenantScopedMixedReads": true
+  }
+}

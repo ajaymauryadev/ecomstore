@@ -84,18 +84,24 @@ test('a delayed or failed next batch keeps existing cards mounted and retries wi
   await expect(cards).toHaveCount(20);
 });
 
-test('workspace sync is a header icon and customer account has no search or single-page counter', async ({ page, storefront }) => {
+test('workspace sync warns offline and stays silent when healthy; customer account has no search or single-page counter', async ({ page, storefront }) => {
   const credentials = { email: 'sync-icon@example.com', password: 'SyncIcon123!' };
   const { store } = await storefront.seedStore('sync-icon', credentials);
   await page.request.post(`${storefront.apiOrigin}/api/v1/auth/login`, { data: credentials });
   await page.goto(`${storefront.origin}/store/dashboard`);
+  await expect(page.locator('main h1')).toBeVisible();
   const sync = page.getByRole('banner').getByLabel('Saved data status', { exact: true });
+  await expect(sync).toHaveCount(0);
+  await page.context().setOffline(true);
   await expect(sync).toBeVisible();
   expect(await sync.evaluate((node) => ({ position: getComputedStyle(node).position, width: node.getBoundingClientRect().width }))).toEqual({ position: 'relative', width: 44 });
   await sync.getByLabel('Connection and sync details', { exact: true }).click();
   await expect(sync.locator('.saved-data-details')).toBeVisible();
+  await expect(sync.getByText('Drafts are provisional; orders, stock and payments are confirmed only by the server.')).toBeVisible();
   await sync.getByLabel('Connection and sync details', { exact: true }).click();
   await expect(sync.locator('.saved-data-details')).not.toBeVisible();
+  await page.context().setOffline(false);
+  await expect(sync).toHaveCount(0);
   const customer = await storefront.User.create({ name: 'Account Tester', phone: '9876001200', password: 'AccountTest123!', role: 'customer', tenantId: store._id });
   await page.request.post(`${storefront.apiOrigin}/api/v1/storefront/sync-icon/auth/login`, { data: { phone: customer.phone, password: 'AccountTest123!' } });
   // A new context avoids intentionally restoring the previous owner identity.

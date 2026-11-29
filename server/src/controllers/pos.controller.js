@@ -69,13 +69,13 @@ export const createPOSOrder = asyncHandler(async (req, res, next) => {
     req, tenantId: req.tenantId, operation: 'pos',
   }, async (session, { orderSubmission }) => {
     const udharCustomer = paymentMethod === 'credit'
-      ? await resolvePOSUdharCustomer({
-        tenantId: req.tenantId, customerId: udharCustomerId, phone: customerPhone, session,
-      })
-      : null;
+    ? await resolvePOSUdharCustomer({
+      tenantId: req.tenantId, customerId: udharCustomerId, phone: customerPhone, session,
+    })
+    : null;
     const customerInfo = udharCustomer
-      ? { name: udharCustomer.name, phone: udharCustomer.phone }
-      : { name: customerName || 'Walk-in Customer', ...(customerPhone && { phone: customerPhone }) };
+    ? { name: udharCustomer.name, phone: udharCustomer.phone }
+    : { name: customerName || 'Walk-in Customer', ...(customerPhone && { phone: customerPhone }) };
 
     const enriched = [];
     for (const item of normalizeItems(items)) {
@@ -125,9 +125,9 @@ export const createPOSOrder = asyncHandler(async (req, res, next) => {
     }
     const grandTotalMinor = subtotalMinor - discountMinor;
     const cashMinor = payments === undefined ? (paymentMethod === 'counter' ? grandTotalMinor : 0)
-      : toMinorUnits(payments.cash ?? 0, 'cash payment');
+    : toMinorUnits(payments.cash ?? 0, 'cash payment');
     const upiMinor = payments === undefined ? (paymentMethod === 'upi_id' ? grandTotalMinor : 0)
-      : toMinorUnits(payments.upi ?? 0, 'UPI payment');
+    : toMinorUnits(payments.upi ?? 0, 'UPI payment');
     const receivedMinor = cashMinor + upiMinor;
     if (!Number.isSafeInteger(receivedMinor) || receivedMinor > grandTotalMinor) {
       throw new AppError('Cash and UPI payments cannot exceed the bill total.', 400);
@@ -208,27 +208,31 @@ export const createPOSOrder = asyncHandler(async (req, res, next) => {
         session,
       });
     }
+    if (createdOrder.saleType === 'parcha') {
+      if (createdOrder.assignedTo) await notifyStaff(req.tenantId, createdOrder.assignedTo, 'order_assigned', 'POS order ready for packing',
+        `Pack POS bill ${createdOrder.orderNumber}.`, { orderId: createdOrder._id, orderNumber: createdOrder.orderNumber, task: 'packing' }, session);
+    }
+    await logAudit({
+      tenantId: req.tenantId,
+      action: 'pos_bill_created',
+      user: req.user,
+      resource: { type: 'Order', id: createdOrder._id, label: createdOrder.orderNumber },
+      description: `POS bill ${createdOrder.orderNumber} created`,
+      req, session,
+    });
     return Order.findById(createdOrder._id).session(session);
   });
 
+  if (replayed) req.skipSavedDataChange = true;
   if (replayed) return sendSuccess(res, { order });
   if (order.saleType === 'parcha') {
     try { emitToWorkers(req.tenantId, 'order:updated', { orderId: order._id, status: order.status }); } catch {}
-    if (order.assignedTo) await notifyStaff(req.tenantId, order.assignedTo, 'order_assigned', 'POS order ready for packing',
-      `Pack POS bill ${order.orderNumber}.`, { orderId: order._id, orderNumber: order.orderNumber, task: 'packing' });
   }
 
   safeEmit(req.tenantId, 'order:new', {
     orderId: order._id, orderNumber: order.orderNumber, orderType: 'counter',
   });
-  await logAudit({
-    tenantId: req.tenantId,
-    action: 'pos_bill_created',
-    user: req.user,
-    resource: { type: 'Order', id: order._id, label: order.orderNumber },
-    description: `POS bill ${order.orderNumber} created`,
-    req,
-  });
+
   sendSuccess(res, { order }, 201);
 });
 

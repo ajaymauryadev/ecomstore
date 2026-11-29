@@ -15,17 +15,22 @@ export const useIdempotentSubmission = (sendRequest, scope, { persist = false } 
   const storageKey = persist ? `pending-payment:${account}:${scope}` : null;
   const scopeId = outboxKey(account, scope);
   const attemptRef = useRef(undefined);
+  const activeScope = useRef(scopeId);
+  if (activeScope.current !== scopeId) {
+    activeScope.current = scopeId;
+    attemptRef.current = undefined;
+  }
   if (attemptRef.current === undefined) {
     try {
       const tabAttempt = persist && JSON.parse(sessionStorage.getItem(storageKey));
       const saved = persist && ((tabAttempt?.id && outboxMemory.get(tabAttempt.id)) ||
         [...outboxMemory.values()].filter((entry) => entry.account === account && entry.scope === scope)
           .sort((a, b) => a.createdAt - b.createdAt)[0]);
-      attemptRef.current = saved?.scope === scope ? saved : null;
+      attemptRef.current = saved?.scope === scope && saved.account === account ? saved : null;
     } catch { attemptRef.current = null; }
   }
   const submitting = useRef(false);
-  const [retry, setRetry] = useState(() => attemptRef.current ? { scope, retryAt: attemptRef.current.retryAt } : null);
+  const [retry, setRetry] = useState(() => attemptRef.current ? { scopeId, retryAt: attemptRef.current.retryAt } : null);
   useEffect(() => {
     const changed = () => {
       if (persist && !submitting.current && attemptRef.current?.id && !outboxMemory.has(attemptRef.current.id)) { attemptRef.current = null; setRetry(null); }
@@ -41,7 +46,10 @@ export const useIdempotentSubmission = (sendRequest, scope, { persist = false } 
   };
 
   const submit = async (payload) => {
-    if (submitting.current) return;
+    if (submitting.current) throw {
+      status: 'SUBMISSION_PENDING',
+      data: { message: 'This request is still awaiting confirmation.' },
+    };
 
     const attempt = attemptRef.current?.scope === scope
       ? attemptRef.current
@@ -60,30 +68,39 @@ export const useIdempotentSubmission = (sendRequest, scope, { persist = false } 
           throw { status: 'STORAGE_ERROR', data: { message } };
         }
       }
+      if (activeScope.current !== scopeId || accountScope(redux?.store.getState().auth) !== account) {
+        throw { status: 'SESSION_CHANGED', data: { message: 'Account changed. Review the request in its original account.' } };
+      }
       const response = await sendRequest({ ...attempt.payload, idempotencyKey: attempt.key }).unwrap();
       await remember(null, attempt.id);
-      attemptRef.current = null;
-      setRetry(null);
+      if (activeScope.current === scopeId) {
+        attemptRef.current = null;
+        setRetry(null);
+      }
       return response;
     } catch (error) {
       const status = error?.status;
-      const shouldRetry = persist || typeof status !== 'number' || status >= 500 || status === 408 || status === 429
+      // A confirmed validation rejection has not committed a write. Let the
+      // cashier correct the draft; keep the original key for uncertain results.
+      const confirmedRejection = [400, 404, 410, 422].includes(status);
+      const shouldRetry = (persist && !confirmedRejection) || typeof status !== 'number' || status >= 500 || status === 408 || status === 429
         || (attemptRef.current === attempt && (status === 401 || status === 403));
-      attemptRef.current = shouldRetry ? attempt : null;
+      if (activeScope.current === scopeId) attemptRef.current = shouldRetry ? attempt : null;
       if (shouldRetry) attempt.retryAt = error?.data?.retryAt;
       if (shouldRetry) {
         attempt.status = [400, 404, 409, 410, 422].includes(status) ? 'conflict' : 'pending';
         attempt.error = error?.data?.message || 'Result not confirmed. Review and retry the original request online.';
       }
       try { await remember(shouldRetry ? attempt : null); } catch { /* Keep the in-memory intent if storage failed. */ }
-      setRetry(shouldRetry ? { scope, retryAt: error?.data?.retryAt } : null);
+      if (activeScope.current === scopeId) setRetry(shouldRetry ? { scopeId, retryAt: error?.data?.retryAt } : null);
       throw error;
     } finally {
       submitting.current = false;
     }
   };
 
-  const retryPending = Boolean(retry?.scope === scope && attemptRef.current);
-  return { submit, retryPending, retryAt: retryPending ? retry.retryAt : undefined,
+  const retryPending = Boolean(attemptRef.current &&
+    (retry?.scopeId === scopeId || (persist && !submitting.current)));
+  return { submit, retryPending, retryAt: retryPending ? (retry?.retryAt ?? attemptRef.current?.retryAt) : undefined,
     pendingPayload: retryPending ? attemptRef.current?.payload : undefined };
 };

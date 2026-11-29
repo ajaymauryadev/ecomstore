@@ -37,6 +37,7 @@ export const ADJUSTMENT_REASON_LABELS = {
 };
 
 const stockLedgerSchema = new mongoose.Schema({
+  mutationSubmission: { type: new mongoose.Schema({ keyHash: String, requestHash: String }, { _id: false }), select: false },
   tenantId: { type: mongoose.Schema.Types.ObjectId, ref: 'Store', required: true, index: true },
   productId: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
   variantId: { type: mongoose.Schema.Types.ObjectId, required: true },
@@ -55,7 +56,12 @@ const stockLedgerSchema = new mongoose.Schema({
 });
 
 stockLedgerSchema.index({ tenantId: 1, productId: 1, variantId: 1, createdAt: -1 });
+// The product ledger initially shows all packs. Keep the variant index above
+// for pack filters and avoid sorting the complete history for this view.
+stockLedgerSchema.index({ tenantId: 1, productId: 1, createdAt: -1 }, { name: 'stock_ledger_product_history' });
 stockLedgerSchema.index({ tenantId: 1, movementType: 1, createdAt: -1 });
 stockLedgerSchema.index({ referenceId: 1, referenceType: 1 });
+
+stockLedgerSchema.index({ tenantId: 1, 'mutationSubmission.keyHash': 1 }, { unique: true, partialFilterExpression: { 'mutationSubmission.keyHash': { $type: 'string' } } });
 
 export default mongoose.model('StockLedger', stockLedgerSchema);

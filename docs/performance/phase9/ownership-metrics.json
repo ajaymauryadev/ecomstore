@@ -1,0 +1,28 @@
+{
+  "productionSourceBytesBefore": 183813,
+  "productionSourceBytesAfter": 179819,
+  "sourceBytesRemoved": 3994,
+  "productionSourceFilesBefore": 14,
+  "productionSourceFilesAfter": 12,
+  "scopedChangedFiles": [
+    "client/src/app/workspaceWarmup.js",
+    "client/src/components/shared/RoleGuard.jsx",
+    "client/src/components/ui/index.js",
+    "client/src/components/ui/Card.jsx",
+    "client/src/components/layout/CustomerLayout.jsx",
+    "client/src/pages/customer/StoreFront.jsx",
+    "client/src/pages/customer/ProductDetail.jsx",
+    "client/src/pages/customer/OrderTracking.jsx",
+    "client/src/pages/customer/Checkout.jsx",
+    "client/src/pages/customer/CartPage.jsx",
+    "client/src/pages/customer/AccountPage.jsx",
+    "client/src/pages/store-owner/inventory/InventoryDashboard.jsx",
+    "client/src/pages/store-owner/inventory/LowStockPage.jsx",
+    "client/src/pages/store-owner/orders/OrdersManagement.jsx",
+    "client/src/utils/imageSrc.js",
+    "client/src/utils/imageSrc.test.js",
+    "client/scripts/phase9-inventory.js",
+    "client/scripts/phase9-compare.js",
+    "client/e2e-isolated/continuous-catalog.spec.js"
+  ]
+}

@@ -24,7 +24,7 @@ export const inventoryApi = baseApi.injectEndpoints({
     }),
 
     adjustStock: builder.mutation({
-      query: (body) => ({ url: '/inventory/adjust', method: 'POST', body }),
+      query: ({ idempotencyKey, ...body }) => ({ url: '/inventory/adjust', method: 'POST', headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined, body }),
       invalidatesTags: (result, error, { productId }) => error ? [] : stockViewTags([productId]),
     }),
 

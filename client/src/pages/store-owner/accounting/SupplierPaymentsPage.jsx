@@ -38,9 +38,8 @@ export default function SupplierPaymentsPage() {
   const listedSupplier = suppliers.find((supplier) => supplier._id === selectedSupplierId);
   const { data: supplierData } = useGetSupplierQuery(selectedSupplierId, { skip: !selectedSupplierId || Boolean(listedSupplier) });
   const selectedSupplier = listedSupplier ?? supplierData?.data?.supplier;
-  const totalDue = listData?.data?.summary?.totalDue ?? 0;
+  const totalDue = listData?.data?.summary?.totalDue;
   const historyPaging = useClientPagination([...(selectedSupplier?.paymentHistory || [])].reverse(), selectedSupplierId);
-  const suppliersWithDue = suppliers.filter((s) => (s.pendingAmount ?? 0) > 0);
 
   const openPayModal = (supplier) => {
     setSelectedSupplierId(supplier._id);
@@ -62,15 +61,15 @@ export default function SupplierPaymentsPage() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-navy-800 border border-navy-700/60 rounded-xl p-5">
           <p className="text-xs text-slate-500 uppercase tracking-wide mb-1">Total Suppliers</p>
-          <p className="text-2xl font-bold text-slate-100">{listData?.meta?.total ?? suppliers.length}</p>
+          <p className="text-2xl font-bold text-slate-100">{listData?.meta?.total ?? '—'}</p>
         </div>
         <div className="bg-navy-800 border border-navy-700/60 rounded-xl p-5">
           <p className="text-xs text-slate-500 uppercase tracking-wide mb-1">With Pending Due</p>
-          <p className="text-2xl font-bold text-gold-400">{listData?.data?.summary?.withDue ?? suppliersWithDue.length}</p>
+          <p className="text-2xl font-bold text-gold-400">{listData?.data?.summary?.withDue ?? '—'}</p>
         </div>
         <div className="bg-navy-800 border border-navy-700/60 rounded-xl p-5">
           <p className="text-xs text-slate-500 uppercase tracking-wide mb-1">Total Due</p>
-          <p className="text-2xl font-bold text-red-400">{fmt(totalDue)}</p>
+          <p className="text-2xl font-bold text-red-400">{totalDue == null ? '—' : fmt(totalDue)}</p>
         </div>
       </div>
 

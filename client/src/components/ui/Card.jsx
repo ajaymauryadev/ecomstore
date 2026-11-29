@@ -1,34 +1,5 @@
 import { cn } from '../../utils/cn';
 
-export default function Card({ children, className, hover = false, padding = true, ...props }) {
-  return (
-    <div
-      className={cn(
-        'card',
-        hover && 'card-hover cursor-pointer',
-        padding ? 'p-5' : 'p-0',
-        className
-      )}
-      {...props}
-    >
-      {children}
-    </div>
-  );
-}
-
-export function CardHeader({ children, className, action }) {
-  return (
-    <div className={cn('flex items-center justify-between mb-4', className)}>
-      <div className="flex items-center gap-2">{children}</div>
-      {action && <div className="shrink-0">{action}</div>}
-    </div>
-  );
-}
-
-export function CardTitle({ children, className }) {
-  return <h3 className={cn('font-semibold text-slate-100', className)}>{children}</h3>;
-}
-
 export function KPICard({ title, value, icon, change, changeLabel, trend, color = 'gold' }) {
   const colors = {
     gold: { icon: 'text-gold-400 bg-gold-500/10', trend: trend > 0 ? 'text-emerald-400' : 'text-red-400' },

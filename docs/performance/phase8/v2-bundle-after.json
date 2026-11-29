@@ -1,0 +1,678 @@
+{
+  "files": [
+    {
+      "file": "assets/accounting-C-PSrQvD.js",
+      "bytes": 424,
+      "gzipBytes": 313
+    },
+    {
+      "file": "assets/AccountPage-B_TCl5D1.js",
+      "bytes": 11470,
+      "gzipBytes": 3583
+    },
+    {
+      "file": "assets/AuditLogsPage-BM0TOxAB.js",
+      "bytes": 3976,
+      "gzipBytes": 1544
+    },
+    {
+      "file": "assets/AuditLogsPage-BRVWiqyi.js",
+      "bytes": 3821,
+      "gzipBytes": 1481
+    },
+    {
+      "file": "assets/authForm-Zu83CvTg.js",
+      "bytes": 1395,
+      "gzipBytes": 779
+    },
+    {
+      "file": "assets/AuthLayout-Bw2Uwi_k.js",
+      "bytes": 1654,
+      "gzipBytes": 649
+    },
+    {
+      "file": "assets/AuthLayout-DW2ekYGq.css",
+      "bytes": 4888,
+      "gzipBytes": 1618
+    },
+    {
+      "file": "assets/BackupPage-JvDyOlAl.js",
+      "bytes": 4681,
+      "gzipBytes": 1968
+    },
+    {
+      "file": "assets/Badge-BfwEXpPt.js",
+      "bytes": 950,
+      "gzipBytes": 471
+    },
+    {
+      "file": "assets/CartPage-BA-DNmM9.js",
+      "bytes": 8141,
+      "gzipBytes": 2771
+    },
+    {
+      "file": "assets/catalog-BQalqAdz.js",
+      "bytes": 475,
+      "gzipBytes": 336
+    },
+    {
+      "file": "assets/CategoriesPage-m21pQqTf.js",
+      "bytes": 8212,
+      "gzipBytes": 2987
+    },
+    {
+      "file": "assets/Checkout-CjtPCeS1.js",
+      "bytes": 13757,
+      "gzipBytes": 4450
+    },
+    {
+      "file": "assets/CouponsPage-DJHSHg3N.js",
+      "bytes": 22150,
+      "gzipBytes": 6185
+    },
+    {
+      "file": "assets/CustomerAuth-C_MRStyz.js",
+      "bytes": 3614,
+      "gzipBytes": 1756
+    },
+    {
+      "file": "assets/CustomerBillsPanel-BztBN2Dh.js",
+      "bytes": 14333,
+      "gzipBytes": 4776
+    },
+    {
+      "file": "assets/CustomerLayout-CBrNu-ru.css",
+      "bytes": 18261,
+      "gzipBytes": 3724
+    },
+    {
+      "file": "assets/CustomerLayout-CzNjeqFd.js",
+      "bytes": 16320,
+      "gzipBytes": 5766
+    },
+    {
+      "file": "assets/DailyClosingPage-DBTMgJ_I.js",
+      "bytes": 22829,
+      "gzipBytes": 7113
+    },
+    {
+      "file": "assets/Dashboard-BhIAQ8kB.js",
+      "bytes": 4812,
+      "gzipBytes": 1913
+    },
+    {
+      "file": "assets/Dashboard-DF420Vqt.js",
+      "bytes": 7180,
+      "gzipBytes": 2801
+    },
+    {
+      "file": "assets/Dashboard-GdABQu7W.js",
+      "bytes": 6296,
+      "gzipBytes": 2151
+    },
+    {
+      "file": "assets/DeliveryOrdersPage-BbXyHPPP.js",
+      "bytes": 5828,
+      "gzipBytes": 2362
+    },
+    {
+      "file": "assets/EmptyState-c15wCcJ8.js",
+      "bytes": 601,
+      "gzipBytes": 343
+    },
+    {
+      "file": "assets/en-US-wfBU2YNu.js",
+      "bytes": 7700,
+      "gzipBytes": 2691
+    },
+    {
+      "file": "assets/ExpensesPage-CA4eWwrj.js",
+      "bytes": 11332,
+      "gzipBytes": 3694
+    },
+    {
+      "file": "assets/formatDistanceToNow-ERHS4DTe.js",
+      "bytes": 3130,
+      "gzipBytes": 1278
+    },
+    {
+      "file": "assets/formatters-BbYLNLDx.js",
+      "bytes": 704,
+      "gzipBytes": 380
+    },
+    {
+      "file": "assets/icons-BLJ5AHPe.js",
+      "bytes": 44722,
+      "gzipBytes": 8164
+    },
+    {
+      "file": "assets/index-C4_jmkFD.js",
+      "bytes": 206240,
+      "gzipBytes": 64368
+    },
+    {
+      "file": "assets/index-CJQSTF1H.css",
+      "bytes": 69022,
+      "gzipBytes": 11507
+    },
+    {
+      "file": "assets/index-D5vgFwSD.js",
+      "bytes": 42546,
+      "gzipBytes": 13269
+    },
+    {
+      "file": "assets/Input-CUP1fSAv.js",
+      "bytes": 1337,
+      "gzipBytes": 672
+    },
+    {
+      "file": "assets/InventoryDashboard-399ByKsX.js",
+      "bytes": 8387,
+      "gzipBytes": 2934
+    },
+    {
+      "file": "assets/LoadError-BCzmzK8L.js",
+      "bytes": 508,
+      "gzipBytes": 325
+    },
+    {
+      "file": "assets/Login-DuqOYpgF.js",
+      "bytes": 1963,
+      "gzipBytes": 1041
+    },
+    {
+      "file": "assets/LowStockPage-BSfPy_-S.js",
+      "bytes": 4077,
+      "gzipBytes": 1686
+    },
+    {
+      "file": "assets/Modal-B8NQBAeR.js",
+      "bytes": 3146,
+      "gzipBytes": 1502
+    },
+    {
+      "file": "assets/NotFound-Dzl_c2ZP.js",
+      "bytes": 871,
+      "gzipBytes": 492
+    },
+    {
+      "file": "assets/NotificationsPage-RTKowct3.js",
+      "bytes": 5539,
+      "gzipBytes": 1972
+    },
+    {
+      "file": "assets/OffersPage-Bhfj-Lrs.js",
+      "bytes": 11309,
+      "gzipBytes": 3374
+    },
+    {
+      "file": "assets/OperationalOrdersPage-DXkMvudI.js",
+      "bytes": 5042,
+      "gzipBytes": 1884
+    },
+    {
+      "file": "assets/OrderHistory-C79fwpCl.js",
+      "bytes": 5015,
+      "gzipBytes": 1851
+    },
+    {
+      "file": "assets/OrderResponsibility-C8_rCFHA.js",
+      "bytes": 3137,
+      "gzipBytes": 1118
+    },
+    {
+      "file": "assets/orderResponsibility-Cm55ERQ5.js",
+      "bytes": 117,
+      "gzipBytes": 120
+    },
+    {
+      "file": "assets/OrdersManagement-D5Fx1hFw.js",
+      "bytes": 19447,
+      "gzipBytes": 5584
+    },
+    {
+      "file": "assets/OrderTracking-BwrmYMXD.js",
+      "bytes": 20508,
+      "gzipBytes": 5752
+    },
+    {
+      "file": "assets/PackingVerificationPage-ByZzzeX7.js",
+      "bytes": 11511,
+      "gzipBytes": 3352
+    },
+    {
+      "file": "assets/Pagination-BxGNlw6m.js",
+      "bytes": 986,
+      "gzipBytes": 601
+    },
+    {
+      "file": "assets/pagination-DTs7xZ2Y.js",
+      "bytes": 26,
+      "gzipBytes": 46
+    },
+    {
+      "file": "assets/PaymentVerificationPage-Cbg1h1IP.js",
+      "bytes": 6439,
+      "gzipBytes": 2432
+    },
+    {
+      "file": "assets/PieChart-CovcTcDq.js",
+      "bytes": 345469,
+      "gzipBytes": 100576
+    },
+    {
+      "file": "assets/PlansPage-DNY8uEGi.js",
+      "bytes": 10183,
+      "gzipBytes": 3263
+    },
+    {
+      "file": "assets/POSPage-C8IA9ooW.js",
+      "bytes": 38829,
+      "gzipBytes": 12041
+    },
+    {
+      "file": "assets/POSPage-Jwk83wE9.css",
+      "bytes": 5195,
+      "gzipBytes": 1426
+    },
+    {
+      "file": "assets/ProductDetail-CTJzW3ig.js",
+      "bytes": 11267,
+      "gzipBytes": 3547
+    },
+    {
+      "file": "assets/ProductForm-DXpgoAlA.js",
+      "bytes": 19207,
+      "gzipBytes": 6285
+    },
+    {
+      "file": "assets/ProductList-BfqgYLUm.js",
+      "bytes": 17210,
+      "gzipBytes": 5505
+    },
+    {
+      "file": "assets/ProfitLossPage-bxXq0ryX.js",
+      "bytes": 8805,
+      "gzipBytes": 2889
+    },
+    {
+      "file": "assets/PurchaseForm-eE7Ncmg3.js",
+      "bytes": 16621,
+      "gzipBytes": 4674
+    },
+    {
+      "file": "assets/PurchaseList-DWfqRcgi.js",
+      "bytes": 5548,
+      "gzipBytes": 1970
+    },
+    {
+      "file": "assets/queryWarmup-dO4V1pm_.js",
+      "bytes": 492,
+      "gzipBytes": 332
+    },
+    {
+      "file": "assets/RecordSupplierPaymentDialog-CY6Roy7q.js",
+      "bytes": 2735,
+      "gzipBytes": 1292
+    },
+    {
+      "file": "assets/redux-D4X1iGJA.js",
+      "bytes": 45097,
+      "gzipBytes": 16728
+    },
+    {
+      "file": "assets/Register-DVI-T1or.js",
+      "bytes": 3881,
+      "gzipBytes": 1699
+    },
+    {
+      "file": "assets/ReportChart-ByqLj4bD.js",
+      "bytes": 20830,
+      "gzipBytes": 6415
+    },
+    {
+      "file": "assets/ReportsPage-CHeYcljC.js",
+      "bytes": 24063,
+      "gzipBytes": 4565
+    },
+    {
+      "file": "assets/ReturnsPage--mBZKPAA.js",
+      "bytes": 20200,
+      "gzipBytes": 5210
+    },
+    {
+      "file": "assets/RouteContent-BD5aiSE7.js",
+      "bytes": 2177,
+      "gzipBytes": 1034
+    },
+    {
+      "file": "assets/SalaryPage-BOSnu7Ni.js",
+      "bytes": 11368,
+      "gzipBytes": 3251
+    },
+    {
+      "file": "assets/SalesOverviewPage-DA2XNKaX.js",
+      "bytes": 9528,
+      "gzipBytes": 3315
+    },
+    {
+      "file": "assets/SecurePaymentProof-_wG2b0H-.js",
+      "bytes": 2029,
+      "gzipBytes": 1088
+    },
+    {
+      "file": "assets/SettingsPage-BMtw6GUA.js",
+      "bytes": 18367,
+      "gzipBytes": 4676
+    },
+    {
+      "file": "assets/Skeleton-BIyKCMb8.js",
+      "bytes": 1169,
+      "gzipBytes": 514
+    },
+    {
+      "file": "assets/StaffActivityPage-CBCvJkaG.js",
+      "bytes": 10400,
+      "gzipBytes": 2852
+    },
+    {
+      "file": "assets/StaffLayout-DRcn2Q-d.js",
+      "bytes": 1621,
+      "gzipBytes": 815
+    },
+    {
+      "file": "assets/StaffManagementPage-C8UZwyjx.js",
+      "bytes": 13938,
+      "gzipBytes": 4538
+    },
+    {
+      "file": "assets/StaffOrdersPage--cxIx8zN.js",
+      "bytes": 9511,
+      "gzipBytes": 3468
+    },
+    {
+      "file": "assets/StaffPackingPage-DcQacsgZ.js",
+      "bytes": 14184,
+      "gzipBytes": 4293
+    },
+    {
+      "file": "assets/StockAdjustmentModal-DYO0Q7rE.js",
+      "bytes": 4803,
+      "gzipBytes": 1812
+    },
+    {
+      "file": "assets/StockLedgerPage-D3T2BqE0.js",
+      "bytes": 4817,
+      "gzipBytes": 1833
+    },
+    {
+      "file": "assets/StoreFront-D3lhw2Xf.css",
+      "bytes": 4201,
+      "gzipBytes": 1346
+    },
+    {
+      "file": "assets/StoreFront-DJ98n-pK.js",
+      "bytes": 28023,
+      "gzipBytes": 8824
+    },
+    {
+      "file": "assets/StoreOwnerLayout-CdoFSUz3.js",
+      "bytes": 16797,
+      "gzipBytes": 5905
+    },
+    {
+      "file": "assets/StoresPage-BliyjArr.js",
+      "bytes": 7545,
+      "gzipBytes": 2688
+    },
+    {
+      "file": "assets/SuperAdminLayout-DKHTOnKU.js",
+      "bytes": 4441,
+      "gzipBytes": 1541
+    },
+    {
+      "file": "assets/SupplierPaymentsPage-CNtkvb5N.js",
+      "bytes": 9364,
+      "gzipBytes": 2978
+    },
+    {
+      "file": "assets/SuppliersPage-CUZC8XuL.js",
+      "bytes": 8904,
+      "gzipBytes": 2900
+    },
+    {
+      "file": "assets/TenantDetailPage-Do6ZxqPI.js",
+      "bytes": 13941,
+      "gzipBytes": 4103
+    },
+    {
+      "file": "assets/UdharPage-Cxxc-skX.js",
+      "bytes": 19419,
+      "gzipBytes": 5952
+    },
+    {
+      "file": "assets/UpiPaymentDetails-DUEKkceI.js",
+      "bytes": 18469,
+      "gzipBytes": 7105
+    },
+    {
+      "file": "assets/useAuth-BLA1n7z0.js",
+      "bytes": 685,
+      "gzipBytes": 491
+    },
+    {
+      "file": "assets/useCart-Ct1epKDx.js",
+      "bytes": 947,
+      "gzipBytes": 576
+    },
+    {
+      "file": "assets/useCursorPages-Vzrj9J5a.js",
+      "bytes": 454,
+      "gzipBytes": 265
+    },
+    {
+      "file": "assets/useDebouncedValue-CiSmTs1T.js",
+      "bytes": 206,
+      "gzipBytes": 178
+    },
+    {
+      "file": "assets/useIdempotentSubmission-CC8H03o2.js",
+      "bytes": 2569,
+      "gzipBytes": 1280
+    },
+    {
+      "file": "assets/useInfiniteProducts-fZUUiuc6.js",
+      "bytes": 2778,
+      "gzipBytes": 1387
+    },
+    {
+      "file": "assets/useNextPagePrefetch-7OXXWee7.js",
+      "bytes": 460,
+      "gzipBytes": 354
+    },
+    {
+      "file": "assets/usePagination-D0m6tf7E.js",
+      "bytes": 997,
+      "gzipBytes": 519
+    },
+    {
+      "file": "assets/useSavedSearchParams-CjHvrvKE.js",
+      "bytes": 344,
+      "gzipBytes": 263
+    },
+    {
+      "file": "assets/vendor-BLdeEz7I.js",
+      "bytes": 173000,
+      "gzipBytes": 56918
+    },
+    {
+      "file": "assets/WorkAssigneePicker-BIoST1eo.js",
+      "bytes": 3173,
+      "gzipBytes": 1521
+    },
+    {
+      "file": "assets/workspace-C-uv-G5R.css",
+      "bytes": 39422,
+      "gzipBytes": 8154
+    },
+    {
+      "file": "assets/workspace-DN1MthKF.js",
+      "bytes": 5278,
+      "gzipBytes": 2328
+    },
+    {
+      "file": "icon-192.png",
+      "bytes": 3898,
+      "gzipBytes": 3902
+    },
+    {
+      "file": "icon-512.png",
+      "bytes": 15601,
+      "gzipBytes": 12576
+    },
+    {
+      "file": "icon.svg",
+      "bytes": 415,
+      "gzipBytes": 255
+    },
+    {
+      "file": "index.html",
+      "bytes": 2310,
+      "gzipBytes": 773
+    },
+    {
+      "file": "manifest.json",
+      "bytes": 598,
+      "gzipBytes": 316
+    },
+    {
+      "file": "startup.css",
+      "bytes": 1424,
+      "gzipBytes": 547
+    },
+    {
+      "file": "sw.js",
+      "bytes": 8467,
+      "gzipBytes": 3493
+    }
+  ],
+  "totals": {
+    "jsBytes": 1600801,
+    "jsGzipBytes": 505636,
+    "precacheEntries": 110,
+    "precacheBytes": 1766036,
+    "precacheGzipBytes": 551780
+  },
+  "precache": [
+    "/index.html",
+    "/startup.css",
+    "/manifest.json",
+    "/icon.svg",
+    "/icon-192.png",
+    "/icon-512.png",
+    "/assets/index-CJQSTF1H.css",
+    "/assets/CustomerLayout-CBrNu-ru.css",
+    "/assets/workspace-C-uv-G5R.css",
+    "/assets/StoreFront-D3lhw2Xf.css",
+    "/assets/AuthLayout-DW2ekYGq.css",
+    "/assets/POSPage-Jwk83wE9.css",
+    "/assets/redux-D4X1iGJA.js",
+    "/assets/vendor-BLdeEz7I.js",
+    "/assets/icons-BLJ5AHPe.js",
+    "/assets/index-C4_jmkFD.js",
+    "/assets/index-D5vgFwSD.js",
+    "/assets/SuperAdminLayout-DKHTOnKU.js",
+    "/assets/StaffLayout-DRcn2Q-d.js",
+    "/assets/StoreOwnerLayout-CdoFSUz3.js",
+    "/assets/CustomerLayout-CzNjeqFd.js",
+    "/assets/workspace-DN1MthKF.js",
+    "/assets/RouteContent-BD5aiSE7.js",
+    "/assets/Login-DuqOYpgF.js",
+    "/assets/Register-DVI-T1or.js",
+    "/assets/authForm-Zu83CvTg.js",
+    "/assets/Dashboard-DF420Vqt.js",
+    "/assets/Dashboard-BhIAQ8kB.js",
+    "/assets/StaffOrdersPage--cxIx8zN.js",
+    "/assets/StaffPackingPage-DcQacsgZ.js",
+    "/assets/DeliveryOrdersPage-BbXyHPPP.js",
+    "/assets/StoreFront-DJ98n-pK.js",
+    "/assets/useInfiniteProducts-fZUUiuc6.js",
+    "/assets/ProductDetail-CTJzW3ig.js",
+    "/assets/CartPage-BA-DNmM9.js",
+    "/assets/Checkout-CjtPCeS1.js",
+    "/assets/useCart-Ct1epKDx.js",
+    "/assets/OrderTracking-BwrmYMXD.js",
+    "/assets/OrderHistory-C79fwpCl.js",
+    "/assets/AccountPage-B_TCl5D1.js",
+    "/assets/CustomerAuth-C_MRStyz.js",
+    "/assets/AuthLayout-Bw2Uwi_k.js",
+    "/assets/NotFound-Dzl_c2ZP.js",
+    "/assets/ProductForm-DXpgoAlA.js",
+    "/assets/CategoriesPage-m21pQqTf.js",
+    "/assets/SuppliersPage-CUZC8XuL.js",
+    "/assets/PurchaseList-DWfqRcgi.js",
+    "/assets/PurchaseForm-eE7Ncmg3.js",
+    "/assets/InventoryDashboard-399ByKsX.js",
+    "/assets/LowStockPage-BSfPy_-S.js",
+    "/assets/StockAdjustmentModal-DYO0Q7rE.js",
+    "/assets/StockLedgerPage-D3T2BqE0.js",
+    "/assets/PaymentVerificationPage-Cbg1h1IP.js",
+    "/assets/PackingVerificationPage-ByZzzeX7.js",
+    "/assets/useAuth-BLA1n7z0.js",
+    "/assets/Skeleton-BIyKCMb8.js",
+    "/assets/formatDistanceToNow-ERHS4DTe.js",
+    "/assets/Modal-B8NQBAeR.js",
+    "/assets/queryWarmup-dO4V1pm_.js",
+    "/assets/en-US-wfBU2YNu.js",
+    "/assets/pagination-DTs7xZ2Y.js",
+    "/assets/catalog-BQalqAdz.js",
+    "/assets/accounting-C-PSrQvD.js",
+    "/assets/useDebouncedValue-CiSmTs1T.js",
+    "/assets/formatters-BbYLNLDx.js",
+    "/assets/Input-CUP1fSAv.js",
+    "/assets/Badge-BfwEXpPt.js",
+    "/assets/EmptyState-c15wCcJ8.js",
+    "/assets/OrderResponsibility-C8_rCFHA.js",
+    "/assets/orderResponsibility-Cm55ERQ5.js",
+    "/assets/Pagination-BxGNlw6m.js",
+    "/assets/usePagination-D0m6tf7E.js",
+    "/assets/useSavedSearchParams-CjHvrvKE.js",
+    "/assets/useIdempotentSubmission-CC8H03o2.js",
+    "/assets/UpiPaymentDetails-DUEKkceI.js",
+    "/assets/LoadError-BCzmzK8L.js",
+    "/assets/RecordSupplierPaymentDialog-CY6Roy7q.js",
+    "/assets/SecurePaymentProof-_wG2b0H-.js",
+    "/assets/StaffActivityPage-CBCvJkaG.js",
+    "/assets/DailyClosingPage-DBTMgJ_I.js",
+    "/assets/ReturnsPage--mBZKPAA.js",
+    "/assets/UdharPage-Cxxc-skX.js",
+    "/assets/CustomerBillsPanel-BztBN2Dh.js",
+    "/assets/useCursorPages-Vzrj9J5a.js",
+    "/assets/ExpensesPage-CA4eWwrj.js",
+    "/assets/SalaryPage-BOSnu7Ni.js",
+    "/assets/SupplierPaymentsPage-CNtkvb5N.js",
+    "/assets/ProfitLossPage-bxXq0ryX.js",
+    "/assets/PieChart-CovcTcDq.js",
+    "/assets/ReportsPage-CHeYcljC.js",
+    "/assets/SalesOverviewPage-DA2XNKaX.js",
+    "/assets/CouponsPage-DJHSHg3N.js",
+    "/assets/OffersPage-Bhfj-Lrs.js",
+    "/assets/SettingsPage-BMtw6GUA.js",
+    "/assets/NotificationsPage-RTKowct3.js",
+    "/assets/BackupPage-JvDyOlAl.js",
+    "/assets/AuditLogsPage-BM0TOxAB.js",
+    "/assets/StaffManagementPage-C8UZwyjx.js",
+    "/assets/Dashboard-GdABQu7W.js",
+    "/assets/StoresPage-BliyjArr.js",
+    "/assets/TenantDetailPage-Do6ZxqPI.js",
+    "/assets/PlansPage-DNY8uEGi.js",
+    "/assets/AuditLogsPage-BRVWiqyi.js",
+    "/assets/POSPage-C8IA9ooW.js",
+    "/assets/WorkAssigneePicker-BIoST1eo.js",
+    "/assets/useNextPagePrefetch-7OXXWee7.js",
+    "/assets/ProductList-BfqgYLUm.js",
+    "/assets/OrdersManagement-D5Fx1hFw.js",
+    "/assets/OperationalOrdersPage-DXkMvudI.js",
+    "/assets/ReportChart-ByqLj4bD.js"
+  ]
+}

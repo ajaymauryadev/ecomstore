@@ -16,7 +16,6 @@ import { ROLES } from './constants/roles';
 import { PERMISSIONS, hasAnyPermission } from './constants/permissions';
 import { dashboardRouteForRole, ROUTES } from './constants/routes';
 import { pageLoaders } from './app/routePrefetch';
-import { loadPOS, loadProducts, loadOwnerOrders, loadStaffOrders, useWorkspaceWarmup } from './app/workspaceWarmup';
 
 const SuperAdminLayout = lazy(pageLoaders.SuperAdminLayout);
 const StoreOwnerLayout = lazy(pageLoaders.StoreOwnerLayout);
@@ -26,7 +25,7 @@ const Login = lazy(pageLoaders.Login);
 const Register = lazy(pageLoaders.Register);
 const StoreOwnerDashboard = lazy(pageLoaders.StoreOwnerDashboard);
 const StaffDashboard = lazy(pageLoaders.StaffDashboard);
-const OperationalOrdersPage = lazy(loadStaffOrders);
+const OperationalOrdersPage = lazy(pageLoaders.OperationalOrdersPage);
 const StaffOrdersPage = lazy(pageLoaders.StaffOrdersPage);
 const StaffPackingPage = lazy(pageLoaders.StaffPackingPage);
 const DeliveryOrdersPage = lazy(pageLoaders.DeliveryOrdersPage);
@@ -39,7 +38,7 @@ const OrderHistory = lazy(pageLoaders.OrderHistory);
 const AccountPage = lazy(pageLoaders.AccountPage);
 const CustomerAuth = lazy(pageLoaders.CustomerAuth);
 const NotFound = lazy(pageLoaders.NotFound);
-const ProductList = lazy(loadProducts);
+const ProductList = lazy(pageLoaders.ProductList);
 const ProductForm = lazy(pageLoaders.ProductForm);
 const CategoriesPage = lazy(pageLoaders.CategoriesPage);
 const SuppliersPage = lazy(pageLoaders.SuppliersPage);
@@ -48,11 +47,11 @@ const PurchaseForm = lazy(pageLoaders.PurchaseForm);
 const InventoryDashboard = lazy(pageLoaders.InventoryDashboard);
 const LowStockPage = lazy(pageLoaders.LowStockPage);
 const StockLedgerPage = lazy(pageLoaders.StockLedgerPage);
-const OrdersManagement = lazy(loadOwnerOrders);
+const OrdersManagement = lazy(pageLoaders.OrdersManagement);
 const PaymentVerificationPage = lazy(pageLoaders.PaymentVerificationPage);
 const PackingVerificationPage = lazy(pageLoaders.PackingVerificationPage);
 const StaffActivityPage = lazy(pageLoaders.StaffActivityPage);
-const POSPage = lazy(loadPOS);
+const POSPage = lazy(pageLoaders.POSPage);
 const DailyClosingPage = lazy(pageLoaders.DailyClosingPage);
 const ReturnsPage = lazy(pageLoaders.ReturnsPage);
 const UdharPage = lazy(pageLoaders.UdharPage);
@@ -100,7 +99,6 @@ const storeRoles = [ROLES.STORE_OWNER, ROLES.STAFF, ROLES.PACKER, ROLES.DELIVERY
 const staffRoles = [ROLES.STAFF, ROLES.PACKER, ROLES.DELIVERY];
 
 export default function App() {
-  useWorkspaceWarmup();
   return (
     <ErrorBoundary>
       <AuthInit>

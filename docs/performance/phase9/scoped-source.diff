@@ -1,0 +1,511 @@
+diff --git a/.git/phase9-before-source/client/e2e-isolated/continuous-catalog.spec.js b/.git/phase9-after-source/client/e2e-isolated/continuous-catalog.spec.js
+index 7fded97..5b953a5 100644
+--- a/.git/phase9-before-source/client/e2e-isolated/continuous-catalog.spec.js
++++ b/.git/phase9-after-source/client/e2e-isolated/continuous-catalog.spec.js
+@@ -84,18 +84,24 @@ test('a delayed or failed next batch keeps existing cards mounted and retries wi
+   await expect(cards).toHaveCount(20);
+ });
+ 
+-test('workspace sync is a header icon and customer account has no search or single-page counter', async ({ page, storefront }) => {
++test('workspace sync warns offline and stays silent when healthy; customer account has no search or single-page counter', async ({ page, storefront }) => {
+   const credentials = { email: 'sync-icon@example.com', password: 'SyncIcon123!' };
+   const { store } = await storefront.seedStore('sync-icon', credentials);
+   await page.request.post(`${storefront.apiOrigin}/api/v1/auth/login`, { data: credentials });
+   await page.goto(`${storefront.origin}/store/dashboard`);
++  await expect(page.locator('main h1')).toBeVisible();
+   const sync = page.getByRole('banner').getByLabel('Saved data status', { exact: true });
++  await expect(sync).toHaveCount(0);
++  await page.context().setOffline(true);
+   await expect(sync).toBeVisible();
+   expect(await sync.evaluate((node) => ({ position: getComputedStyle(node).position, width: node.getBoundingClientRect().width }))).toEqual({ position: 'relative', width: 44 });
+   await sync.getByLabel('Connection and sync details', { exact: true }).click();
+   await expect(sync.locator('.saved-data-details')).toBeVisible();
++  await expect(sync.getByText('Drafts are provisional; orders, stock and payments are confirmed only by the server.')).toBeVisible();
+   await sync.getByLabel('Connection and sync details', { exact: true }).click();
+   await expect(sync.locator('.saved-data-details')).not.toBeVisible();
++  await page.context().setOffline(false);
++  await expect(sync).toHaveCount(0);
+   const customer = await storefront.User.create({ name: 'Account Tester', phone: '9876001200', password: 'AccountTest123!', role: 'customer', tenantId: store._id });
+   await page.request.post(`${storefront.apiOrigin}/api/v1/storefront/sync-icon/auth/login`, { data: { phone: customer.phone, password: 'AccountTest123!' } });
+   // A new context avoids intentionally restoring the previous owner identity.
+diff --git a/.git/phase9-after-source/client/scripts/phase9-compare.js b/.git/phase9-after-source/client/scripts/phase9-compare.js
+new file mode 100644
+index 0000000..0010525
+--- /dev/null
++++ b/.git/phase9-after-source/client/scripts/phase9-compare.js
+@@ -0,0 +1,42 @@
++import { readFile, writeFile } from 'node:fs/promises';
++
++const directory = '../docs/performance/phase9/';
++const load = async (name) => JSON.parse(await readFile(directory + name, 'utf8'));
++const before = await load('inventory-before.json');
++const after = await load('inventory-after.json');
++const proof = await load('deletion-evidence.json');
++const bundleBefore = await load('bundle-before.json');
++const bundleAfter = await load('bundle-after.json');
++const changedContracts = Object.keys(before.contractFingerprints)
++  .filter((file) => before.contractFingerprints[file] !== after.contractFingerprints[file]);
++const missingRuntimeModules = before.clientRuntimeReachable.filter((file) => !after.clientRuntimeReachable.includes(file));
++const newBrokenLocalImports = after.imports.filter((entry) => entry.target === null &&
++  !before.imports.some((old) => old.file === entry.file && old.specifier === entry.specifier && old.target === null));
++const packageContracts = (packages) => Object.fromEntries(Object.entries(packages).map(([area, info]) => [area, {
++  scripts: info.scripts, declarations: info.declarations.map(({ name, version }) => ({ name, version })),
++}]));
++const checks = {
++  parseErrors: after.parseErrors.length === 0,
++  all172ContractFilesUnchanged: changedContracts.length === 0 && Object.keys(before.contractFingerprints).length === 172,
++  serverRouterRegistrationsUnchanged: JSON.stringify(before.serverRoutes) === JSON.stringify(after.serverRoutes),
++  allApiDefinitionsUnchanged: JSON.stringify(before.endpoints) === JSON.stringify(after.endpoints),
++  dependencyDeclarationsAndScriptsUnchanged: JSON.stringify(packageContracts(before.packages)) === JSON.stringify(packageContracts(after.packages)),
++  noRuntimeModuleRemoved: missingRuntimeModules.length === 0,
++  noNewBrokenLocalImport: newBrokenLocalImports.length === 0,
++  noUnreachableClientModule: after.unreachableClientModules.length === 0,
++  requiredOfflineCodeRetained: ['client/src/offline/packingOutbox.js', 'client/src/offline/outbox.js',
++    'client/src/offline/savedData.js', 'client/src/api/registerEndpoints.js'].every((file) => after.clientRuntimeReachable.includes(file)),
++};
++const removed = proof.proof.filter((entry) => entry.bytes);
++const report = {
++  checks, changedContracts, missingRuntimeModules, newBrokenLocalImports,
++  unusedModulesRemoved: removed.map(({ file, bytes }) => ({ file, bytes })),
++  deadModuleSourceBytesRemoved: removed.reduce((sum, entry) => sum + entry.bytes, 0),
++  unusedCardExportsRemoved: proof.proof.find((entry) => entry.removedExports),
++  resolverDefinitions: { before: 10, after: { urlConstruction: 1, emptyValueAdapter: 1 } },
++  bundleBefore: bundleBefore.totals, bundleAfter: bundleAfter.totals,
++  bundleDifference: Object.fromEntries(Object.keys(bundleBefore.totals).map((key) => [key, bundleAfter.totals[key] - bundleBefore.totals[key]])),
++};
++await writeFile(directory + 'comparison.json', JSON.stringify(report, null, 2));
++console.log(JSON.stringify({ checks, bundleDifference: report.bundleDifference }, null, 2));
++if (Object.values(checks).some((passed) => !passed)) process.exitCode = 1;
+diff --git a/.git/phase9-after-source/client/scripts/phase9-inventory.js b/.git/phase9-after-source/client/scripts/phase9-inventory.js
+new file mode 100644
+index 0000000..b79f97e
+--- /dev/null
++++ b/.git/phase9-after-source/client/scripts/phase9-inventory.js
+@@ -0,0 +1,97 @@
++import { readFile, writeFile, stat } from 'node:fs/promises';
++import { createRequire } from 'node:module';
++import { createHash } from 'node:crypto';
++import path from 'node:path';
++import { fileURLToPath } from 'node:url';
++
++const require = createRequire(import.meta.url);
++const { parse } = require('@babel/parser');
++const glob = require('fast-glob');
++const root = fileURLToPath(new URL('../../', import.meta.url));
++const files = await glob(['client/**/*.{js,jsx,mjs,cjs}', 'server/**/*.{js,mjs,cjs}', 'deploy/**/*.{js,mjs,cjs}'], {
++  cwd: root, ignore: ['**/node_modules/**', '**/dist/**', '**/.cache/**', '**/coverage/**', '**/test-results/**', '**/playwright-report/**'],
++});
++files.sort();
++const nodes = {}, imports = [], dynamic = [], globs = [], endpoints = [], routes = [], parseErrors = [];
++const packageUses = new Map();
++const slash = (p) => p.replaceAll('\\', '/');
++const text = (source, node) => node ? source.slice(node.start, node.end) : '';
++const literal = (node) => node?.type === 'StringLiteral' ? node.value
++  : node?.type === 'TemplateLiteral' && !node.expressions.length ? node.quasis[0].value.cooked : undefined;
++async function localTarget(file, specifier) {
++  const absolute = specifier.startsWith('@/') ? path.join(root, 'client/src', specifier.slice(2))
++    : path.resolve(root, path.dirname(file), specifier);
++  for (const suffix of ['', '.js', '.jsx', '.mjs', '/index.js', '/index.jsx']) {
++    const target = absolute + suffix;
++    try { if ((await stat(target)).isFile()) return slash(path.relative(root, target)); } catch { /* Try the next module extension. */ }
++  }
++  return null;
++}
++function walk(node, visit) {
++  if (!node || typeof node !== 'object') return;
++  if (node.type) visit(node);
++  for (const [key, value] of Object.entries(node)) {
++    if (['loc', 'start', 'end', 'comments', 'tokens'].includes(key)) continue;
++    if (Array.isArray(value)) value.forEach((child) => walk(child, visit));
++    else if (value && typeof value === 'object') walk(value, visit);
++  }
++}
++for (const file of files) {
++  const source = await readFile(path.join(root, file), 'utf8');
++  nodes[file] = { bytes: Buffer.byteLength(source), sha256: createHash('sha256').update(source).digest('hex'), exports: [] };
++  let ast;
++  try { ast = parse(source, { sourceType: 'unambiguous', plugins: ['jsx'], createImportExpressions: true }); }
++  catch (error) { parseErrors.push({ file, error: error.message }); continue; }
++  walk(ast, (node) => {
++    const add = (specifier, kind, symbols = []) => {
++      if (specifier !== undefined) imports.push({ file, line: node.loc.start.line, specifier, kind, symbols });
++      else dynamic.push({ file, line: node.loc.start.line, expression: text(source, node) });
++    };
++    if (node.type === 'ImportDeclaration') add(node.source.value, 'static', node.specifiers.map((s) => s.imported?.name || (s.type === 'ImportDefaultSpecifier' ? 'default' : '*')));
++    if (['ExportNamedDeclaration', 'ExportAllDeclaration'].includes(node.type) && node.source) add(node.source.value, 're-export', node.specifiers?.map((s) => s.local?.name) || ['*']);
++    if (node.type === 'ImportExpression') add(literal(node.source), 'dynamic');
++    if (node.type === 'CallExpression' && node.callee.type === 'Identifier' && node.callee.name === 'require') add(literal(node.arguments[0]), 'require');
++    if (node.type === 'CallExpression' && node.callee.type === 'MemberExpression' && node.callee.object.type === 'MetaProperty' && node.callee.property.name === 'glob') globs.push({ file, pattern: literal(node.arguments[0]), expression: text(source, node) });
++    if (node.type === 'ExportDefaultDeclaration') nodes[file].exports.push('default');
++    if (node.type === 'ExportNamedDeclaration') {
++      if (node.declaration?.id) nodes[file].exports.push(node.declaration.id.name);
++      for (const declaration of node.declaration?.declarations || []) if (declaration.id.type === 'Identifier') nodes[file].exports.push(declaration.id.name);
++      for (const specifier of node.specifiers || []) nodes[file].exports.push(specifier.exported?.name);
++    }
++    if (node.type === 'ObjectProperty' && node.value.type === 'CallExpression' && node.value.callee.type === 'MemberExpression' && node.value.callee.object.name === 'builder' && ['query', 'mutation'].includes(node.value.callee.property.name)) endpoints.push({ file, name: node.key.name || node.key.value, kind: node.value.callee.property.name, declaration: text(source, node) });
++    if (file.startsWith('server/src/routes/') && node.type === 'CallExpression' && node.callee.type === 'MemberExpression' && ['get', 'post', 'put', 'patch', 'delete', 'use', 'route'].includes(node.callee.property.name)) routes.push({ file, line: node.loc.start.line, method: node.callee.property.name, path: literal(node.arguments[0]), declaration: text(source, node) });
++  });
++}
++for (const item of imports) {
++  if (item.specifier.startsWith('.') || item.specifier.startsWith('@/')) item.target = await localTarget(item.file, item.specifier);
++  else {
++    const pkg = item.specifier.startsWith('@') ? item.specifier.split('/').slice(0, 2).join('/') : item.specifier.split('/')[0];
++    const key = `${item.file.split('/')[0]}:${pkg}`;
++    if (!packageUses.has(key)) packageUses.set(key, []);
++    packageUses.get(key).push(item.file);
++  }
++}
++for (const item of globs) {
++  if (!item.pattern) { dynamic.push(item); continue; }
++  item.targets = (await glob(slash(path.join(path.dirname(item.file), item.pattern)), { cwd: root })).sort();
++  for (const target of item.targets) imports.push({ file: item.file, target, kind: 'glob', specifier: item.pattern, symbols: ['*'] });
++}
++const reachable = new Set();
++function reach(file) {
++  if (reachable.has(file)) return;
++  reachable.add(file);
++  for (const item of imports) if (item.file === file && item.target) reach(item.target);
++}
++reach('client/src/main.jsx');
++const packages = {};
++for (const area of ['client', 'server']) {
++  const manifest = JSON.parse(await readFile(path.join(root, area, 'package.json'), 'utf8'));
++  packages[area] = { scripts: manifest.scripts, declarations: Object.entries({ ...manifest.dependencies, ...manifest.devDependencies }).map(([name, version]) => ({ name, version, sourceConsumers: [...new Set(packageUses.get(`${area}:${name}`) || [])] })) };
++}
++const contractPaths = ['client/src/App.jsx', 'client/src/app/routePrefetch.js', 'client/src/api/workspaceTags.js', ...files.filter((f) => f.startsWith('server/src/') || /client\/src\/features\/.*Api\.js$/.test(f) || /client\/src\/constants\/(?:roles|permissions)\.js$/.test(f))];
++const contractFingerprints = Object.fromEntries([...new Set(contractPaths)].filter((f) => nodes[f]).sort().map((f) => [f, nodes[f].sha256]));
++const unreachableClientModules = files.filter((f) => f.startsWith('client/src/') && !/\.test\./.test(f) && !f.startsWith('client/src/test/') && !reachable.has(f)).map((file) => ({ file, incoming: imports.filter((i) => i.target === file) }));
++const report = { scope: 'Static/dynamic literal imports and re-exports across application, tests, operational scripts and build configuration; glob expansion included. Zero incoming edges/unreachable status are candidates, not deletion approval. Package CLI/config consumers need manual review; external API consumers cannot be inferred absent.', files: nodes, imports, globs, nonLiteralImports: dynamic, parseErrors, packages, endpoints, serverRoutes: routes, contractFingerprints, clientRuntimeReachable: [...reachable].sort(), unreachableClientModules };
++const output = process.argv[2] || '../docs/performance/phase9/inventory-before.json';
++await writeFile(path.resolve(process.cwd(), output), JSON.stringify(report, null, 2));
++console.log(JSON.stringify({ files: files.length, imports: imports.length, endpoints: endpoints.length, serverRouteRegistrations: routes.length, globTargets: globs.reduce((n, g) => n + (g.targets?.length || 0), 0), nonLiteralImports: dynamic.length, parseErrors, unreachableClientModules: unreachableClientModules.map((m) => m.file) }, null, 2));
+diff --git a/.git/phase9-before-source/client/src/app/workspaceWarmup.js b/.git/phase9-before-source/client/src/app/workspaceWarmup.js
+deleted file mode 100644
+index ef882dc..0000000
+--- a/.git/phase9-before-source/client/src/app/workspaceWarmup.js
++++ /dev/null
+@@ -1,35 +0,0 @@
+-import { useEffect } from 'react';
+-import { useSelector, useStore } from 'react-redux';
+-import { selectSessionEpoch, selectCurrentUser } from '../features/auth/authSlice';
+-import { scheduleBackgroundTasks } from './backgroundTasks';
+-import { queriesSettled } from './queryWarmup';
+-import { prefetchRoute } from './routePrefetch';
+-import { workspaceReadPlan } from './workspaceReadPlan';
+-
+-export const loadPOS = () => import('../pages/store-owner/pos/POSPage');
+-export const loadProducts = () => import('../pages/store-owner/products/ProductList');
+-export const loadOwnerOrders = () => import('../pages/store-owner/orders/OrdersManagement');
+-export const loadStaffOrders = () => import('../pages/staff/OperationalOrdersPage');
+-
+-export function useWorkspaceWarmup() {
+-  const store = useStore();
+-  const epoch = useSelector(selectSessionEpoch);
+-  const user = useSelector(selectCurrentUser);
+-  const authenticated = useSelector((state) => Boolean(state.auth.accessToken));
+-  const restoring = useSelector((state) => state.savedData.restoring);
+-  const workspace = useSelector((state) => state.auth.store);
+-
+-  useEffect(() => {
+-    if (!authenticated || restoring || !['store_owner', 'staff', 'packer', 'delivery'].includes(user?.role)) return;
+-    let disposed = false;
+-    const active = () => !disposed && selectSessionEpoch(store.getState()) === epoch;
+-    // Warm a few common screen chunks, not every report and business dataset.
+-    // Hover/focus prefetch still downloads the exact destination's data.
+-    const tasks = workspaceReadPlan(user, workspace).slice(0, 3)
+-      .map(({ path }) => () => active() && prefetchRoute(path));
+-    const cancel = scheduleBackgroundTasks(tasks, {
+-      isCurrent: active, isReady: () => queriesSettled(store), delay: 100,
+-    });
+-    return () => { disposed = true; cancel(); };
+-  }, [epoch, store, user, authenticated, restoring, workspace]);
+-}
+diff --git a/.git/phase9-before-source/client/src/components/layout/CustomerLayout.jsx b/.git/phase9-after-source/client/src/components/layout/CustomerLayout.jsx
+index f935c7c..ca99923 100644
+--- a/.git/phase9-before-source/client/src/components/layout/CustomerLayout.jsx
++++ b/.git/phase9-after-source/client/src/components/layout/CustomerLayout.jsx
+@@ -26,11 +26,7 @@ import StoreSearch from '../products/StoreSearch';
+ import { CustomerConnectionStatus } from '../../offline/SavedDataStatus';
+ import { useStorefrontWarmup } from '../../app/storefrontWarmup';
+ 
+-const API_BASE = import.meta.env.VITE_API_URL?.replace('/api/v1', '') || '';
+-function imgSrc(url) {
+-  if (!url) return null;
+-  return url?.startsWith('/') ? `${API_BASE}${url}` : url;
+-}
++import { nullableImageSrc as imgSrc } from '../../utils/imageSrc';
+ 
+ function searchDestination(storeSlug, location, search) {
+   const base = `/s/${storeSlug}`;
+diff --git a/.git/phase9-before-source/client/src/components/shared/RoleGuard.jsx b/.git/phase9-before-source/client/src/components/shared/RoleGuard.jsx
+deleted file mode 100644
+index ddfb54a..0000000
+--- a/.git/phase9-before-source/client/src/components/shared/RoleGuard.jsx
++++ /dev/null
+@@ -1,16 +0,0 @@
+-import { useSelector } from 'react-redux';
+-import { selectCurrentUser } from '../../features/auth/authSlice';
+-import { hasAnyPermission } from '../../constants/permissions';
+-
+-export default function RoleGuard({ roles, permissions, fallback = null, children }) {
+-  const user = useSelector(selectCurrentUser);
+-  if (!user) return fallback;
+-
+-  if (roles && !roles.includes(user.role)) return fallback;
+-
+-  if (permissions) {
+-    if (!hasAnyPermission(user, permissions)) return fallback;
+-  }
+-
+-  return children;
+-}
+diff --git a/.git/phase9-before-source/client/src/components/ui/Card.jsx b/.git/phase9-after-source/client/src/components/ui/Card.jsx
+index c8bc7ee..4d59cb0 100644
+--- a/.git/phase9-before-source/client/src/components/ui/Card.jsx
++++ b/.git/phase9-after-source/client/src/components/ui/Card.jsx
+@@ -1,34 +1,5 @@
+ import { cn } from '../../utils/cn';
+ 
+-export default function Card({ children, className, hover = false, padding = true, ...props }) {
+-  return (
+-    <div
+-      className={cn(
+-        'card',
+-        hover && 'card-hover cursor-pointer',
+-        padding ? 'p-5' : 'p-0',
+-        className
+-      )}
+-      {...props}
+-    >
+-      {children}
+-    </div>
+-  );
+-}
+-
+-export function CardHeader({ children, className, action }) {
+-  return (
+-    <div className={cn('flex items-center justify-between mb-4', className)}>
+-      <div className="flex items-center gap-2">{children}</div>
+-      {action && <div className="shrink-0">{action}</div>}
+-    </div>
+-  );
+-}
+-
+-export function CardTitle({ children, className }) {
+-  return <h3 className={cn('font-semibold text-slate-100', className)}>{children}</h3>;
+-}
+-
+ export function KPICard({ title, value, icon, change, changeLabel, trend, color = 'gold' }) {
+   const colors = {
+     gold: { icon: 'text-gold-400 bg-gold-500/10', trend: trend > 0 ? 'text-emerald-400' : 'text-red-400' },
+diff --git a/.git/phase9-before-source/client/src/components/ui/index.js b/.git/phase9-before-source/client/src/components/ui/index.js
+deleted file mode 100644
+index e7ae828..0000000
+--- a/.git/phase9-before-source/client/src/components/ui/index.js
++++ /dev/null
+@@ -1,6 +0,0 @@
+-export { default as Button } from './Button';
+-export { default as Input } from './Input';
+-export { default as Card, CardHeader, CardTitle, KPICard } from './Card';
+-export { default as Modal } from './Modal';
+-export { default as Badge } from './Badge';
+-export { default as Spinner, PageLoader } from './Spinner';
+diff --git a/.git/phase9-before-source/client/src/pages/customer/AccountPage.jsx b/.git/phase9-after-source/client/src/pages/customer/AccountPage.jsx
+index 05cae8b..1623879 100644
+--- a/.git/phase9-before-source/client/src/pages/customer/AccountPage.jsx
++++ b/.git/phase9-after-source/client/src/pages/customer/AccountPage.jsx
+@@ -23,8 +23,7 @@ import { formatCurrency } from '../../utils/formatters';
+ import { cn } from '../../utils/cn';
+ import toast from 'react-hot-toast';
+ 
+-const API_BASE = import.meta.env.VITE_API_URL?.replace('/api/v1', '') || '';
+-function imgSrc(url) { return url?.startsWith('/') ? `${API_BASE}${url}` : url; }
++import { imageSrc as imgSrc } from '../../utils/imageSrc';
+ 
+ const ADDR_EMPTY = { label: 'Home', line1: '', landmark: '', city: '', state: '', pincode: '', isDefault: false };
+ 
+diff --git a/.git/phase9-before-source/client/src/pages/customer/CartPage.jsx b/.git/phase9-after-source/client/src/pages/customer/CartPage.jsx
+index 432ea6c..e5fc276 100644
+--- a/.git/phase9-before-source/client/src/pages/customer/CartPage.jsx
++++ b/.git/phase9-after-source/client/src/pages/customer/CartPage.jsx
+@@ -13,8 +13,7 @@ import { cn } from '../../utils/cn';
+ import Spinner from '../../components/ui/Spinner';
+ import toast from 'react-hot-toast';
+ 
+-const API_BASE = import.meta.env.VITE_API_URL?.replace('/api/v1', '') || '';
+-function imgSrc(url) { return url?.startsWith('/') ? `${API_BASE}${url}` : url; }
++import { imageSrc as imgSrc } from '../../utils/imageSrc';
+ 
+ export default function CartPage() {
+   const { storeSlug } = useParams();
+diff --git a/.git/phase9-before-source/client/src/pages/customer/Checkout.jsx b/.git/phase9-after-source/client/src/pages/customer/Checkout.jsx
+index be557b2..a903e0e 100644
+--- a/.git/phase9-before-source/client/src/pages/customer/Checkout.jsx
++++ b/.git/phase9-after-source/client/src/pages/customer/Checkout.jsx
+@@ -20,8 +20,7 @@ import { formatCurrency } from '../../utils/formatters';
+ import { cn } from '../../utils/cn';
+ import toast from 'react-hot-toast';
+ 
+-const API_BASE = import.meta.env.VITE_API_URL?.replace('/api/v1', '') || '';
+-function imgSrc(url) { return url?.startsWith('/') ? `${API_BASE}${url}` : url; }
++import { imageSrc as imgSrc } from '../../utils/imageSrc';
+ 
+ const ORDER_TYPES = [
+   { value: 'home_delivery', label: 'Home Delivery', icon: Truck, desc: 'Delivered to your door' },
+diff --git a/.git/phase9-before-source/client/src/pages/customer/OrderTracking.jsx b/.git/phase9-after-source/client/src/pages/customer/OrderTracking.jsx
+index bf572b5..5fdde0a 100644
+--- a/.git/phase9-before-source/client/src/pages/customer/OrderTracking.jsx
++++ b/.git/phase9-after-source/client/src/pages/customer/OrderTracking.jsx
+@@ -18,8 +18,7 @@ import Modal from '../../components/ui/Modal';
+ import LoadError from '../../components/ui/LoadError';
+ import UpiPaymentDetails from '../../components/orders/UpiPaymentDetails';
+ 
+-const API_BASE = import.meta.env.VITE_API_URL?.replace('/api/v1', '') || '';
+-function imgSrc(url) { return url?.startsWith('/') ? `${API_BASE}${url}` : url; }
++import { imageSrc as imgSrc } from '../../utils/imageSrc';
+ 
+ const STATUS_META = {
+   pending:              { label: 'Order Placed',         icon: Clock,        color: 'text-gold-400',    bg: 'bg-gold-500/20' },
+diff --git a/.git/phase9-before-source/client/src/pages/customer/ProductDetail.jsx b/.git/phase9-after-source/client/src/pages/customer/ProductDetail.jsx
+index b3c4d90..2d8fe4f 100644
+--- a/.git/phase9-before-source/client/src/pages/customer/ProductDetail.jsx
++++ b/.git/phase9-after-source/client/src/pages/customer/ProductDetail.jsx
+@@ -13,11 +13,7 @@ import { formatCurrency } from '../../utils/formatters';
+ import { cn } from '../../utils/cn';
+ import Skeleton from '../../components/ui/Skeleton';
+ 
+-const API_BASE = import.meta.env.VITE_API_URL?.replace('/api/v1', '') || '';
+-function imgSrc(url) {
+-  if (!url) return null;
+-  return url?.startsWith('/') ? `${API_BASE}${url}` : url;
+-}
++import { nullableImageSrc as imgSrc } from '../../utils/imageSrc';
+ 
+ function ProductImage({ images, name }) {
+   const [active, setActive] = useState(0);
+diff --git a/.git/phase9-before-source/client/src/pages/customer/StoreFront.jsx b/.git/phase9-after-source/client/src/pages/customer/StoreFront.jsx
+index 21aac24..888b9b8 100644
+--- a/.git/phase9-before-source/client/src/pages/customer/StoreFront.jsx
++++ b/.git/phase9-after-source/client/src/pages/customer/StoreFront.jsx
+@@ -16,12 +16,7 @@ import CatalogFilters from '../../components/products/CatalogFilters';
+ import StorefrontCarousel from '../../components/products/StorefrontCarousel';
+ import CategoryArtwork from '../../components/products/CategoryArtwork';
+ 
+-const API_BASE = import.meta.env.VITE_API_URL?.replace('/api/v1', '') || '';
+-
+-function imgSrc(url) {
+-  if (!url) return null;
+-  return url.startsWith('/') ? `${API_BASE}${url}` : url;
+-}
++import { nullableImageSrc as imgSrc } from '../../utils/imageSrc';
+ 
+ /* ─── Variant Selector ─────────────────────────────────── */
+ function VariantSelector({ variants, selected, onSelect }) {
+diff --git a/.git/phase9-before-source/client/src/pages/store-owner/inventory/InventoryDashboard.jsx b/.git/phase9-after-source/client/src/pages/store-owner/inventory/InventoryDashboard.jsx
+index f870b99..8132c0f 100644
+--- a/.git/phase9-before-source/client/src/pages/store-owner/inventory/InventoryDashboard.jsx
++++ b/.git/phase9-after-source/client/src/pages/store-owner/inventory/InventoryDashboard.jsx
+@@ -17,11 +17,7 @@ import { useAuth } from '../../../hooks/useAuth';
+ import { hasPermission, PERMISSIONS } from '../../../constants/permissions';
+ import LoadError from '../../../components/ui/LoadError';
+ 
+-const API_BASE = import.meta.env.VITE_API_URL?.replace('/api/v1', '') || '';
+-function imgSrc(url) {
+-  if (!url) return null;
+-  return url.startsWith('/') ? `${API_BASE}${url}` : url;
+-}
++import { nullableImageSrc as imgSrc } from '../../../utils/imageSrc';
+ 
+ function KpiCard({ icon, label, value, sub, color = 'gold' }) {
+   const colorMap = {
+diff --git a/.git/phase9-before-source/client/src/pages/store-owner/inventory/LowStockPage.jsx b/.git/phase9-after-source/client/src/pages/store-owner/inventory/LowStockPage.jsx
+index ea1bd9c..42f4828 100644
+--- a/.git/phase9-before-source/client/src/pages/store-owner/inventory/LowStockPage.jsx
++++ b/.git/phase9-after-source/client/src/pages/store-owner/inventory/LowStockPage.jsx
+@@ -8,11 +8,7 @@ import Spinner from '../../../components/ui/Spinner';
+ import { Link, useSearchParams } from 'react-router-dom';
+ import { ROUTES } from '../../../constants/routes';
+ 
+-const API_BASE = import.meta.env.VITE_API_URL?.replace('/api/v1', '') || '';
+-function imgSrc(url) {
+-  if (!url) return null;
+-  return url.startsWith('/') ? `${API_BASE}${url}` : url;
+-}
++import { nullableImageSrc as imgSrc } from '../../../utils/imageSrc';
+ 
+ export default function LowStockPage() {
+   const { data, isLoading, refetch } = useGetLowStockProductsQuery();
+diff --git a/.git/phase9-before-source/client/src/pages/store-owner/orders/OrdersManagement.jsx b/.git/phase9-after-source/client/src/pages/store-owner/orders/OrdersManagement.jsx
+index ef98136..b966584 100644
+--- a/.git/phase9-before-source/client/src/pages/store-owner/orders/OrdersManagement.jsx
++++ b/.git/phase9-after-source/client/src/pages/store-owner/orders/OrdersManagement.jsx
+@@ -65,8 +65,7 @@ const PAYMENT_STATUS_META = {
+   refunded:  { label: 'Refunded',  color: 'text-amber-400' },
+ };
+ 
+-const API_BASE = import.meta.env.VITE_API_URL?.replace('/api/v1', '') || '';
+-function imgSrc(url) { return url?.startsWith('/') ? `${API_BASE}${url}` : url; }
++import { imageSrc as imgSrc } from '../../../utils/imageSrc';
+ 
+ function formatDate(str) {
+   return new Date(str).toLocaleDateString('en-IN', {
+diff --git a/.git/phase9-after-source/client/src/utils/imageSrc.js b/.git/phase9-after-source/client/src/utils/imageSrc.js
+new file mode 100644
+index 0000000..c544d47
+--- /dev/null
++++ b/.git/phase9-after-source/client/src/utils/imageSrc.js
+@@ -0,0 +1,13 @@
++const API_BASE = import.meta.env.VITE_API_URL?.replace('/api/v1', '') || '';
++
++// Preserve stored upload paths and remote/signed image URLs exactly. This only
++// adds the configured API origin to a path that already starts with '/'.
++export function imageSrc(url) {
++  return url?.startsWith('/') ? `${API_BASE}${url}` : url;
++}
++
++// Some existing views explicitly normalize every empty value to null; others
++// pass it through. Keep that distinction while sharing the URL construction.
++export function nullableImageSrc(url) {
++  return url ? imageSrc(url) : null;
++}
+diff --git a/.git/phase9-after-source/client/src/utils/imageSrc.test.js b/.git/phase9-after-source/client/src/utils/imageSrc.test.js
+new file mode 100644
+index 0000000..fac6148
+--- /dev/null
++++ b/.git/phase9-after-source/client/src/utils/imageSrc.test.js
+@@ -0,0 +1,35 @@
++import { afterEach, expect, test, vi } from 'vitest';
++
++afterEach(() => { vi.unstubAllEnvs(); vi.resetModules(); });
++
++test.each([
++  [undefined, ''], ['', ''], ['/api/v1', ''],
++  ['https://api.example.test/api/v1', 'https://api.example.test'],
++])('retains image URL and empty-value contracts with API base %s', async (api, prefix) => {
++  vi.stubEnv('VITE_API_URL', api);
++  vi.resetModules();
++  const { imageSrc, nullableImageSrc } = await import('./imageSrc');
++  for (const value of [undefined, null, '']) {
++    expect(imageSrc(value)).toBe(value);
++    expect(nullableImageSrc(value)).toBe(null);
++  }
++  for (const value of [false, 0]) {
++    expect(() => imageSrc(value)).toThrow(TypeError);
++    expect(nullableImageSrc(value)).toBe(null);
++  }
++  for (const value of [
++    '/uploads/public/tenant/product.webp', '/uploads/tenant/product.webp',
++    '//cdn.example.test/product.webp', // preserve the existing leading-slash rule
++  ]) {
++    expect(imageSrc(value)).toBe(prefix + value);
++    expect(nullableImageSrc(value)).toBe(prefix + value);
++  }
++  for (const value of [
++    'https://ik.imagekit.io/shop/public/product.webp?ik-s=signed&ik-t=123',
++    'https://cdn.example.test/image.webp?signature=signed',
++    'blob:https://shop.example.test/id', 'data:image/png;base64,AA==', 'relative.webp',
++  ]) {
++    expect(imageSrc(value)).toBe(value);
++    expect(nullableImageSrc(value)).toBe(value);
++  }
++});

@@ -6,7 +6,7 @@ import Supplier from '../models/Supplier.js';
 import { AppError } from '../utils/AppError.js';
 import { emitToTenant } from '../config/socket.js';
 import { logAudit } from '../services/audit.service.js';
-import { runInTransaction } from '../utils/transaction.js';
+import { submitMutation } from '../services/mutationSubmission.service.js';
 import { PAYMENT_METHODS, postSupplierPayment, recordPurchaseOpening } from '../services/supplierAccounting.service.js';
 import { assertPositiveInteger, fromMinorUnits, toMinorUnits } from '../utils/money.js';
 import { escapeRegex, parsePagination } from '../utils/query.js';
@@ -102,9 +102,10 @@ export const createPurchase = async (req, res, next) => {
       throw new AppError('Choose the actual payment method for any amount paid.', 400);
     }
 
-    const transactionResult = await runInTransaction(async (session) => {
+    let stockUpdates = [];
+    const { record: savedPurchase, replayed } = await submitMutation({ req, Model: PurchaseEntry }, async (session) => {
       const supplier = supplierId
-        ? await Supplier.findOne({ _id: supplierId, tenantId: req.tenantId }).session(session) : null;
+      ? await Supplier.findOne({ _id: supplierId, tenantId: req.tenantId }).session(session) : null;
       if (supplierId && !supplier) throw new AppError('Supplier not found.', 404);
       const [purchase] = await PurchaseEntry.create([{
         tenantId: req.tenantId,
@@ -121,40 +122,41 @@ export const createPurchase = async (req, res, next) => {
         createdBy: req.user._id,
         isStockUpdated: false,
       }], { session });
-      const stockUpdates = await applyPurchaseStock(
+      stockUpdates = await applyPurchaseStock(
         purchase.items, req.tenantId, req.user._id, purchase._id, session
       );
       purchase.isStockUpdated = true;
       purchase.markModified('items');
       await purchase.save({ session });
       await recordPurchaseOpening({ purchase, supplier, paidMinor, method: paymentMethod, recordedBy: req.user._id, session });
-      return { purchase, stockUpdates };
+      await logAudit({
+        tenantId: req.tenantId,
+        action: 'purchase_added',
+        user: req.user,
+        resource: { type: 'PurchaseEntry', id: purchase._id, label: supplierName || 'Direct purchase' },
+        description: `Purchase ${purchase.invoiceNumber || purchase._id} added`,
+        req, session,
+      });
+      return purchase;
     });
 
-    for (const { product, variant, newStock } of transactionResult.stockUpdates) {
+    for (const { product, variant, newStock } of replayed ? [] : stockUpdates) {
       if (newStock <= variant.lowStockLimit) {
-        emitToTenant(req.tenantId.toString(), 'stock:low', {
+        try { emitToTenant(req.tenantId.toString(), 'stock:low', {
           productId: product._id,
           productName: product.name,
           variantId: variant._id,
           variantName: variant.name,
           stock: newStock,
           lowStockLimit: variant.lowStockLimit,
-        });
+        }); } catch { /* Durable revisions recover a missed socket hint. */ }
       }
     }
-    const populated = await PurchaseEntry.findById(transactionResult.purchase._id)
+    const populated = await PurchaseEntry.findById(savedPurchase._id)
       .populate('supplierId', 'name phone')
       .populate('createdBy', 'name');
-    await logAudit({
-      tenantId: req.tenantId,
-      action: 'purchase_added',
-      user: req.user,
-      resource: { type: 'PurchaseEntry', id: populated._id, label: supplierName || 'Direct purchase' },
-      description: `Purchase ${populated.invoiceNumber || populated._id} added`,
-      req,
-    });
-    res.status(201).json({ success: true, data: { purchase: populated } });
+
+    res.status(replayed ? 200 : 201).json({ success: true, data: { purchase: populated } });
   } catch (error) {
     next(error);
   }

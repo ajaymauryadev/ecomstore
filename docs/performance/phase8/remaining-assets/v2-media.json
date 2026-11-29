@@ -1,0 +1,34 @@
+[
+  {
+    "width": 390,
+    "before": {
+      "x": 16,
+      "y": 187,
+      "width": 343,
+      "height": 228.65625
+    },
+    "after": {
+      "x": 16,
+      "y": 187,
+      "width": 343,
+      "height": 228.65625
+    },
+    "delayedImageCLS": 0
+  },
+  {
+    "width": 1365,
+    "before": {
+      "x": 70.484375,
+      "y": 143,
+      "width": 588.515625,
+      "height": 470.8125
+    },
+    "after": {
+      "x": 70.484375,
+      "y": 143,
+      "width": 588.515625,
+      "height": 470.8125
+    },
+    "delayedImageCLS": 0
+  }
+]

@@ -20,8 +20,7 @@ import { formatCurrency } from '../../utils/formatters';
 import { cn } from '../../utils/cn';
 import toast from 'react-hot-toast';
 
-const API_BASE = import.meta.env.VITE_API_URL?.replace('/api/v1', '') || '';
-function imgSrc(url) { return url?.startsWith('/') ? `${API_BASE}${url}` : url; }
+import { imageSrc as imgSrc } from '../../utils/imageSrc';
 
 const ORDER_TYPES = [
   { value: 'home_delivery', label: 'Home Delivery', icon: Truck, desc: 'Delivered to your door' },
@@ -372,7 +371,7 @@ export default function Checkout() {
               {items.map((item) => (
                 <div key={item._id} className="flex items-center gap-2 text-sm">
                   {item.image ? (
-                    <img src={imgSrc(item.image)} alt="" className="w-8 h-8 rounded-lg object-cover shrink-0" />
+                    <img src={imgSrc(item.image)} width="32" height="32" loading="lazy" decoding="async" alt="" className="w-8 h-8 rounded-lg object-cover shrink-0" />
                   ) : (
                     <div className="w-8 h-8 rounded-lg bg-navy-700 shrink-0" />
                   )}

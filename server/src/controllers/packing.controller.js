@@ -92,20 +92,21 @@ export const acceptPackingOrder = asyncHandler(async (req, res) => {
       action: 'status_updated', orderId: order._id, orderNumber: order.orderNumber,
       metadata: { status: 'accepted', source: 'packing' },
     }], { session });
+    await notifyAdmin(req.tenantId, 'order_accepted', 'Order accepted',
+    `Order #${order.orderNumber} was accepted by ${req.user.name}.`, { orderId: order._id, orderNumber: order.orderNumber }, session);
+    if (order.assignedTo && String(order.assignedTo) !== String(req.user._id)) {
+      await notifyStaff(req.tenantId, order.assignedTo, 'order_accepted', 'Order ready for packing',
+        `Order #${order.orderNumber} is accepted. You can start packing.`, { orderId: order._id, orderNumber: order.orderNumber }, session);
+    }
     return { order, changed: true };
-  });
+  }, { req });
   if (result.changed) {
     const order = result.order;
     try { emitToWorkers(req.tenantId, 'order:updated', { orderId: order._id, status: 'accepted' }); } catch {}
     if (order.customerId) safeEmitUser(order.customerId, 'order:status_updated', {
       orderId: order._id, orderNumber: order.orderNumber, status: 'accepted', message: 'Your order has been accepted.',
     });
-    await notifyAdmin(req.tenantId, 'order_accepted', 'Order accepted',
-      `Order #${order.orderNumber} was accepted by ${req.user.name}.`, { orderId: order._id, orderNumber: order.orderNumber });
-    if (order.assignedTo && String(order.assignedTo) !== String(req.user._id)) {
-      await notifyStaff(req.tenantId, order.assignedTo, 'order_accepted', 'Order ready for packing',
-        `Order #${order.orderNumber} is accepted. You can start packing.`, { orderId: order._id, orderNumber: order.orderNumber });
-    }
+
   }
   sendSuccess(res, { order: { _id: result.order._id, orderNumber: result.order.orderNumber, status: result.order.status } });
 });
@@ -166,14 +167,15 @@ export const startPackingSession = asyncHandler(async (req, res) => {
       orderId: order._id,
       orderNumber: order.orderNumber,
     }], { session: mongoSession });
+    await notifyAdmin(req.tenantId, 'packing_started', 'Packing started',
+    `Order #${packing.orderNumber} is being packed by ${req.user.name}.`,
+    { orderId: packing.orderId, orderNumber: packing.orderNumber }, mongoSession);
     return { session: packing, created: true };
-  });
+  }, { req });
 
   if (result.created) {
     try { emitToWorkers(req.tenantId, 'order:updated', { orderId: req.params.orderId, status: 'packing' }); } catch {}
-    await notifyAdmin(req.tenantId, 'packing_started', 'Packing started',
-      `Order #${result.session.orderNumber} is being packed by ${req.user.name}.`,
-      { orderId: result.session.orderId, orderNumber: result.session.orderNumber });
+
   }
   sendSuccess(res, {
     session: result.session,
@@ -297,8 +299,17 @@ export const updateItemStatus = asyncHandler(async (req, res, next) => {
       isHighValue: item.isHighValue,
       metadata: { ...activity.metadata, ...(operationId && { operationId, recordedAt, confirmedAt: now.toISOString() }) },
     }], { session: mongoSession });
+    if (action === 'missing' && item.isHighValue) {
+      await notifyAdmin(
+        req.tenantId,
+        'item_missing',
+        'High-Value Item Missing',
+        `${item.name} (${item.variantName}) missing in Order #${packing.orderNumber}`,
+        { orderId: packing.orderId, orderNumber: packing.orderNumber }, mongoSession
+      );
+    }
     return { session: packing, item: item.toObject() };
-  });
+  }, { req });
 
   if (!result.replayed && action === 'missing' && result.item.isHighValue) {
     safeEmitTenant(req.tenantId, 'packing:high_value_missing', {
@@ -310,13 +321,7 @@ export const updateItemStatus = asyncHandler(async (req, res, next) => {
       variantName: result.item.variantName,
       qty: result.item.requiredQty,
     });
-    await notifyAdmin(
-      req.tenantId,
-      'item_missing',
-      'High-Value Item Missing',
-      `${result.item.name} (${result.item.variantName}) missing in Order #${result.session.orderNumber}`,
-      { orderId: result.session.orderId, orderNumber: result.session.orderNumber }
-    );
+
   }
 
   if (result.replayed) req.skipSavedDataChange = true;
@@ -376,7 +381,7 @@ export const suggestReplacement = asyncHandler(async (req, res) => {
       },
     }], { session: mongoSession });
     return current;
-  });
+  }, { req });
 
   refreshPacking(req);
   sendSuccess(res, { session: packing });
@@ -401,13 +406,13 @@ export const completePackingSession = asyncHandler(async (req, res) => {
     }
 
     const totalPacked = packing.items
-      .filter((item) => item.status === 'packed')
-      .reduce((sum, item) => sum + item.pickedQty, 0);
+    .filter((item) => item.status === 'packed')
+    .reduce((sum, item) => sum + item.pickedQty, 0);
     const totalMissing = packing.items
-      .filter((item) => item.status === 'missing')
-      .reduce((sum, item) => sum + item.requiredQty, 0);
+    .filter((item) => item.status === 'missing')
+    .reduce((sum, item) => sum + item.requiredQty, 0);
     const highValueMissingCount = packing.items
-      .filter((item) => item.status === 'missing' && item.isHighValue).length;
+    .filter((item) => item.status === 'missing' && item.isHighValue).length;
 
     const orderFilter = { _id: packing.orderId, tenantId: req.tenantId };
     if (!managesPacking(req)) orderFilter.assignedTo = req.user._id;
@@ -426,7 +431,7 @@ export const completePackingSession = asyncHandler(async (req, res) => {
     packing.highValueMissingCount = highValueMissingCount;
     order.status = 'packed';
     recordOrderAction(order, req.user, 'packing_completed',
-      `Packing completed by ${req.user.name}. Packed: ${totalPacked}, Missing: ${totalMissing}`, { field: 'packingCompletedBy' });
+    `Packing completed by ${req.user.name}. Packed: ${totalPacked}, Missing: ${totalMissing}`, { field: 'packingCompletedBy' });
     await packing.save({ session: mongoSession });
     await order.save({ session: mongoSession });
     await StaffActivityLog.create([{
@@ -439,8 +444,23 @@ export const completePackingSession = asyncHandler(async (req, res) => {
       orderNumber: packing.orderNumber,
       metadata: { totalPacked, totalMissing, highValueMissingCount },
     }], { session: mongoSession });
+    await notifyAdmin(req.tenantId, 'packing_completed', 'Packing ready for verification',
+    `Order #${packing.orderNumber} was packed by ${req.user.name}.`,
+    { orderId: packing.orderId, orderNumber: packing.orderNumber }, mongoSession);
+    await logAudit({
+      tenantId: req.tenantId,
+      action: 'order_packed',
+      user: req.user,
+      resource: {
+        type: 'Order',
+        id: packing.orderId,
+        label: `#${packing.orderNumber}`,
+      },
+      description: `Packed by ${req.user.name}: ${totalPacked} packed, ${totalMissing} missing`,
+      req, session: mongoSession,
+    });
     return { packing, totalPacked, totalMissing, highValueMissingCount };
-  });
+  }, { req });
 
   safeEmitTenant(req.tenantId, 'packing:completed', {
     orderId: result.packing.orderId,
@@ -450,21 +470,6 @@ export const completePackingSession = asyncHandler(async (req, res) => {
     totalPacked: result.totalPacked,
     totalMissing: result.totalMissing,
     highValueMissingCount: result.highValueMissingCount,
-  });
-  await notifyAdmin(req.tenantId, 'packing_completed', 'Packing ready for verification',
-    `Order #${result.packing.orderNumber} was packed by ${req.user.name}.`,
-    { orderId: result.packing.orderId, orderNumber: result.packing.orderNumber });
-  await logAudit({
-    tenantId: req.tenantId,
-    action: 'order_packed',
-    user: req.user,
-    resource: {
-      type: 'Order',
-      id: result.packing.orderId,
-      label: `#${result.packing.orderNumber}`,
-    },
-    description: `Packed by ${req.user.name}: ${result.totalPacked} packed, ${result.totalMissing} missing`,
-    req,
   });
 
   sendSuccess(res, { session: result.packing });
@@ -593,8 +598,17 @@ export const verifyPackingSession = asyncHandler(async (req, res, next) => {
         metadata: { rejectionReason: packing.rejectionReason },
       }], { session });
     }
+    await notifyStaff(req.tenantId, packing.staffId, action === 'approve' ? 'packing_verified' : 'packing_rejected',
+      action === 'approve' ? 'Packing verified' : 'Packing needs attention',
+      `Order #${packing.orderNumber}: ${action === 'approve' ? 'packing approved.' : 'please review and repack.'}`,
+      { orderId: packing.orderId, orderNumber: packing.orderNumber }, session);
+    if (action === 'approve' && order.deliveryAssignedTo) {
+      await notifyStaff(req.tenantId, order.deliveryAssignedTo, 'out_for_delivery', 'Order ready for delivery',
+        `Order #${order.orderNumber} is packed and verified.`,
+        { orderId: order._id, orderNumber: order.orderNumber }, session);
+    }
     return { packing, order };
-  });
+  }, { req });
 
   safeEmitUser(result.packing.staffId, action === 'approve' ? 'packing:verified' : 'packing:rejected', {
     orderId: result.order._id,
@@ -603,15 +617,7 @@ export const verifyPackingSession = asyncHandler(async (req, res, next) => {
     ...(action === 'reject' ? { reason: result.packing.rejectionReason } : {}),
   });
   try { emitToWorkers(req.tenantId, 'order:updated', { orderId: result.packing.orderId }); } catch {}
-  await notifyStaff(req.tenantId, result.packing.staffId, action === 'approve' ? 'packing_verified' : 'packing_rejected',
-    action === 'approve' ? 'Packing verified' : 'Packing needs attention',
-    `Order #${result.packing.orderNumber}: ${action === 'approve' ? 'packing approved.' : 'please review and repack.'}`,
-    { orderId: result.packing.orderId, orderNumber: result.packing.orderNumber });
-  if (action === 'approve' && result.order.deliveryAssignedTo) {
-    await notifyStaff(req.tenantId, result.order.deliveryAssignedTo, 'out_for_delivery', 'Order ready for delivery',
-      `Order #${result.order.orderNumber} is packed and verified.`,
-      { orderId: result.order._id, orderNumber: result.order.orderNumber });
-  }
+
   sendSuccess(res, { session: result.packing, order: result.order });
 });
 

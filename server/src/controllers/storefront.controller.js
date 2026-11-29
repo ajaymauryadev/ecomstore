@@ -39,7 +39,6 @@ import { fromMinorUnits, percentOf, toMinorUnits } from '../utils/money.js';
 import { hasPermission, PERMISSIONS } from '../constants/permissions.js';
 import StaffActivityLog from '../models/StaffActivityLog.js';
 import { actorSnapshot, recordOrderAction } from '../utils/orderAttribution.js';
-import { recordTenantChange } from '../services/syncRevision.service.js';
 import { changeTags } from '../utils/changeTags.js';
 
 /* ─── Safe socket emit (no-op if socket not ready) ───── */
@@ -298,7 +297,7 @@ export const customerRegister = asyncHandler(async (req, res, next) => {
     const tokens = generateTokens(created);
     await saveRefreshToken(created._id, tokens.refreshToken, req, session);
     return { user: created, ...tokens };
-  });
+  }, { req });
   const { user, accessToken, refreshToken } = result;
   setRefreshCookie(res, refreshToken);
 
@@ -536,12 +535,18 @@ export const createOrder = asyncHandler(async (req, res, next) => {
       actorId: req.user?._id || store.ownerId,
       session,
     });
+    await logAudit({
+      tenantId: store._id,
+      action: 'order_created',
+      user: req.user,
+      resource: { type: 'Order', id: createdOrder._id, label: createdOrder.orderNumber },
+      description: `Order ${createdOrder.orderNumber} created`,
+      req, session,
+    });
     orderNotifications = await saveNewOrderNotifications(createdOrder, session);
-    await recordTenantChange(store._id, changeTags(req.originalUrl.split('?')[0]), session);
     return createdOrder;
   });
 
-  req.tenantRevisionRecorded = !replayed;
   req.skipSavedDataChange = replayed;
 
   if (!replayed) {
@@ -554,14 +559,7 @@ export const createOrder = asyncHandler(async (req, res, next) => {
       status: order.status,
     });
     orderNotifications.forEach(publishNotification);
-    await logAudit({
-      tenantId: store._id,
-      action: 'order_created',
-      user: req.user,
-      resource: { type: 'Order', id: order._id, label: order.orderNumber },
-      description: `Order ${order.orderNumber} created`,
-      req,
-    });
+
   }
 
   sendSuccess(res, {
@@ -624,16 +622,17 @@ export const cancelOrder = asyncHandler(async (req, res, next) => {
       session,
       note: `Customer cancellation for ${current.orderNumber}`,
     });
+    await notifyAdmin(store._id, 'order_cancelled', 'Order Cancelled by Customer',
+    `Order #${current.orderNumber} was cancelled`, { orderId: current._id, orderNumber: current.orderNumber }, session);
     return current;
-  });
+  }, { req, tenantId: store._id });
 
   safeEmitTenant(store._id, 'order:cancelled', {
     orderId: order._id,
     orderNumber: order.orderNumber,
     cancelledBy: 'customer',
   });
-  await notifyAdmin(store._id, 'order_cancelled', 'Order Cancelled by Customer',
-    `Order #${order.orderNumber} was cancelled`, { orderId: order._id, orderNumber: order.orderNumber });
+
   sendSuccess(res, { order: customerOrderResponse(order) });
 });
 
@@ -660,23 +659,29 @@ export const submitPaymentProof = asyncHandler(async (req, res, next) => {
     notes: notes || undefined,
     submittedAt: new Date(),
   };
-  const previous = await Order.findOneAndUpdate(
-    {
-      _id: order._id,
-      tenantId: store._id,
-      status: { $in: ['payment_pending', 'payment_submitted'] },
-    },
-    {
-      $set: { paymentProof, status: 'payment_submitted', paymentStatus: 'submitted' },
-      $push: { timeline: {
-        status: 'payment_submitted',
-        message: 'Payment proof submitted by customer',
-        timestamp: new Date(),
-      } },
-    },
-    { new: false, runValidators: true }
-  ).select('+paymentProof.screenshotFile');
-  if (!previous) return next(new AppError('Payment proof can no longer be submitted for this order.', 409));
+  const previous = await runInTransaction(async (session) => {
+    const previous = await Order.findOneAndUpdate(
+      {
+        _id: order._id,
+        tenantId: store._id,
+        status: { $in: ['payment_pending', 'payment_submitted'] },
+      },
+      {
+        $set: { paymentProof, status: 'payment_submitted', paymentStatus: 'submitted' },
+        $push: { timeline: {
+          status: 'payment_submitted',
+          message: 'Payment proof submitted by customer',
+          timestamp: new Date(),
+        } },
+      },
+      { new: false, runValidators: true, session }
+    ).select('+paymentProof.screenshotFile');
+    if (!previous) throw new AppError('Payment proof can no longer be submitted for this order.', 409);
+    await notifyAdmin(store._id, 'payment_submitted', 'Payment Proof Submitted',
+    `Payment proof received for Order #${order.orderNumber}`,
+    { orderId: order._id, orderNumber: order.orderNumber }, session);
+    return previous;
+  }, { req, tenantId: store._id });
   if (screenshotFile) {
     req.retainUploadedFiles?.();
     const overwrittenFile = previous.paymentProof?.screenshotFile;
@@ -692,9 +697,7 @@ export const submitPaymentProof = asyncHandler(async (req, res, next) => {
     amount: order.pricing.grandTotal,
     paymentMethod: order.paymentMethod,
   });
-  await notifyAdmin(store._id, 'payment_submitted', 'Payment Proof Submitted',
-    `Payment proof received for Order #${order.orderNumber}`,
-    { orderId: order._id, orderNumber: order.orderNumber });
+
   sendSuccess(res, { order: customerOrderResponse(updatedOrder) });
 });
 
@@ -862,8 +865,24 @@ export const verifyPayment = asyncHandler(async (req, res, next) => {
       });
     }
     await current.save({ session });
+    if (current.customerId) {
+      const approved = action === 'approve';
+      await notifyCustomer(
+        req.tenantId,
+        current.customerId,
+        approved ? 'payment_verified' : 'payment_rejected',
+        approved ? 'Payment Verified' : 'Payment Not Accepted',
+        approved ? `Your payment for Order #${current.orderNumber} has been verified` : cleanReason,
+        { orderId: current._id, orderNumber: current.orderNumber }, session
+      );
+    }
+    if (action === 'approve' && current.assignedTo) await notifyStaff(req.tenantId, current.assignedTo, 'payment_verified', 'Order ready for packing',
+      `Payment for Order #${current.orderNumber} is verified. You can start packing.`, { orderId: current._id, orderNumber: current.orderNumber }, session);
+    if (action === 'approve') {
+      await logAudit({ tenantId: req.tenantId, action: 'payment_verified', user: req.user, resource: { type: 'Order', id: current._id, label: current.orderNumber }, description: `Payment approved for Order ${current.orderNumber}`, req, session });
+    }
     return current;
-  });
+  }, { req });
   if (order.customerId) {
     const approved = action === 'approve';
     safeEmitUser(order.customerId, approved ? 'order:payment_verified' : 'order:payment_rejected', {
@@ -871,21 +890,11 @@ export const verifyPayment = asyncHandler(async (req, res, next) => {
       orderNumber: order.orderNumber,
       ...(approved ? { status: 'verified' } : { reason: cleanReason }),
     });
-    await notifyCustomer(
-      req.tenantId,
-      order.customerId,
-      approved ? 'payment_verified' : 'payment_rejected',
-      approved ? 'Payment Verified' : 'Payment Not Accepted',
-      approved ? `Your payment for Order #${order.orderNumber} has been verified` : cleanReason,
-      { orderId: order._id, orderNumber: order.orderNumber }
-    );
+
   }
-  if (action === 'approve') {
-    await logAudit({ tenantId: req.tenantId, action: 'payment_verified', user: req.user, resource: { type: 'Order', id: order._id, label: order.orderNumber }, description: `Payment approved for Order ${order.orderNumber}`, req });
-  }
+
   refreshWorkers(order);
-  if (action === 'approve' && order.assignedTo) await notifyStaff(req.tenantId, order.assignedTo, 'payment_verified', 'Order ready for packing',
-    `Payment for Order #${order.orderNumber} is verified. You can start packing.`, { orderId: order._id, orderNumber: order.orderNumber });
+
   sendSuccess(res, { order });
 });
 
@@ -920,8 +929,10 @@ export const updateOrderStatus = asyncHandler(async (req, res, next) => {
       action: 'status_updated', orderId: current._id, orderNumber: current.orderNumber,
       metadata: { status },
     }], { session });
+    if (status === 'accepted' && current.assignedTo) await notifyStaff(req.tenantId, current.assignedTo, 'order_accepted', 'Order ready for packing',
+    `Order #${current.orderNumber} is accepted. You can start packing.`, { orderId: current._id, orderNumber: current.orderNumber }, session);
     return current;
-  });
+  }, { req });
 
   if (order.customerId) {
     safeEmitUser(order.customerId, 'order:status_updated', {
@@ -932,8 +943,7 @@ export const updateOrderStatus = asyncHandler(async (req, res, next) => {
     });
   }
   refreshWorkers(order);
-  if (status === 'accepted' && order.assignedTo) await notifyStaff(req.tenantId, order.assignedTo, 'order_accepted', 'Order ready for packing',
-    `Order #${order.orderNumber} is accepted. You can start packing.`, { orderId: order._id, orderNumber: order.orderNumber });
+
   sendSuccess(res, { order });
 });
 
@@ -968,7 +978,7 @@ export const adminCancelOrder = asyncHandler(async (req, res, next) => {
       });
     }
     return current;
-  });
+  }, { req });
   if (order.customerId) safeEmitUser(order.customerId, 'order:cancelled', {
     orderId: order._id, orderNumber: order.orderNumber, reason,
   });
@@ -1007,7 +1017,7 @@ export const rejectOrder = asyncHandler(async (req, res, next) => {
       });
     }
     return current;
-  });
+  }, { req });
   if (order.customerId) safeEmitUser(order.customerId, 'order:rejected', {
     orderId: order._id, orderNumber: order.orderNumber, reason,
   });
@@ -1053,8 +1063,8 @@ export const partialFulfillOrder = asyncHandler(async (req, res, next) => {
     const discountMinor = fulfilledDiscountMinor(current);
     const store = await Store.findById(req.tenantId).select('taxSettings').session(session);
     const taxPercent = store?.taxSettings?.enableGST
-      ? Number(store.taxSettings.cgstPercent || 0) + Number(store.taxSettings.sgstPercent || 0)
-      : 0;
+    ? Number(store.taxSettings.cgstPercent || 0) + Number(store.taxSettings.sgstPercent || 0)
+    : 0;
     const taxMinor = percentOf(subtotalMinor - discountMinor, taxPercent, 'tax percentage');
     const deliveryMinor = toMinorUnits(current.pricing.deliveryCharge || 0, 'delivery charge');
     const nextTotalMinor = subtotalMinor - discountMinor + taxMinor + deliveryMinor;
@@ -1082,7 +1092,7 @@ export const partialFulfillOrder = asyncHandler(async (req, res, next) => {
     }
     await current.save({ session });
     return current;
-  });
+  }, { req });
   if (order.customerId) safeEmitUser(order.customerId, 'order:status_updated', {
     orderId: order._id, orderNumber: order.orderNumber, status: order.status,
   });
@@ -1114,7 +1124,7 @@ const assignOrderWork = async (req, kind, targetId) => runInTransaction(async (s
     }
   }
   const previousAssignee = order.get(`fulfillment.${kind}AssignedTo`) || (previous
-    ? actorSnapshot(await User.findOne({ _id: previous, tenantId: req.tenantId }).select('name role').session(session)) : null);
+  ? actorSnapshot(await User.findOne({ _id: previous, tenantId: req.tenantId }).select('name role').session(session)) : null);
   const at = new Date();
   order[field] = target?._id || null;
   order.set(`fulfillment.${kind}AssignedTo`, actorSnapshot(target, at));
@@ -1128,17 +1138,20 @@ const assignOrderWork = async (req, kind, targetId) => runInTransaction(async (s
     action: 'order_assigned', orderId: order._id, orderNumber: order.orderNumber,
     metadata: { task: kind, assignee: actorSnapshot(target, at), previousAssignee },
   }], { session });
+  if (target) {
+    await notifyStaff(req.tenantId, target._id, 'order_assigned', `${kind === 'packing' ? 'Packing' : 'Delivery'} order assigned`,
+      `Order #${order.orderNumber} assigned to you by ${req.user.name}.`,
+      { orderId: order._id, orderNumber: order.orderNumber, task: kind }, session);
+  }
   return { order, previous, changed, target };
-});
+}, { req });
 
 const assignmentResponse = async (req, res, kind, targetId) => {
   const { order, previous, changed, target } = await assignOrderWork(req, kind, targetId);
   const event = kind === 'packing' ? 'order' : 'delivery';
   if (changed && target) {
     safeEmitUser(target._id, `${event}:assigned`, { orderId: order._id, orderNumber: order.orderNumber });
-    await notifyStaff(req.tenantId, target._id, 'order_assigned', `${kind === 'packing' ? 'Packing' : 'Delivery'} order assigned`,
-      `Order #${order.orderNumber} assigned to you by ${req.user.name}.`,
-      { orderId: order._id, orderNumber: order.orderNumber, task: kind });
+
   }
   if (changed && previous) safeEmitUser(previous, `${event}:unassigned`, { orderId: order._id });
   refreshWorkers(order);

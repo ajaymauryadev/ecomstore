@@ -25,6 +25,7 @@ export function useSavedViewState(name, initialValue) {
     // Functional updates run synchronously, so leaving the route immediately cannot lose a draft.
     const previous = enabled && Object.hasOwn(viewMemory.get(scope) ?? {}, key) ? viewMemory.get(scope)[key] : latest.current;
     const next = typeof update === 'function' ? update(previous) : update;
+    if (enabled && Object.hasOwn(viewMemory.get(scope) ?? {}, key) && Object.is(previous, next)) return;
     latest.current = next;
     const saved = { ...(viewMemory.get(scope) ?? {}), [key]: next };
     if (enabled) viewMemory.set(scope, saved);

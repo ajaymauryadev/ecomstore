@@ -5,7 +5,7 @@ import { AppError } from '../utils/AppError.js';
 import { emitToTenant } from '../config/socket.js';
 import { notifyAdmin } from '../services/notification.service.js';
 import { logAudit } from '../services/audit.service.js';
-import { runInTransaction } from '../utils/transaction.js';
+import { submitMutation } from '../services/mutationSubmission.service.js';
 import { assertPositiveInteger } from '../utils/money.js';
 import { escapeRegex, parsePagination } from '../utils/query.js';
 import { inventoryStockExpression } from '../utils/inventoryQuery.js';
@@ -160,7 +160,8 @@ export const adjustStock = async (req, res, next) => {
     if (!['add', 'remove'].includes(adjustmentType)) throw new AppError('Invalid adjustment type.', 400);
     const qty = assertPositiveInteger(quantity, 'quantity', 1_000_000);
 
-    const result = await runInTransaction(async (session) => {
+    let details;
+    const { record: result, replayed } = await submitMutation({ req, Model: StockLedger }, async (session) => {
       const product = await Product.findOne({
         _id: productId, tenantId: req.tenantId, 'variants._id': variantId,
       }).session(session);
@@ -179,7 +180,7 @@ export const adjustStock = async (req, res, next) => {
       );
       if (update.modifiedCount !== 1) throw new AppError('Insufficient stock for this adjustment.', 409);
       const balanceAfter = balanceBefore + quantityChange;
-      await StockLedger.create([{
+      const [ledger] = await StockLedger.create([{
         tenantId: req.tenantId,
         productId,
         variantId,
@@ -192,7 +193,7 @@ export const adjustStock = async (req, res, next) => {
         note: String(note || '').trim().slice(0, 500),
         createdBy: req.user._id,
       }], { session });
-      return {
+      details = {
         productId: product._id,
         productName: product.name,
         variantId: variant._id,
@@ -201,21 +202,25 @@ export const adjustStock = async (req, res, next) => {
         balanceAfter,
         quantityChange,
       };
+      if (balanceAfter > 0 && balanceAfter <= variant.lowStockLimit) {
+        await notifyAdmin(req.tenantId, 'low_stock', 'Low Stock Alert',
+          `${product.name} (${variant.name}) is low on stock`, details, session);
+      }
+      await logAudit({
+        tenantId: req.tenantId,
+        action: 'stock_adjusted',
+        user: req.user,
+        resource: { type: 'Product', id: details.productId, label: `${details.productName} (${details.variantName})` },
+        description: `${adjustmentType} ${qty} units - ${reason}`,
+        req, session,
+      });
+      return ledger;
     });
 
-    if (result.balanceAfter > 0 && result.balanceAfter <= result.lowStockLimit) {
-      emitToTenant(req.tenantId.toString(), 'stock:low', result);
-      await notifyAdmin(req.tenantId, 'low_stock', 'Low Stock Alert',
-        `${result.productName} (${result.variantName}) is low on stock`, result);
+    if (!replayed && details.balanceAfter > 0 && details.balanceAfter <= details.lowStockLimit) {
+      try { emitToTenant(req.tenantId.toString(), 'stock:low', details); }
+      catch { /* The committed inbox and revision recover a missed hint. */ }
     }
-    await logAudit({
-      tenantId: req.tenantId,
-      action: 'stock_adjusted',
-      user: req.user,
-      resource: { type: 'Product', id: result.productId, label: `${result.productName} (${result.variantName})` },
-      description: `${adjustmentType} ${qty} units - ${reason}`,
-      req,
-    });
     res.json({
       success: true,
       data: { stock: result.balanceAfter, quantityChange: result.quantityChange },
@@ -236,13 +241,25 @@ export const getStockLedger = async (req, res, next) => {
     if (variantId) filter.variantId = variantId;
     if (movementType) filter.movementType = movementType;
 
-    const [entries, total] = await Promise.all([
-      StockLedger.find(filter)
+    const history = (hint = false) => {
+      const query = StockLedger.find(filter)
         .populate('createdBy', 'name')
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
-        .lean(),
+        .lean();
+      return hint ? query.hint('stock_ledger_product_history') : query;
+    };
+    // A cached first-page plan can repeatedly trial competing indexes on a
+    // deep page. Pin only the measured, unfiltered product history shape.
+    const entriesQuery = !variantId && !movementType ? history(true).catch(error => {
+      // Existing installations may not have built the additive index yet.
+      // Preserve their original query rather than turning the view into a 500.
+      if ([2, 27].includes(error.code) && /hint.*index|index.*hint/i.test(error.message)) return history();
+      throw error;
+    }) : history();
+    const [entries, total] = await Promise.all([
+      entriesQuery,
       StockLedger.countDocuments(filter),
     ]);
 

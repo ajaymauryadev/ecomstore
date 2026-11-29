@@ -71,6 +71,29 @@ test('delayed or rejected identity storage never blocks the shell state or resto
   expect(failed.getState().auth.user).toBeNull();
 });
 
+test('a stalled identity-marker read ends in an explicit sign-in gate without trusting a late result', async () => {
+  vi.useFakeTimers();
+  try {
+    const store = emptyStore();
+    let release;
+    vi.spyOn(savedStorage, 'get').mockImplementation((table, key) => table === 'identity' && key === 'logoutPending'
+      ? new Promise((resolve) => { release = resolve; }) : Promise.resolve(null));
+    const boot = initializeSavedData(store);
+    expect(store.getState().savedData.identityReady).toBe(false);
+    await vi.advanceTimersByTimeAsync(2999);
+    expect(store.getState().savedData.identityReady).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    await boot;
+    expect(store.getState().savedData.identityReady).toBe(true);
+    expect(store.getState().savedData.identityError).toBe(true);
+    expect(store.getState().auth.user).toBeNull();
+    release(true);
+    await Promise.resolve();
+    expect(store.getState().savedData.logoutPending).toBe(false);
+    expect(store.getState().auth.user).toBeNull();
+  } finally { vi.useRealTimers(); }
+});
+
 test('pending logout is read before identity and prevents restoring saved protected data', async () => {
   const store = emptyStore();
   const get = vi.spyOn(savedStorage, 'get').mockImplementation((table, key) =>
@@ -162,6 +185,89 @@ test('six unchanged minutes check tiny counters without re-fetching saved pages;
     await vi.advanceTimersByTimeAsync(60200);
     expect(fetch.mock.calls.filter(([request]) => request.url.includes('/products'))).toHaveLength(1);
   } finally { subscription.unsubscribe(); stop(); vi.useRealTimers(); }
+});
+
+test('reconnect probes missed revisions and refreshes only affected active keys', async () => {
+  const store = await makeStore();
+  let productVersion = 1;
+  const fetch = vi.fn(async (request) => request.url.endsWith('/sync/revision')
+    ? response({ data: { revision: productVersion, versions: { Product: productVersion } } })
+    : response({ data: ['Rice'] }));
+  vi.stubGlobal('fetch', fetch);
+  const active = store.dispatch(baseApi.endpoints.savedReadProbe.initiate({ page: 1 }));
+  await active;
+  await read(store, { page: 2 });
+  const stop = startSavedDataSync(store);
+  try {
+    await waitFor(() => expect(fetch.mock.calls.some(([request]) => request.url.endsWith('/sync/revision'))).toBe(true));
+    fetch.mockClear();
+    productVersion++;
+    window.dispatchEvent(new Event('saved-data-reconnect'));
+    await waitFor(() => expect(fetch.mock.calls.filter(([request]) => request.url.includes('/products'))).toHaveLength(1));
+    expect(fetch.mock.calls.filter(([request]) => request.url.endsWith('/sync/revision'))).toHaveLength(1);
+    window.dispatchEvent(new Event('saved-data-reconnect'));
+    await waitFor(() => expect(fetch.mock.calls.filter(([request]) => request.url.endsWith('/sync/revision'))).toHaveLength(2));
+    expect(fetch.mock.calls.filter(([request]) => request.url.includes('/products'))).toHaveLength(1);
+  } finally { active.unsubscribe(); stop(); }
+});
+
+test('a reconnect during an older revision probe schedules one follow-up and recovers missed changes', async () => {
+  const store = await makeStore();
+  let productVersion = 1;
+  let hold = false, release;
+  const fetch = vi.fn(async request => {
+    if (!request.url.endsWith('/sync/revision')) return response({ data: ['Rice'] });
+    const version = productVersion;
+    if (hold) { hold = false; await new Promise(resolve => { release = resolve; }); }
+    return response({ data: { revision: version, versions: { Product: version } } });
+  });
+  vi.stubGlobal('fetch', fetch);
+  const active = store.dispatch(baseApi.endpoints.savedReadProbe.initiate({ page: 1 }));
+  await active;
+  await read(store, { page: 2 });
+  const stop = startSavedDataSync(store);
+  try {
+    await waitFor(() => expect(baseApi.endpoints.getSyncRevision.select()(store.getState()).status).toBe('fulfilled'));
+    fetch.mockClear();
+    hold = true;
+    window.dispatchEvent(new Event('saved-data-reconnect'));
+    await waitFor(() => expect(release).toBeTypeOf('function'));
+    productVersion++;
+    for (let i = 0; i < 5; i++) window.dispatchEvent(new Event('saved-data-reconnect'));
+    release();
+    await waitFor(() => expect(fetch.mock.calls.filter(([request]) => request.url.endsWith('/sync/revision'))).toHaveLength(2));
+    await waitFor(() => expect(fetch.mock.calls.filter(([request]) => request.url.includes('/products'))).toHaveLength(1));
+    expect(baseApi.endpoints.savedReadProbe.select({ page: 2 })(store.getState()).data).toBeDefined();
+  } finally { release?.(); active.unsubscribe(); stop(); }
+});
+
+test('stopping synchronization discards a queued reconnect and an older probe result', async () => {
+  const store = await makeStore();
+  let hold = false, release;
+  let productVersion = 1;
+  const fetch = vi.fn(async request => {
+    if (!request.url.endsWith('/sync/revision')) return response({ data: ['Rice'] });
+    if (hold) await new Promise(resolve => { release = resolve; });
+    return response({ data: { revision: productVersion, versions: { Product: productVersion } } });
+  });
+  vi.stubGlobal('fetch', fetch);
+  const active = store.dispatch(baseApi.endpoints.savedReadProbe.initiate({ page: 1 }));
+  await active;
+  const stop = startSavedDataSync(store);
+  try {
+    await waitFor(() => expect(baseApi.endpoints.getSyncRevision.select()(store.getState()).status).toBe('fulfilled'));
+    fetch.mockClear();
+    hold = true;
+    window.dispatchEvent(new Event('saved-data-reconnect'));
+    await waitFor(() => expect(release).toBeTypeOf('function'));
+    productVersion++;
+    window.dispatchEvent(new Event('saved-data-reconnect'));
+    stop();
+    release();
+    await waitFor(() => expect(baseApi.endpoints.getSyncRevision.select()(store.getState()).status).toBe('fulfilled'));
+    expect(fetch.mock.calls.filter(([request]) => request.url.endsWith('/sync/revision'))).toHaveLength(1);
+    expect(fetch.mock.calls.filter(([request]) => request.url.includes('/products'))).toHaveLength(0);
+  } finally { release?.(); active.unsubscribe(); stop(); }
 });
 
 test('keeps data and its real timestamp during a slow update and a failed update', async () => {
@@ -296,6 +402,18 @@ test('storage failure is visible and never claims that a snapshot was saved', as
   await restoreScope(store);
   expect(store.getState().savedData.storageError).toContain('Offline data may be incomplete');
   expect(store.getState().savedData.restoring).toBe(false);
+});
+
+test('unchanged draft setters avoid disk writes while changed drafts save immediately', async () => {
+  const store = await makeStore();
+  const put = vi.spyOn(savedStorage, 'put').mockResolvedValue(undefined);
+  const wrapper = ({ children }) => <Provider store={store}><MemoryRouter>{children}</MemoryRouter></Provider>;
+  const hook = renderHook(() => useSavedViewState('phase5-draft', 'initial'), { wrapper });
+  put.mockClear();
+  act(() => { for (let i = 0; i < 240; i++) hook.result.current[1]('initial'); });
+  expect(put).not.toHaveBeenCalled();
+  act(() => hook.result.current[1]('edited'));
+  expect(put).toHaveBeenCalledWith('drafts', accountScope(store.getState().auth), expect.objectContaining({ '/:phase5-draft': 'edited' }));
 });
 
 test('authoritative deletion and permission rejection cannot fall back to an older authorized snapshot', async () => {

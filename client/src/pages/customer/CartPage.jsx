@@ -13,8 +13,7 @@ import { cn } from '../../utils/cn';
 import Spinner from '../../components/ui/Spinner';
 import toast from 'react-hot-toast';
 
-const API_BASE = import.meta.env.VITE_API_URL?.replace('/api/v1', '') || '';
-function imgSrc(url) { return url?.startsWith('/') ? `${API_BASE}${url}` : url; }
+import { imageSrc as imgSrc } from '../../utils/imageSrc';
 
 export default function CartPage() {
   const { storeSlug } = useParams();
@@ -101,7 +100,7 @@ export default function CartPage() {
           {items.map((item) => (
             <div key={item._id} className="cart-page-item bg-navy-800 rounded-2xl border border-navy-700/60 p-4 grid items-center gap-3">
               {item.image ? (
-                <img src={imgSrc(item.image)} alt={item.name} className="w-16 h-16 rounded-xl object-cover shrink-0" />
+                <img src={imgSrc(item.image)} width="64" height="64" loading="lazy" decoding="async" alt={item.name} className="w-16 h-16 rounded-xl object-cover shrink-0" />
               ) : (
                 <div className="w-16 h-16 rounded-xl bg-navy-700 shrink-0 flex items-center justify-center">
                   <ShoppingCart size={20} className="text-navy-500" />

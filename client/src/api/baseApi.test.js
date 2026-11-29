@@ -29,6 +29,45 @@ afterEach(() => {
   store?.dispatch(api.util.resetApiState());
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  vi.useRealTimers();
+});
+
+test('a timed-out write is not automatically replayed and keeps the signed-in session', async () => {
+  createStore('owner');
+  vi.useFakeTimers();
+  const fetch = vi.fn(request => new Promise((_, reject) => {
+    request.signal.addEventListener('abort', () => reject(request.signal.reason), { once: true });
+  }));
+  vi.stubGlobal('fetch', fetch);
+  const pending = store.dispatch(api.endpoints.submitBill.initiate());
+  let completed = false;
+  void pending.then(() => { completed = true; });
+  await vi.advanceTimersByTimeAsync(14999);
+  expect(completed).toBe(false);
+  expect(fetch.mock.calls[0][0].signal.aborted).toBe(false);
+  await vi.advanceTimersByTimeAsync(2);
+  const result = await pending;
+  expect(result.error.status).toBe('TIMEOUT_ERROR');
+  expect(fetch).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(60000);
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(store.getState().auth.user._id).toBe('owner');
+});
+
+test('unsubscribing one consumer cannot abort an identical read still needed by another', async () => {
+  createStore('owner');
+  let finish;
+  const fetch = vi.fn(() => new Promise(resolve => { finish = resolve; }));
+  vi.stubGlobal('fetch', fetch);
+  const first = store.dispatch(api.endpoints.queue.initiate());
+  const second = store.dispatch(api.endpoints.queue.initiate());
+  for (let i = 0; i < 30 && !finish; i++) await new Promise(resolve => setTimeout(resolve, 0));
+  expect(finish).toBeTypeOf('function');
+  first.unsubscribe();
+  finish(reply(200, { data: 'Shared read' }));
+  await expect(second.unwrap()).resolves.toEqual({ data: 'Shared read' });
+  expect(fetch).toHaveBeenCalledTimes(1);
+  second.unsubscribe();
 });
 afterAll(() => vi.unstubAllEnvs());
 

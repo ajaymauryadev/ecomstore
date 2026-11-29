@@ -61,7 +61,8 @@ for (const width of [320, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     const issues = await mockUI(page);
     await page.goto('/s/ui-market');
-    await expect(page.getByRole('heading', { name: 'Welcome to ' + store.name })).toBeVisible();
+    await expect(page.getByRole('link', { name: store.name + ' home', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your everyday, sorted.', exact: true })).toBeVisible();
     await checkLayout(page, width);
     await checkAccessibility(page);
     await page.screenshot({ path: `.cache/ui-review/storefront-${width}.png`, fullPage: true });
@@ -72,7 +73,8 @@ for (const width of [320, 1440]) {
     await checkLayout(page, width);
     await checkAccessibility(page);
     await page.getByRole('link', { name: 'Grains', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Grains', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page).toHaveURL(/\/s\/ui-market\?cat=grains$/);
+    await expect(page.getByRole('navigation', { name: 'Product categories' }).getByRole('button', { name: 'Grains', exact: true })).toHaveAttribute('aria-pressed', 'true');
     expect(issues).toEqual([]);
   });
 }
@@ -179,7 +181,7 @@ for (const width of [320, 390, 820, 1440]) {
       ['inventory', 'Inventory'], ['inventory/low-stock', 'Low Stock Alert'], ['orders', 'Orders'],
       ['orders/payment-queue', 'Payment Verification'], ['packing', 'Packing Queue'], ['staff-activity', 'Staff Activity'],
       ['staff', 'Staff and Fulfillment'], ['daily-closing', 'Daily Closing'], ['returns', 'Returns & Exchange'],
-      ['udhar', 'Udhar Khata'], ['expenses', 'Expenses'], ['salary', 'Staff Salary'],
+      ['udhar', 'Udhar accounts'], ['expenses', 'Expenses'], ['salary', 'Staff Salary'],
       ['supplier-payments', 'Supplier Payments'], ['profit-loss', 'Profit & Loss'], ['reports', 'Reports'],
       ['coupons', 'Coupons'], ['offers', 'Offers & Deals'], ['settings', 'Store Settings'],
       ['notifications', 'Notifications'], ['backup', 'Backup & Export'], ['audit-logs', 'Audit Logs'],

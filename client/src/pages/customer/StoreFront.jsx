@@ -16,12 +16,7 @@ import CatalogFilters from '../../components/products/CatalogFilters';
 import StorefrontCarousel from '../../components/products/StorefrontCarousel';
 import CategoryArtwork from '../../components/products/CategoryArtwork';
 
-const API_BASE = import.meta.env.VITE_API_URL?.replace('/api/v1', '') || '';
-
-function imgSrc(url) {
-  if (!url) return null;
-  return url.startsWith('/') ? `${API_BASE}${url}` : url;
-}
+import { nullableImageSrc as imgSrc } from '../../utils/imageSrc';
 
 /* ─── Variant Selector ─────────────────────────────────── */
 function VariantSelector({ variants, selected, onSelect }) {

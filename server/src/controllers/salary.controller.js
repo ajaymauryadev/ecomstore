@@ -61,21 +61,24 @@ export const upsertSalaryRecord = asyncHandler(async (req, res, next) => {
   });
   if (!staff) return next(new AppError('Staff member not found.', 404));
 
-  const record = await StaffSalary.findOneAndUpdate(
-    { tenantId: req.tenantId, staffId, monthYear },
-    {
-      $set: {
-        monthlySalary: salary,
-        staffName: staff.name,
-        staffPhone: staff.phone || '',
-        notes: String(notes || '').trim().slice(0, 500),
+  const record = await runInTransaction(async (session) => {
+    const record = await StaffSalary.findOneAndUpdate(
+      { tenantId: req.tenantId, staffId, monthYear },
+      {
+        $set: {
+          monthlySalary: salary,
+          staffName: staff.name,
+          staffPhone: staff.phone || '',
+          notes: String(notes || '').trim().slice(0, 500),
+        },
+        $setOnInsert: { tenantId: req.tenantId, staffId, monthYear },
       },
-      $setOnInsert: { tenantId: req.tenantId, staffId, monthYear },
-    },
-    { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
-  );
-  record.status = computeStatus(record);
-  await record.save();
+      { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true, session }
+    );
+    record.status = computeStatus(record);
+    await record.save({ session });
+    return record;
+  }, { req });
   sendSuccess(res, { record }, 201);
 });
 
@@ -116,20 +119,21 @@ export const recordPayment = asyncHandler(async (req, res, next) => {
     );
     current.status = computeStatus(current);
     await current.save({ session });
+    await logAudit({
+      tenantId: req.tenantId,
+      action: 'salary_paid',
+      user: req.user,
+      resource: { type: 'StaffSalary', id: current._id, label: current.staffName },
+      description: `Salary payment recorded (${type}) for ${current.staffName}`,
+      req, session,
+    });
     return { record: current };
-  });
+  }, { req });
   if (replayed) {
     req.skipSavedDataChange = true;
     return sendSuccess(res, { record });
   }
-  await logAudit({
-    tenantId: req.tenantId,
-    action: 'salary_paid',
-    user: req.user,
-    resource: { type: 'StaffSalary', id: record._id, label: record.staffName },
-    description: `Salary payment recorded (${type}) for ${record.staffName}`,
-    req,
-  });
+
   sendSuccess(res, { record });
 });
 

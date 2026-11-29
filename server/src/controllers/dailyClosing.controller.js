@@ -97,7 +97,7 @@ export const getDailySummary = asyncHandler(async (req, res) => {
     const { summary } = await computeClosingSummary(req.tenantId, day, session, closing?.manualMovements);
     const suggestedOpeningCash = closing?.openingCash == null ? await suggestedOpening(req.tenantId, day, timeZone, session) : null;
     return { date: day.key, businessDate: day.businessDate, timeZone, ...summary, reviewKey: reviewKey(summary), suggestedOpeningCash, closing: serializeClosing(closing, timeZone) };
-  });
+  }, { req });
   sendSuccess(res, result);
 });
 
@@ -114,7 +114,7 @@ export const getDailyTransactions = asyncHandler(async (req, res) => {
     const closing = await findDayClosing(req.tenantId, day, req.storeTimeZone, session);
     const { transactions } = await computeClosingSummary(req.tenantId, day, session, closing?.manualMovements, { types, channel });
     return transactions.sort((a, b) => new Date(b.date) - new Date(a.date) || String(a.reference).localeCompare(String(b.reference)));
-  });
+  }, { req });
   const canReadSalary = hasPermission(req.user, PERMISSIONS.SALARY_VIEW);
   const visible = rows.slice(skip, skip + limit).map((row) => {
     if (row.type !== 'salaries' || canReadSalary) return row;
@@ -190,7 +190,7 @@ export const saveDailyClosing = asyncHandler(async (req, res) => {
     );
     if (!draft) throw staleVersion();
     return draft;
-  });
+  }, { req });
 
   let closing;
   try {
@@ -232,7 +232,7 @@ export const finalizeDailyClosing = asyncHandler(async (req, res) => {
     );
     if (!finalized) throw staleVersion();
     return finalized;
-  });
+  }, { req });
   sendSuccess(res, { closing: serializeClosing(closing, timeZone, true) });
 });
 
@@ -274,7 +274,7 @@ export const correctDailyClosing = asyncHandler(async (req, res) => {
       description: 'Daily closing correction recorded',
     }], { session });
     return { closing: serializeClosing(closing, timeZone), correction: saved };
-  });
+  }, { req });
   sendSuccess(res, result, 201);
 });
 

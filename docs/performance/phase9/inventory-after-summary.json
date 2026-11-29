@@ -1,0 +1,10 @@
+{
+  "files": 439,
+  "imports": 2629,
+  "endpoints": 187,
+  "serverRouteRegistrations": 254,
+  "globTargets": 27,
+  "nonLiteralImports": 1,
+  "parseErrors": [],
+  "unreachableClientModules": []
+}

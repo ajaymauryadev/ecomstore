@@ -58,7 +58,7 @@ function redactOwnerSecrets(value) {
     value.forEach(redactOwnerSecrets);
   } else if (value && Object.getPrototypeOf(value) === Object.prototype) {
     for (const key of Object.keys(value)) {
-      if (key === 'paymentSubmission' || ownerSecrets.test(key.replace(/[-_]/g, ''))) delete value[key];
+      if (['paymentSubmission', 'mutationSubmission'].includes(key) || ownerSecrets.test(key.replace(/[-_]/g, ''))) delete value[key];
       else redactOwnerSecrets(value[key]);
     }
   }

@@ -17,11 +17,7 @@ import { useAuth } from '../../../hooks/useAuth';
 import { hasPermission, PERMISSIONS } from '../../../constants/permissions';
 import LoadError from '../../../components/ui/LoadError';
 
-const API_BASE = import.meta.env.VITE_API_URL?.replace('/api/v1', '') || '';
-function imgSrc(url) {
-  if (!url) return null;
-  return url.startsWith('/') ? `${API_BASE}${url}` : url;
-}
+import { nullableImageSrc as imgSrc } from '../../../utils/imageSrc';
 
 function KpiCard({ icon, label, value, sub, color = 'gold' }) {
   const colorMap = {
@@ -106,11 +102,11 @@ export default function InventoryDashboard() {
         </div>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
-          <KpiCard icon={<Package size={18} />} label="Total Products" value={stats.totalProducts ?? 0} color="blue" />
-          <KpiCard icon={<ArrowUpDown size={18} />} label="Total Variants" value={stats.totalVariants ?? 0} color="gold" />
-          <KpiCard icon={<TrendingUp size={18} />} label="Stock Value" value={formatCurrency(stats.totalStockValue ?? 0)} sub="purchase cost" color="emerald" />
-          <KpiCard icon={<AlertTriangle size={18} />} label="Low Stock" value={stats.lowStockCount ?? 0} sub="variants" color="amber" />
-          <KpiCard icon={<DollarSign size={18} />} label="Out of Stock" value={stats.outOfStockCount ?? 0} sub="variants" color="red" />
+          <KpiCard icon={<Package size={18} />} label="Total Products" value={stats.totalProducts ?? '—'} color="blue" />
+          <KpiCard icon={<ArrowUpDown size={18} />} label="Total Variants" value={stats.totalVariants ?? '—'} color="gold" />
+          <KpiCard icon={<TrendingUp size={18} />} label="Stock Value" value={stats.totalStockValue == null ? '—' : formatCurrency(stats.totalStockValue)} sub="purchase cost" color="emerald" />
+          <KpiCard icon={<AlertTriangle size={18} />} label="Low Stock" value={stats.lowStockCount ?? '—'} sub="variants" color="amber" />
+          <KpiCard icon={<DollarSign size={18} />} label="Out of Stock" value={stats.outOfStockCount ?? '—'} sub="variants" color="red" />
         </div>
       )}
 

@@ -37,7 +37,7 @@ test('resumes after a hidden tab becomes visible', async () => {
   expect(task).toHaveBeenCalledOnce();
 });
 
-test.each([{ saveData: true }, { effectiveType: '2g' }])('skips speculative traffic for %j', async (connection) => {
+test.each([{ saveData: true }, { effectiveType: '2g' }, { effectiveType: '3g' }])('skips speculative traffic for %j', async (connection) => {
   Object.defineProperty(navigator, 'connection', { configurable: true, value: connection });
   const task = vi.fn();
   cancel = scheduleBackgroundTasks([task]);
@@ -56,4 +56,18 @@ test('stops queued work when the session changes or the caller cancels', async (
   cancel();
   await vi.advanceTimersByTimeAsync(400);
   expect(task).not.toHaveBeenCalled();
+});
+
+test('deferred speculative reads resume when a constrained connection improves', async () => {
+  const events = new EventTarget();
+  Object.defineProperty(navigator, 'connection', { configurable: true, value: events });
+  events.effectiveType = '3g';
+  const task = vi.fn();
+  cancel = scheduleBackgroundTasks([task]);
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(task).not.toHaveBeenCalled();
+  events.effectiveType = '4g';
+  events.dispatchEvent(new Event('change'));
+  await vi.advanceTimersByTimeAsync(400);
+  expect(task).toHaveBeenCalledOnce();
 });

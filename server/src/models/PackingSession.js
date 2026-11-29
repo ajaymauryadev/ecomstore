@@ -97,6 +97,10 @@ const packingSessionSchema = new mongoose.Schema({
 });
 
 packingSessionSchema.index({ tenantId: 1, status: 1, createdAt: -1 });
+packingSessionSchema.index(
+  { tenantId: 1, completedAt: -1 },
+  { name: 'packing_completed_queue', partialFilterExpression: { status: 'completed' } }
+);
 packingSessionSchema.index({ tenantId: 1, staffId: 1, createdAt: -1 });
 packingSessionSchema.index({ orderId: 1 }, { unique: true });
 
