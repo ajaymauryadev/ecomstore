@@ -36,6 +36,7 @@ const Checkout = lazy(pageLoaders.Checkout);
 const OrderTracking = lazy(pageLoaders.OrderTracking);
 const OrderHistory = lazy(pageLoaders.OrderHistory);
 const AccountPage = lazy(pageLoaders.AccountPage);
+const FavoritesPage = lazy(pageLoaders.FavoritesPage);
 const CustomerAuth = lazy(pageLoaders.CustomerAuth);
 const NotFound = lazy(pageLoaders.NotFound);
 const ProductList = lazy(pageLoaders.ProductList);
@@ -179,6 +180,7 @@ export default function App() {
               <Route path="orders" element={<OrderHistory />} />
               <Route path="orders/:orderId" element={<OrderTracking />} />
               <Route path="account" element={<AccountPage />} />
+              <Route path="favourites" element={<FavoritesPage />} />
               <Route path="auth" element={<CustomerAuth />} />
             </Route>
 

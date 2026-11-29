@@ -1,3 +1,4 @@
+import '../marketing.css';
 import { usePagination } from '../../../hooks/usePagination';
 import Pagination from '../../../components/ui/Pagination';
 import { useState } from 'react';
@@ -108,7 +109,7 @@ export default function OffersPage() {
   const showBundlePrice = ['combo', 'festival_pack', 'ration_pack'].includes(form.type);
 
   return (
-    <div className="space-y-6">
+    <div className="marketing-page space-y-6">
       <div className="page-header">
         <div>
           <h1 className="page-title">Offers & Deals</h1>
@@ -134,22 +135,22 @@ export default function OffersPage() {
       {isLoading ? (
         <div className="text-center py-16 text-slate-500">Loading...</div>
       ) : offers.length === 0 ? (
-        <div className="card p-16 text-center">
+        <div className="card promotion-empty p-8 sm:p-16 text-center">
           <Gift size={40} className="text-slate-600 mx-auto mb-3" />
           <p className="text-slate-400">No offers yet. Create your first deal!</p>
         </div>
       ) : (
         <div ref={paging.contentRef} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {offers.map((o) => (
-            <div key={o._id} className={cn('card p-4 space-y-3', !o.isActive && 'opacity-60')}>
+            <div key={o._id} className={cn('card promotion-card space-y-4', !o.isActive && 'opacity-60')}>
               <div className="flex items-start justify-between gap-2">
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-semibold text-slate-100 text-sm truncate">{o.title}</h3>
+                  <h3 className="promotion-title font-semibold text-slate-100 text-base">{o.title}</h3>
                   {o.description && <p className="text-xs text-slate-500 mt-0.5 line-clamp-2">{o.description}</p>}
                 </div>
                 <div className="flex gap-1 shrink-0">
-                  <button onClick={() => openEdit(o)} className="p-1.5 rounded-lg hover:bg-navy-700 text-slate-400 hover:text-gold-400"><Edit2 size={14} /></button>
-                  <button onClick={() => handleDelete(o._id)} className="p-1.5 rounded-lg hover:bg-red-500/10 text-slate-400 hover:text-red-400"><Trash2 size={14} /></button>
+                  <button aria-label={`Edit offer ${o.title}`} onClick={() => openEdit(o)} className="promotion-action rounded-lg hover:bg-navy-700 text-slate-400 hover:text-gold-400"><Edit2 size={14} /></button>
+                  <button aria-label={`Delete offer ${o.title}`} onClick={() => handleDelete(o._id)} className="promotion-action rounded-lg hover:bg-red-500/10 text-slate-400 hover:text-red-400"><Trash2 size={14} /></button>
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -158,7 +159,7 @@ export default function OffersPage() {
                   {o.isActive ? 'Active' : 'Inactive'}
                 </span>
               </div>
-              {o.bundlePrice && <p className="text-xs text-slate-400">Bundle price: <span className="text-gold-400 font-semibold">₹{o.bundlePrice}</span></p>}
+              {o.bundlePrice && <p className="promotion-price text-sm text-slate-400">Bundle price: <span className="text-gold-400 font-semibold">₹{o.bundlePrice}</span></p>}
               {o.tiers?.length > 0 && <p className="text-xs text-slate-400">{o.tiers.length} price tier{o.tiers.length > 1 ? 's' : ''}</p>}
               {o.buyQuantity && o.getQuantity && <p className="text-xs text-slate-400">Buy {o.buyQuantity} Get {o.getQuantity} Free</p>}
             </div>
@@ -167,8 +168,8 @@ export default function OffersPage() {
       )}
 
       <Pagination meta={data?.meta} page={paging.page} onPageChange={paging.setPage} isFetching={isFetching} label="offers" />
-      <Modal isOpen={showForm} onClose={() => setShowForm(false)} title={editId ? 'Edit Offer' : 'New Offer'} size="lg">
-            <form onSubmit={handleSubmit} className="space-y-4">
+      <Modal isOpen={showForm} onClose={() => setShowForm(false)} title={editId ? 'Edit Offer' : 'New Offer'} size="lg" className="marketing-dialog">
+            <form onSubmit={handleSubmit} className="marketing-form space-y-4">
               <div>
                 <label className="label">Title</label>
                 <input className="input" placeholder="e.g. Festival Combo Pack" value={form.title} onChange={(e) => set('title', e.target.value)} required />
@@ -179,7 +180,7 @@ export default function OffersPage() {
               </div>
               <div>
                 <label className="label">Offer Type</label>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {OFFER_TYPES.map((t) => {
                     const Icon = t.icon;
                     return (
@@ -203,7 +204,7 @@ export default function OffersPage() {
               )}
 
               {showBuyXGetY && (
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="label">Buy Quantity (X)</label>
                     <input className="input" type="number" min="1" placeholder="2" value={form.buyQuantity} onChange={(e) => set('buyQuantity', e.target.value)} />
@@ -237,7 +238,7 @@ export default function OffersPage() {
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="label">Start Date</label>
                   <input className="input" type="datetime-local" value={form.startsAt} onChange={(e) => set('startsAt', e.target.value)} />
@@ -248,7 +249,7 @@ export default function OffersPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="label">Min Order (₹)</label>
                   <input className="input" type="number" min="0" value={form.minOrderValue} onChange={(e) => set('minOrderValue', e.target.value)} />

@@ -61,6 +61,11 @@ test('compact catalog cards align text and controls and retain cart and favourit
   await expect(pan.locator('.storefront-add')).toHaveCSS('font-size', '11px');
   const favorite = pan.getByRole('button', { name: `Save ${product.name} to favourites`, exact: true });
   await expect(favorite).toHaveAttribute('aria-pressed', 'false');
+  await expect(favorite).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(favorite).toHaveCSS('box-shadow', 'none');
+  await expect(favorite).toHaveCSS('border-radius', '0px');
+  await favorite.hover();
+  await expect(favorite).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await favorite.click();
   await expect(pan.getByRole('button', { name: `Remove ${product.name} from favourites`, exact: true })).toHaveAttribute('aria-pressed', 'true');
   const before = await pan.boundingBox();

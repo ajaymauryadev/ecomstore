@@ -1,3 +1,4 @@
+import '../marketing.css';
 import { usePagination } from '../../../hooks/usePagination';
 import Pagination from '../../../components/ui/Pagination';
 import { useState } from 'react';
@@ -93,7 +94,7 @@ export default function CouponsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="marketing-page space-y-6">
       <div className="page-header">
         <div>
           <h1 className="page-title">Coupons</h1>
@@ -108,7 +109,7 @@ export default function CouponsPage() {
       {isLoading ? (
         <div className="text-center py-16 text-slate-500">Loading...</div>
       ) : coupons.length === 0 ? (
-        <div className="card p-16 text-center">
+        <div className="card promotion-empty p-8 sm:p-16 text-center">
           <Tag size={40} className="text-slate-600 mx-auto mb-3" />
           <p className="text-slate-400">No coupons yet. Create your first one!</p>
         </div>
@@ -117,29 +118,29 @@ export default function CouponsPage() {
           {coupons.map((c) => {
             const expired = c.expiresAt && new Date(c.expiresAt) < new Date();
             return (
-              <div key={c._id} className={cn('card p-4 space-y-3', !c.isActive && 'opacity-60')}>
+              <div key={c._id} className={cn('card promotion-card space-y-4', !c.isActive && 'opacity-60')}>
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-mono font-bold text-gold-400 text-base">{c.code}</span>
-                      <button onClick={() => copyCode(c.code)} className="text-slate-500 hover:text-slate-300">
+                      <span className="promotion-code font-mono font-bold text-gold-400 text-base">{c.code}</span>
+                      <button onClick={() => copyCode(c.code)} aria-label={`Copy coupon code ${c.code}`} className="promotion-action text-slate-500 hover:text-gold-400">
                         {copiedCode === c.code ? <Check size={13} className="text-green-400" /> : <Copy size={13} />}
                       </button>
                     </div>
                     {c.description && <p className="text-xs text-slate-500 mt-0.5">{c.description}</p>}
                   </div>
                   <div className="flex gap-1 shrink-0">
-                    <button onClick={() => openEdit(c)} className="p-1.5 rounded-lg hover:bg-navy-700 text-slate-400 hover:text-gold-400">
+                    <button aria-label={`Edit coupon ${c.code}`} onClick={() => openEdit(c)} className="promotion-action rounded-lg hover:bg-navy-700 text-slate-400 hover:text-gold-400">
                       <Edit2 size={14} />
                     </button>
-                    <button onClick={() => handleDelete(c._id)} className="p-1.5 rounded-lg hover:bg-red-500/10 text-slate-400 hover:text-red-400">
+                    <button aria-label={`Delete coupon ${c.code}`} onClick={() => handleDelete(c._id)} className="promotion-action rounded-lg hover:bg-red-500/10 text-slate-400 hover:text-red-400">
                       <Trash2 size={14} />
                     </button>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="badge bg-gold-500/20 text-gold-400 border border-gold-500/20">
+                  <span className="promotion-discount badge bg-gold-500/20 text-gold-400 border border-gold-500/20">
                     {c.type === 'percent' ? `${c.value}% OFF` : `₹${c.value} OFF`}
                   </span>
                   {c.maxDiscount && <span className="badge bg-navy-700 text-slate-400 border border-navy-600">Max ₹{c.maxDiscount}</span>}
@@ -148,7 +149,7 @@ export default function CouponsPage() {
                   </span>
                 </div>
 
-                <div className="text-xs text-slate-500 space-y-0.5">
+                <div className="promotion-details text-xs text-slate-500 space-y-1">
                   {c.minOrderValue > 0 && <p>Min order: ₹{c.minOrderValue}</p>}
                   <p>Used: {c.usedCount}{c.usageLimitTotal ? ` / ${c.usageLimitTotal}` : ''} times</p>
                   {c.expiresAt && <p>Expires: {format(new Date(c.expiresAt), 'dd MMM yyyy')}</p>}
@@ -160,13 +161,13 @@ export default function CouponsPage() {
       )}
 
       <Pagination meta={data?.meta} page={paging.page} onPageChange={paging.setPage} isFetching={isFetching} label="coupons" />
-      <Modal isOpen={showForm} onClose={() => setShowForm(false)} title={editId ? 'Edit Coupon' : 'Create Coupon'} size="lg">
-            <form onSubmit={handleSubmit} className="space-y-4">
+      <Modal isOpen={showForm} onClose={() => setShowForm(false)} title={editId ? 'Edit Coupon' : 'Create Coupon'} size="lg" className="marketing-dialog">
+            <form onSubmit={handleSubmit} className="marketing-form space-y-4">
               {/* Code */}
               <div>
                 <label className="label">Coupon Code</label>
                 <div className="flex gap-2">
-                  <input className="input flex-1 font-mono uppercase" placeholder="e.g. SAVE50" value={form.code}
+                  <input className="input min-w-0 flex-1 font-mono uppercase" placeholder="e.g. SAVE50" value={form.code}
                     onChange={(e) => set('code', e.target.value.toUpperCase())} required />
                   <button type="button" onClick={() => set('code', generateCode())} className="btn-secondary px-3 py-2 text-xs whitespace-nowrap">
                     Generate
@@ -180,7 +181,7 @@ export default function CouponsPage() {
               </div>
 
               {/* Type + Value */}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="label">Discount Type</label>
                   <select className="input" value={form.type} onChange={(e) => set('type', e.target.value)}>
@@ -194,7 +195,7 @@ export default function CouponsPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {form.type === 'percent' && (
                   <div>
                     <label className="label">Max Discount (₹)</label>
@@ -207,7 +208,7 @@ export default function CouponsPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="label">Total Usage Limit</label>
                   <input className="input" type="number" min="1" placeholder="Unlimited" value={form.usageLimitTotal} onChange={(e) => set('usageLimitTotal', e.target.value)} />
@@ -218,7 +219,7 @@ export default function CouponsPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="label">Start Date</label>
                   <input className="input" type="datetime-local" value={form.startsAt} onChange={(e) => set('startsAt', e.target.value)} />

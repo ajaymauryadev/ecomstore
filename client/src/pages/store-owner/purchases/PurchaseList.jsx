@@ -100,71 +100,73 @@ export default function PurchaseList() {
           </Link>
         </div>
       ) : (
-        <div className="card p-0 overflow-hidden" aria-busy={isFetching}>
-          <div className="overflow-x-auto">
-            <table className="table w-full">
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Invoice</th>
-                  <th>Supplier</th>
-                  <th>Items</th>
-                  <th>Total</th>
-                  <th>Paid</th>
-                  <th>Pending</th>
-                  <th>Status</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {purchases.map((p) => {
-                  const sm = STATUS_META[p.paymentStatus] || {};
-                  return (
-                    <tr key={p._id} className="hover:bg-navy-700/10 transition-colors">
-                      <td><span className="text-xs text-slate-400">{formatDate(p.purchaseDate)}</span></td>
-                      <td>
-                        <span className="text-xs font-mono text-slate-300">
-                          {p.invoiceNumber || <span className="text-slate-600">—</span>}
-                        </span>
-                      </td>
-                      <td>
-                        <span className="text-sm text-slate-300">
-                          {p.supplierId?.name || p.supplierName || <span className="text-slate-600">Walk-in</span>}
-                        </span>
-                      </td>
-                      <td><span className="text-sm text-slate-400">{p.items?.length ?? 0} items</span></td>
-                      <td><span className="text-sm font-semibold text-slate-100">{formatCurrency(p.totalAmount)}</span></td>
-                      <td><span className="text-sm text-emerald-400">{formatCurrency(p.paidAmount)}</span></td>
-                      <td>
-                        <span className={cn('text-sm font-medium', p.pendingAmount > 0 ? 'text-red-400' : 'text-slate-500')}>
-                          {formatCurrency(p.pendingAmount)}
-                        </span>
-                      </td>
-                      <td>
-                        <Badge
-                          status={p.paymentStatus === 'PAID' ? 'active' : p.paymentStatus === 'PARTIAL' ? 'warning' : 'inactive'}
-                          dot
-                        >
-                          {sm.label}
-                        </Badge>
-                      </td>
-                      <td>
-                        <Link
-                          to={ROUTES.STORE.PURCHASE_DETAIL(p._id)}
-                          className="text-xs font-medium text-gold-400 hover:text-gold-300 px-2 py-1 rounded-lg hover:bg-gold-500/10 transition-colors"
-                        >
-                          View
-                        </Link>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+        <>
+          <div className="card p-0 overflow-hidden" aria-busy={isFetching}>
+            <div className="overflow-x-auto">
+              <table className="table w-full">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Invoice</th>
+                    <th>Supplier</th>
+                    <th>Items</th>
+                    <th>Total</th>
+                    <th>Paid</th>
+                    <th>Pending</th>
+                    <th>Status</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {purchases.map((p) => {
+                    const sm = STATUS_META[p.paymentStatus] || {};
+                    return (
+                      <tr key={p._id} className="hover:bg-navy-700/10 transition-colors">
+                        <td><span className="text-xs text-slate-400">{formatDate(p.purchaseDate)}</span></td>
+                        <td>
+                          <span className="text-xs font-mono text-slate-300">
+                            {p.invoiceNumber || <span className="text-slate-600">—</span>}
+                          </span>
+                        </td>
+                        <td>
+                          <span className="text-sm text-slate-300">
+                            {p.supplierId?.name || p.supplierName || <span className="text-slate-600">Walk-in</span>}
+                          </span>
+                        </td>
+                        <td><span className="text-sm text-slate-400">{p.items?.length ?? 0} items</span></td>
+                        <td><span className="text-sm font-semibold text-slate-100">{formatCurrency(p.totalAmount)}</span></td>
+                        <td><span className="text-sm text-emerald-400">{formatCurrency(p.paidAmount)}</span></td>
+                        <td>
+                          <span className={cn('text-sm font-medium', p.pendingAmount > 0 ? 'text-red-400' : 'text-slate-500')}>
+                            {formatCurrency(p.pendingAmount)}
+                          </span>
+                        </td>
+                        <td>
+                          <Badge
+                            status={p.paymentStatus === 'PAID' ? 'active' : p.paymentStatus === 'PARTIAL' ? 'warning' : 'inactive'}
+                            dot
+                          >
+                            {sm.label}
+                          </Badge>
+                        </td>
+                        <td>
+                          <Link
+                            to={ROUTES.STORE.PURCHASE_DETAIL(p._id)}
+                            className="text-xs font-medium text-gold-400 hover:text-gold-300 px-2 py-1 rounded-lg hover:bg-gold-500/10 transition-colors"
+                          >
+                            View
+                          </Link>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
 
+          </div>
           <Pagination meta={meta} page={page} onPageChange={setPage} isFetching={isFetching} label="purchases" />
-        </div>
+        </>
       )}
     </div>
   );

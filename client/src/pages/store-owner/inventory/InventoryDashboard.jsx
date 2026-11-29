@@ -158,88 +158,88 @@ export default function InventoryDashboard() {
           <p className="text-slate-400 font-medium">No products found</p>
         </div>
       ) : (
-        <div className="card p-0 overflow-hidden" aria-busy={isFetching}>
-          <div className="workspace-table-scroll" role="region" aria-label="Inventory list" tabIndex={0}>
-            <table className="table workspace-list md:min-w-[760px]" role="table">
-              <thead>
-                <tr>
-                  {['Product', 'Category', 'Variant', 'Unit', 'Stock', 'Value', 'Status'].map((heading) => <th key={heading} scope="col">{heading}</th>)}
-                  {canAdjust && <th scope="col">Actions</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {products.map((product) =>
-                  product.variants
-                    ?.filter((v) => v.isActive || !stockStatus)
-                    .map((variant) => (
-                      <tr key={`${product._id}_${variant._id}`} className="hover:bg-navy-700/10 transition-colors">
-                        <td className="workspace-list-wide">
-                          <div className="flex items-center gap-2.5">
-                            {product.mainImage ? (
-                              <img src={imgSrc(product.mainImage)} alt="" className="w-8 h-8 rounded-lg object-cover shrink-0" />
-                            ) : (
-                              <div className="w-8 h-8 rounded-lg bg-navy-700 shrink-0" />
-                            )}
-                            <div className="min-w-0">
-                              <p className="text-sm font-semibold text-slate-200">{product.name}</p>
-                              {product.brand && <p className="text-xs text-slate-500 truncate">{product.brand}</p>}
+        <>
+          <div className="card p-0 overflow-hidden" aria-busy={isFetching}>
+            <div className="workspace-table-scroll" role="region" aria-label="Inventory list" tabIndex={0}>
+              <table className="table workspace-list md:min-w-[760px]" role="table">
+                <thead>
+                  <tr>
+                    {['Product', 'Category', 'Variant', 'Unit', 'Stock', 'Value', 'Status'].map((heading) => <th key={heading} scope="col">{heading}</th>)}
+                    {canAdjust && <th scope="col">Actions</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {products.map((product) =>
+                    product.variants
+                      ?.filter((v) => v.isActive || !stockStatus)
+                      .map((variant) => (
+                        <tr key={`${product._id}_${variant._id}`} className="hover:bg-navy-700/10 transition-colors">
+                          <td className="workspace-list-wide">
+                            <div className="flex items-center gap-2.5">
+                              {product.mainImage ? (
+                                <img src={imgSrc(product.mainImage)} alt="" className="w-8 h-8 rounded-lg object-cover shrink-0" />
+                              ) : (
+                                <div className="w-8 h-8 rounded-lg bg-navy-700 shrink-0" />
+                              )}
+                              <div className="min-w-0">
+                                <p className="text-sm font-semibold text-slate-200">{product.name}</p>
+                                {product.brand && <p className="text-xs text-slate-500 truncate">{product.brand}</p>}
+                              </div>
                             </div>
-                          </div>
-                        </td>
-                        <td data-label="Category">
-                          <span className="text-sm text-slate-400">
-                            {product.categoryId ? `${product.categoryId.emoji ?? ''} ${product.categoryId.name}` : '—'}
-                          </span>
-                        </td>
-                        <td data-label="Variant"><span className="text-sm text-slate-300">{variant.name}</span></td>
-                        <td data-label="Unit"><span className="text-sm text-slate-500">{variant.unit}</span></td>
-                        <td data-label="Stock">
-                          <div className="flex items-center gap-1.5">
-                            <StockDot stock={variant.stock} lowStockLimit={variant.lowStockLimit} />
-                            <span className={cn(
-                              'text-sm font-bold',
-                              variant.stock <= 0 ? 'text-red-400' :
-                              variant.stock <= variant.lowStockLimit ? 'text-amber-400' : 'text-slate-200'
-                            )}>
-                              {variant.stock}
+                          </td>
+                          <td data-label="Category">
+                            <span className="text-sm text-slate-400">
+                              {product.categoryId ? `${product.categoryId.emoji ?? ''} ${product.categoryId.name}` : '—'}
                             </span>
-                          </div>
-                        </td>
-                        <td data-label="Value">
-                          <span className="text-sm text-slate-300">
-                            {formatCurrency((variant.purchasePrice || variant.retailPrice) * variant.stock)}
-                          </span>
-                        </td>
-                        <td data-label="Status">
-                          {!variant.isActive ? (
-                            <Badge status="inactive">Archived</Badge>
-                          ) : variant.stock <= 0 ? (
-                            <Badge status="inactive">Out of Stock</Badge>
-                          ) : variant.stock <= variant.lowStockLimit ? (
-                            <Badge variant="warning">Low</Badge>
-                          ) : (
-                            <Badge status="active">OK</Badge>
-                          )}
-                        </td>
-                        {canAdjust && <td className="workspace-list-wide">
-                          <button
-                            onClick={() => setAdjustTarget({ product, variant })}
-                            aria-label={`Adjust stock for ${product.name} ${variant.name}`}
-                            className="workspace-row-action px-2 text-sm font-semibold text-gold-400"
-                          >
-                            Adjust
-                          </button>
-                        </td>}
-                      </tr>
-                    ))
-                )}
-              </tbody>
-            </table>
+                          </td>
+                          <td data-label="Variant"><span className="text-sm text-slate-300">{variant.name}</span></td>
+                          <td data-label="Unit"><span className="text-sm text-slate-500">{variant.unit}</span></td>
+                          <td data-label="Stock">
+                            <div className="flex items-center gap-1.5">
+                              <StockDot stock={variant.stock} lowStockLimit={variant.lowStockLimit} />
+                              <span className={cn(
+                                'text-sm font-bold',
+                                variant.stock <= 0 ? 'text-red-400' :
+                                variant.stock <= variant.lowStockLimit ? 'text-amber-400' : 'text-slate-200'
+                              )}>
+                                {variant.stock}
+                              </span>
+                            </div>
+                          </td>
+                          <td data-label="Value">
+                            <span className="text-sm text-slate-300">
+                              {formatCurrency((variant.purchasePrice || variant.retailPrice) * variant.stock)}
+                            </span>
+                          </td>
+                          <td data-label="Status">
+                            {!variant.isActive ? (
+                              <Badge status="inactive">Archived</Badge>
+                            ) : variant.stock <= 0 ? (
+                              <Badge status="inactive">Out of Stock</Badge>
+                            ) : variant.stock <= variant.lowStockLimit ? (
+                              <Badge variant="warning">Low</Badge>
+                            ) : (
+                              <Badge status="active">OK</Badge>
+                            )}
+                          </td>
+                          {canAdjust && <td className="workspace-list-wide">
+                            <button
+                              onClick={() => setAdjustTarget({ product, variant })}
+                              aria-label={`Adjust stock for ${product.name} ${variant.name}`}
+                              className="workspace-row-action px-2 text-sm font-semibold text-gold-400"
+                            >
+                              Adjust
+                            </button>
+                          </td>}
+                        </tr>
+                      ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
-
-          {/* Pagination */}
           <Pagination meta={meta} page={page} onPageChange={setPage} isFetching={isFetching} label="variants" />
-        </div>
+        </>
       )}
 
       {/* Stock Adjustment Modal */}

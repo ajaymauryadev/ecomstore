@@ -19,6 +19,7 @@ export const pageLoaders = {
   OrderTracking: () => import('../pages/customer/OrderTracking'),
   OrderHistory: () => import('../pages/customer/OrderHistory'),
   AccountPage: () => import('../pages/customer/AccountPage'),
+  FavoritesPage: () => import('../pages/customer/FavoritesPage'),
   CustomerAuth: () => import('../pages/customer/CustomerAuth'),
   NotFound: () => import('../pages/NotFound'),
   ProductForm: () => import('../pages/store-owner/products/ProductForm'),
@@ -112,9 +113,9 @@ function routeLoader(pathname) {
   if (/^\/s\/[^/]+\/orders\/[^/]+$/.test(pathname)) return pageLoaders.OrderTracking;
   if (/^\/s\/[^/]+(?:\/(?:search|categories))?$/.test(pathname)) return pageLoaders.StoreFront;
   if (/^\/s\/[^/]+\/p\/[^/]+$/.test(pathname)) return pageLoaders.ProductDetail;
-  const customerPage = pathname.match(/^\/s\/[^/]+\/(cart|checkout|orders|account|auth)$/)?.[1];
+  const customerPage = pathname.match(/^\/s\/[^/]+\/(cart|checkout|orders|account|favourites|auth)$/)?.[1];
   return ({ cart: pageLoaders.CartPage, checkout: pageLoaders.Checkout,
-    orders: pageLoaders.OrderHistory, account: pageLoaders.AccountPage, auth: pageLoaders.CustomerAuth })[customerPage];
+    orders: pageLoaders.OrderHistory, account: pageLoaders.AccountPage, favourites: pageLoaders.FavoritesPage, auth: pageLoaders.CustomerAuth })[customerPage];
 }
 
 const loaded = new Map();

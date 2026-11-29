@@ -19,11 +19,9 @@ import {
 import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
 import Modal from '../../components/ui/Modal';
-import { formatCurrency } from '../../utils/formatters';
 import { cn } from '../../utils/cn';
 import toast from 'react-hot-toast';
 
-import { imageSrc as imgSrc } from '../../utils/imageSrc';
 
 const ADDR_EMPTY = { label: 'Home', line1: '', landmark: '', city: '', state: '', pincode: '', isDefault: false };
 
@@ -42,7 +40,6 @@ export default function AccountPage() {
 
   const profile = profileData?.data?.user;
   const favorites = favData?.data?.products || [];
-  const favoritesPaging = useClientPagination(favorites, storeSlug, 'cards');
   const addressPaging = useClientPagination(profile?.savedAddresses || [], storeSlug);
 
   const [editProfile, setEditProfile] = useState(false);
@@ -147,8 +144,8 @@ export default function AccountPage() {
           </div>
           <ChevronRight size={14} className="ml-auto text-slate-600" />
         </Link>
-        <button
-          onClick={() => document.getElementById('favorites-section')?.scrollIntoView({ behavior: 'smooth' })}
+        <Link
+          to={`/s/${storeSlug}/favourites`}
           className="card hover:border-navy-600 transition-all flex items-center gap-3 text-left"
         >
           <div className="w-10 h-10 bg-red-500/10 rounded-xl flex items-center justify-center">
@@ -159,7 +156,7 @@ export default function AccountPage() {
             <p className="text-xs text-slate-400">{favorites.length} saved</p>
           </div>
           <ChevronRight size={14} className="ml-auto text-slate-600" />
-        </button>
+        </Link>
       </div>
 
       {/* Saved Addresses */}
@@ -213,46 +210,6 @@ export default function AccountPage() {
       </div>
 
       <Pagination meta={addressPaging.meta} page={addressPaging.page} onPageChange={addressPaging.setPage} label="saved addresses" hideOnSinglePage />
-
-      {/* Favourites */}
-      {favorites.length > 0 && (
-        <div id="favorites-section" className="card space-y-3">
-          <p className="text-sm font-bold text-slate-200 flex items-center gap-2">
-            <Heart size={14} className="text-red-400" /> Favourites
-          </p>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            {favoritesPaging.items.map((product) => {
-              const variant = product.variants?.filter((v) => v.isActive)?.[0];
-              if (!variant) return null;
-              const price = variant.offerPrice ?? variant.retailPrice;
-              const image = product.mainImage || product.images?.find((entry) => entry.isMain)?.url || product.images?.[0]?.url;
-              return (
-                <Link
-                  key={product._id}
-                  to={`/s/${storeSlug}/p/${product._id}`}
-                  className="bg-navy-800 rounded-xl border border-navy-700/60 overflow-hidden hover:border-navy-600 transition-all"
-                >
-                  <div className="aspect-square bg-navy-750">
-                    {image ? (
-                      <img src={imgSrc(image)} alt="" className="w-full h-full object-cover" loading="lazy" decoding="async" />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-navy-700">
-                        <Heart size={20} className="text-navy-500" />
-                      </div>
-                    )}
-                  </div>
-                  <div className="p-2">
-                    <p className="text-xs text-slate-200 line-clamp-1">{product.name}</p>
-                    <p className="text-xs font-bold text-gold-400 mt-0.5">{formatCurrency(price)}</p>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      <Pagination meta={favoritesPaging.meta} page={favoritesPaging.page} onPageChange={favoritesPaging.setPage} label="favorites" hideOnSinglePage />
 
       {/* Logout */}
       <button

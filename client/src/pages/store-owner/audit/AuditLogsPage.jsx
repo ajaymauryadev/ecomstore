@@ -87,50 +87,52 @@ export default function AuditLogsPage() {
           description="Logs appear as you and your staff take actions."
         />
       ) : (
-        <div className="card overflow-hidden p-0">
-          <div className="overflow-x-auto">
-            <table className="table min-w-[760px]">
-              <thead>
-                <tr>
-                  <th>Action</th>
-                  <th>Performed By</th>
-                  <th>Description</th>
-                  <th>When</th>
-                </tr>
-              </thead>
-              <tbody>
-                {logs.map((log) => {
-                  const colorCls = ACTION_COLORS[log.action] || ACTION_COLORS.default;
-                  return (
-                    <tr key={log._id}>
-                      <td>
-                        <span className={cn('badge text-[11px] font-mono border-0', colorCls)}>
-                          {log.action}
-                        </span>
-                      </td>
-                      <td>
-                        <p className="text-sm text-slate-200">{log.performedBy?.name || 'System'}</p>
-                        <p className="text-xs text-slate-500 capitalize">{log.performedBy?.role?.replace('_', ' ')}</p>
-                      </td>
-                      <td>
-                        <p className="text-sm text-slate-300 max-w-xs truncate">{log.description || '—'}</p>
-                        {log.resource?.label && (
-                          <p className="text-xs text-slate-500">{log.resource.type}: {log.resource.label}</p>
-                        )}
-                      </td>
-                      <td>
-                        <p className="text-sm text-slate-400 whitespace-nowrap">{formatDateTime(log.createdAt)}</p>
-                        {log.ip && <p className="text-xs text-slate-600">{log.ip}</p>}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+        <>
+          <div className="card overflow-hidden p-0">
+            <div className="overflow-x-auto">
+              <table className="table min-w-[760px]">
+                <thead>
+                  <tr>
+                    <th>Action</th>
+                    <th>Performed By</th>
+                    <th>Description</th>
+                    <th>When</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {logs.map((log) => {
+                    const colorCls = ACTION_COLORS[log.action] || ACTION_COLORS.default;
+                    return (
+                      <tr key={log._id}>
+                        <td>
+                          <span className={cn('badge text-[11px] font-mono border-0', colorCls)}>
+                            {log.action}
+                          </span>
+                        </td>
+                        <td>
+                          <p className="text-sm text-slate-200">{log.performedBy?.name || 'System'}</p>
+                          <p className="text-xs text-slate-500 capitalize">{log.performedBy?.role?.replace('_', ' ')}</p>
+                        </td>
+                        <td>
+                          <p className="text-sm text-slate-300 max-w-xs truncate">{log.description || '—'}</p>
+                          {log.resource?.label && (
+                            <p className="text-xs text-slate-500">{log.resource.type}: {log.resource.label}</p>
+                          )}
+                        </td>
+                        <td>
+                          <p className="text-sm text-slate-400 whitespace-nowrap">{formatDateTime(log.createdAt)}</p>
+                          {log.ip && <p className="text-xs text-slate-600">{log.ip}</p>}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
 
+          </div>
           <Pagination meta={meta} page={page} onPageChange={setPage} isFetching={isFetching} label="audit logs" />
-        </div>
+        </>
       )}
     </div>
   );

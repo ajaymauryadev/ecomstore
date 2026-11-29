@@ -1,0 +1,28 @@
+.workspace-theme .promotion-card {
+  position: relative;
+  padding: 1.5rem;
+  border: 1px solid #dce5f3;
+  border-top: 3px solid var(--brand-blue);
+  background: linear-gradient(145deg, #f3f7ff 0%, #fff 55%);
+  box-shadow: 0 6px 22px rgb(18 35 62 / 5%);
+}
+
+.promotion-code, .promotion-title { overflow-wrap: anywhere; }
+.promotion-code { letter-spacing: 0.04em; }
+.promotion-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+}
+.promotion-discount { padding: 0.5rem 0.75rem; font-size: 1.125rem; font-weight: 750; }
+.promotion-details { border-top: 1px dashed #c1cde0; padding-top: 1rem; }
+.promotion-price { border-top: 1px dashed #c1cde0; padding-top: 1rem; }
+.promotion-price span { display: block; margin-top: 0.25rem; font-size: 1.5rem; }
+.workspace-theme .promotion-empty { background: linear-gradient(145deg, #f3f7ff, #fff); }
+.workspace-theme.marketing-dialog { background: #fff; box-shadow: 0 24px 80px rgb(18 35 62 / 20%); }
+.marketing-dialog > div:first-child { background: #f5f8ff; padding-block: 0.75rem; }
+.marketing-form > div:last-child { border-top: 1px solid #dce5f3; padding-top: 1.25rem; }
+.marketing-form .label { font-weight: 600; }

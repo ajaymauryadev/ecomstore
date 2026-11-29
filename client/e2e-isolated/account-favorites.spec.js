@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import { test } from './storefront-fixture.js';
 
-test('account favourites show saved product images and readable cards on small screens', async ({ page, storefront }) => {
+test('account links to a separate favourites page with readable cards on small screens', async ({ page, storefront }) => {
   test.setTimeout(90000);
   const slug = 'account-favourites';
   const { store, product } = await storefront.seedStore(slug);
@@ -19,6 +19,10 @@ test('account favourites show saved product images and readable cards on small s
     '<svg xmlns="http://www.w3.org/2000/svg" width="180" height="220" viewBox="0 0 180 220"><path fill="#d9edfc" stroke="#7eabce" d="M45 30l45-18 45 18v176H45z"/><path fill="#f9fcff" d="M46 70h88v102H46z"/><text x="90" y="119" text-anchor="middle" fill="#1f4774" font-family="sans-serif" font-size="24" font-weight="bold">MILK</text><text x="90" y="147" text-anchor="middle" fill="#1f4774" font-family="sans-serif" font-size="14">500 ml</text></svg>' }));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${storefront.origin}/s/${slug}/account`);
+  await expect(page.locator('#favorites-section')).toHaveCount(0);
+  await page.getByRole('link', { name: /Favourites.*2 saved/ }).click();
+  await expect(page).toHaveURL(`${storefront.origin}/s/${slug}/favourites`);
+  await expect(page.getByRole('heading', { name: 'Favourites', exact: true })).toBeVisible();
   const favourites = page.locator('#favorites-section');
   await expect(favourites.locator('.grid > a')).toHaveCount(2);
   const image = favourites.locator('img');
@@ -30,6 +34,11 @@ test('account favourites show saved product images and readable cards on small s
     expect(await page.locator('.customer-scroll').evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
     if (width === 390) await favourites.screenshot({ path: '.cache/account-favourites-mobile.png' });
   }
+  await page.reload();
+  await expect(favourites.locator('.grid > a')).toHaveCount(2);
+  await page.getByRole('link', { name: 'My Account', exact: true }).click();
+  await expect(page.locator('#favorites-section')).toHaveCount(0);
+  await page.getByRole('link', { name: /Favourites.*2 saved/ }).click();
   await favourites.getByRole('link', { name: /Milk 500/ }).click();
   await expect(page.getByRole('heading', { name: 'Milk 500', exact: true })).toBeVisible();
 });
