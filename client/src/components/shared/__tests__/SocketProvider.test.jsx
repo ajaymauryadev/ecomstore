@@ -17,9 +17,10 @@ const { connections, connect } = vi.hoisted(() => {
       offAny: vi.fn(() => { socket.any = null; }),
       on: vi.fn((event, handler) => { handlers.set(event, handler); }),
       removeAllListeners: vi.fn(() => handlers.clear()),
-      disconnect: vi.fn(), emit: vi.fn(),
+      disconnect: vi.fn(), connect: vi.fn(), emit: vi.fn(),
       receive: (event, data) => socket.any?.(event, data),
       ready: () => handlers.get('connect')?.(),
+      closedByServer: () => handlers.get('disconnect')?.('io server disconnect'),
     };
     connections.push(socket);
     return socket;
@@ -67,6 +68,19 @@ describe('shared socket lifecycle', () => {
     act(() => store.dispatch(clearCredentials()));
     await act(async () => {});
     expect(connections).toHaveLength(0);
+    view.unmount();
+  });
+
+  test('rehandshakes after server revocation using the current token', async () => {
+    connections.length = 0;
+    const store = configureStore({ reducer: { auth: authReducer } });
+    store.dispatch(setCredentials({ user: { _id: 'worker', role: 'packer' }, accessToken: 'current-token' }));
+    const view = render(<Provider store={store}><SocketProvider><Listener receive={vi.fn()} /></SocketProvider></Provider>);
+    await act(async () => {});
+    expect(connections).toHaveLength(1);
+    act(() => connections[0].closedByServer());
+    expect(connections[0].connect).toHaveBeenCalledOnce();
+    expect(connections[0].options.auth.token).toBe('current-token');
     view.unmount();
   });
 });

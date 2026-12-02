@@ -14,19 +14,21 @@ export const verifyAccessToken = (token) =>
 export const verifyRefreshToken = (token) =>
   jwt.verify(token, env.JWT_REFRESH_SECRET);
 
-export const generateTokens = (user, { rememberMe = false } = {}) => {
+export const generateTokens = (user, { rememberMe = false, sessionId = crypto.randomUUID() } = {}) => {
   const payload = {
     userId: user._id.toString(),
     role: user.role,
     tenantId: user.tenantId?.toString() || null,
     tokenVersion: Number(user.tokenVersion || 0),
     tokenId: crypto.randomUUID(),
+    sessionId,
   };
   return {
     accessToken: generateAccessToken(payload),
     refreshToken: generateRefreshToken({
       userId: payload.userId,
       tokenId: crypto.randomUUID(),
+      sessionId,
       rememberMe: Boolean(rememberMe),
     }),
   };

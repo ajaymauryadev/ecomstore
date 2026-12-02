@@ -2,11 +2,15 @@ import { expect } from '@playwright/test';
 import { realtimeTest as test } from './storefront-fixture.js';
 
 async function sessionFor(user, store) {
-  const { generateTokens } = await import('../../server/src/utils/jwt.js');
+  const { generateTokens, hashToken, getTokenExpiry, verifyRefreshToken } = await import('../../server/src/utils/jwt.js');
+  const { default: RefreshToken } = await import('../../server/src/models/RefreshToken.js');
+  const pair = generateTokens(user);
+  await RefreshToken.create({ userId: user._id, token: hashToken(pair.refreshToken),
+    sessionId: verifyRefreshToken(pair.refreshToken).sessionId, expiresAt: getTokenExpiry(pair.refreshToken) });
   return {
     user: { _id: String(user._id), name: user.name, role: user.role, tenantId: String(store._id), permissions: user.permissions || [] },
     store: { _id: String(store._id), name: store.name, slug: store.slug },
-    accessToken: generateTokens(user).accessToken,
+    accessToken: pair.accessToken,
   };
 }
 

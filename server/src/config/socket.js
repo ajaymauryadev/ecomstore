@@ -3,8 +3,32 @@ import { verifyAccessToken } from '../utils/jwt.js';
 import { logger } from './logger.js';
 import { env } from './env.js';
 import User from '../models/User.js';
+import Store from '../models/Store.js';
+import RefreshToken from '../models/RefreshToken.js';
+import { getEffectivePermissions } from '../constants/permissions.js';
 
 let io;
+
+const permissionsKey = (user) => getEffectivePermissions(user).sort().join('|');
+
+async function currentSocketUser(claims) {
+  if (!claims.sessionId || !claims.exp || claims.exp * 1000 <= Date.now()) return null;
+  const [user, activeSession] = await Promise.all([
+    User.findById(claims.userId).select('+tokenVersion'),
+    RefreshToken.exists({ userId: claims.userId, sessionId: claims.sessionId,
+      isRevoked: false, expiresAt: { $gt: new Date() } }),
+  ]);
+  if (!activeSession || !user?.isActive || user.role !== claims.role ||
+      String(user.tenantId || '') !== String(claims.tenantId || '') ||
+      Number(user.tokenVersion || 0) !== Number(claims.tokenVersion || 0) ||
+      user.changedPasswordAfter(claims.iat)) return null;
+  if (user.tenantId) {
+    const store = await Store.exists({ _id: user.tenantId, isActive: true,
+      'subscription.isActive': true, 'subscription.expiresAt': { $gt: new Date() } });
+    if (!store) return null;
+  }
+  return user;
+}
 
 export const initSocket = (server) => {
   const allowedOrigins = env.CORS_ORIGINS.split(',').map(o => o.trim());
@@ -29,12 +53,11 @@ export const initSocket = (server) => {
 
     try {
       const decoded = verifyAccessToken(token);
-      const user = await User.findById(decoded.userId).select('+tokenVersion');
-      if (!user?.isActive || user.role !== decoded.role ||
-          String(user.tenantId || '') !== String(decoded.tenantId || '') ||
-          Number(user.tokenVersion || 0) !== Number(decoded.tokenVersion || 0) ||
-          user.changedPasswordAfter(decoded.iat)) return next(new Error('Invalid or expired token'));
+      const user = await currentSocketUser(decoded);
+      if (!user) return next(new Error('Invalid or expired token'));
       socket.user = decoded;
+      socket.permissionsKey = permissionsKey(user);
+      socket.permissions = getEffectivePermissions(user);
       next();
     } catch {
       next(new Error('Invalid or expired token'));
@@ -51,19 +74,36 @@ export const initSocket = (server) => {
 
     if (socket.user?.userId) {
       socket.join(`user:${socket.user.userId}`);
+      socket.join(`session:${socket.user.userId}:${socket.user.sessionId}`);
+    }
+
+    if (socket.user?.tenantId) for (const permission of socket.permissions) {
+      socket.join(`tenant:${socket.user.tenantId}:permission:${permission}`);
     }
 
     if (socket.user?.role === 'super_admin') {
       socket.join('super_admin');
     }
 
-    socket.on('join:tenant', (tenantId) => {
-      if (String(socket.user?.tenantId) === String(tenantId) || socket.user?.role === 'super_admin') {
+    socket.on('join:tenant', async (tenantId) => {
+      if (String(socket.user?.tenantId) === String(tenantId) &&
+          await currentSocketUser(socket.user).catch(() => null)) {
         socket.join(`tenant:${tenantId}`);
       }
     });
 
+    const expiresIn = Math.max(1, socket.user.exp * 1000 - Date.now());
+    const expiry = setTimeout(() => socket.disconnect(true), expiresIn);
+    const recheck = setInterval(async () => {
+      try {
+        const user = await currentSocketUser(socket.user);
+        if (!user || permissionsKey(user) !== socket.permissionsKey) socket.disconnect(true);
+      } catch { socket.disconnect(true); }
+    }, 30_000);
+
     socket.on('disconnect', (reason) => {
+      clearTimeout(expiry);
+      clearInterval(recheck);
       logger.info(`Socket disconnected: ${socket.id} (${reason})`);
     });
   });
@@ -80,6 +120,22 @@ export const emitToTenant = (tenantId, event, data) => {
   getIO().to(`tenant:${tenantId}`).emit(event, data);
 };
 
+export const emitToTenantPermission = (tenantId, permission, event, data) => {
+  getIO().to(`tenant:${tenantId}:permission:${permission}`).emit(event, data);
+};
+
+export const disconnectUserSockets = (userId) => {
+  io?.in(`user:${userId}`).disconnectSockets(true);
+};
+
+export const disconnectSessionSockets = (userId, sessionId) => {
+  if (sessionId) io?.in(`session:${userId}:${sessionId}`).disconnectSockets(true);
+};
+
+export const disconnectTenantSockets = (tenantId) => {
+  io?.in(`tenant:${tenantId}`).disconnectSockets(true);
+};
+
 export const emitToUser = (userId, event, data) => {
   getIO().to(`user:${userId}`).emit(event, data);
 };
@@ -93,4 +149,5 @@ export const emitToTenantRoles = (tenantId, roles, event, data) => {
 };
 
 export const emitToWorkers = (tenantId, event, data) =>
-  emitToTenantRoles(tenantId, ['store_owner', 'staff', 'packer', 'delivery'], event, data);
+  emitToTenantRoles(tenantId, ['store_owner', 'staff', 'packer', 'delivery'], event,
+    ['order:updated', 'packing:updated'].includes(event) ? {} : data);

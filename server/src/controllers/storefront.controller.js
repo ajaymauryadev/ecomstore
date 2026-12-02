@@ -13,8 +13,9 @@ import { AppError } from '../utils/AppError.js';
 import { sendSuccess, sendPaginated } from '../utils/response.js';
 import {
   generateTokens, hashToken, setRefreshCookie, getTokenExpiry,
+  verifyRefreshToken,
 } from '../utils/jwt.js';
-import { emitToTenant, emitToUser, emitToWorkers } from '../config/socket.js';
+import { emitToTenantPermission, emitToUser, emitToWorkers } from '../config/socket.js';
 import { notifyAdmin, notifyCustomer, notifyStaff, saveNewOrderNotifications, publishNotification } from '../services/notification.service.js';
 import { logAudit } from '../services/audit.service.js';
 import { calculateOrderQuote } from '../services/checkout.service.js';
@@ -40,10 +41,11 @@ import { hasPermission, PERMISSIONS } from '../constants/permissions.js';
 import StaffActivityLog from '../models/StaffActivityLog.js';
 import { actorSnapshot, recordOrderAction } from '../utils/orderAttribution.js';
 import { changeTags } from '../utils/changeTags.js';
+import { publicProduct } from '../utils/publicProduct.js';
 
 /* ─── Safe socket emit (no-op if socket not ready) ───── */
-const safeEmitTenant = (tenantId, event, data) => {
-  try { emitToTenant(tenantId, event, data); } catch {}
+const safeEmitTenant = (tenantId, permission, event, data) => {
+  try { emitToTenantPermission(tenantId, permission, event, data); } catch {}
 };
 const safeEmitUser = (userId, event, data) => {
   try { emitToUser(userId, event, data); } catch {}
@@ -67,6 +69,7 @@ const saveRefreshToken = async (userId, rawToken, req, session) => {
     userId,
     token: hashToken(rawToken),
     expiresAt: getTokenExpiry(rawToken),
+    sessionId: verifyRefreshToken(rawToken).sessionId,
     userAgent: req.headers['user-agent'],
     ip: req.ip,
   };
@@ -189,7 +192,7 @@ export const getStorefrontProducts = asyncHandler(async (req, res, next) => {
     Product.countDocuments(filter),
   ]);
 
-  sendPaginated(res, products, total, page, limit);
+  sendPaginated(res, products.map(publicProduct), total, page, limit);
 });
 
 export const getStorefrontProduct = asyncHandler(async (req, res, next) => {
@@ -213,7 +216,7 @@ export const getStorefrontProduct = asyncHandler(async (req, res, next) => {
     isOnline: true,
   }).limit(8).select('name images variants brand categoryId isFeatured').lean({ virtuals: true });
 
-  sendSuccess(res, { product, related });
+  sendSuccess(res, { product: publicProduct(product), related: related.map(publicProduct) });
 });
 
 export const getCartProducts = asyncHandler(async (req, res, next) => {
@@ -415,7 +418,7 @@ export const getFavorites = asyncHandler(async (req, res, next) => {
     isActive: true,
     isOnline: true,
   }).select('name images variants brand isFeatured categoryId').lean({ virtuals: true });
-  sendSuccess(res, { products });
+  sendSuccess(res, { products: products.map(publicProduct) });
 });
 
 /* ─────────────────────────────────────────────────────
@@ -550,12 +553,9 @@ export const createOrder = asyncHandler(async (req, res, next) => {
   req.skipSavedDataChange = replayed;
 
   if (!replayed) {
-    safeEmitTenant(store._id, 'order:new', {
+    safeEmitTenant(store._id, PERMISSIONS.ORDERS_VIEW, 'order:new', {
       orderId: order._id,
       orderNumber: order.orderNumber,
-      customerName: order.customerInfo.name,
-      amount: order.pricing.grandTotal,
-      paymentMethod,
       status: order.status,
     });
     orderNotifications.forEach(publishNotification);
@@ -627,7 +627,7 @@ export const cancelOrder = asyncHandler(async (req, res, next) => {
     return current;
   }, { req, tenantId: store._id });
 
-  safeEmitTenant(store._id, 'order:cancelled', {
+  safeEmitTenant(store._id, PERMISSIONS.ORDERS_VIEW, 'order:cancelled', {
     orderId: order._id,
     orderNumber: order.orderNumber,
     cancelledBy: 'customer',
@@ -691,11 +691,9 @@ export const submitPaymentProof = asyncHandler(async (req, res, next) => {
   }
   const updatedOrder = await Order.findOne({ _id: order._id, tenantId: store._id });
 
-  safeEmitTenant(store._id, 'order:payment_submitted', {
+  safeEmitTenant(store._id, PERMISSIONS.ORDERS_PAYMENT_VERIFY, 'order:payment_submitted', {
     orderId: order._id,
     orderNumber: order.orderNumber,
-    amount: order.pricing.grandTotal,
-    paymentMethod: order.paymentMethod,
   });
 
   sendSuccess(res, { order: customerOrderResponse(updatedOrder) });

@@ -46,7 +46,7 @@ export default function LiveUpdates() {
     let notificationUpdates = Promise.resolve();
     const refresh = (payload) => invalidate([
       ...orderViewTags(payload?.orderId),
-      ...(payload?.orderId ? [{ type: 'Packing', id: payload.orderId }] : []),
+      ...(payload?.orderId ? [{ type: 'Packing', id: payload.orderId }] : [{ type: 'Order' }, { type: 'Packing' }]),
     ]);
     const refreshPacking = (payload) => invalidate([
       ...(payload?.orderId ? [{ type: 'Packing', id: payload.orderId }] : [{ type: 'Packing' }]),

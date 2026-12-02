@@ -47,7 +47,13 @@ export default function SocketProvider({ children }) {
         setSocket(connection);
         connection.onAny(publish);
         connection.on('connect', () => { setConnected(true); publish('connect'); });
-        connection.on('disconnect', () => { setConnected(false); publish('disconnect'); });
+        connection.on('disconnect', (reason) => {
+          setConnected(false);
+          publish('disconnect');
+          // A permission update closes old rooms; one fresh handshake can join
+          // only the rooms the account is still allowed to use.
+          if (!disposed && reason === 'io server disconnect') connection.connect();
+        });
         connection.on('connect_error', () => setConnected(false));
       } catch {
         // Offline startup can retry when connectivity returns. Revision probes

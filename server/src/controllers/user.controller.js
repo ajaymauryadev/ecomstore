@@ -7,7 +7,7 @@ import { sendSuccess, sendPaginated } from '../utils/response.js';
 import { canAssignPermissions } from '../constants/permissions.js';
 import { runInTransaction } from '../utils/transaction.js';
 import { escapeRegex, parsePagination } from '../utils/query.js';
-import { emitToUser } from '../config/socket.js';
+import { emitToUser, disconnectUserSockets } from '../config/socket.js';
 import { logAudit } from '../services/audit.service.js';
 
 const STAFF_ROLES = new Set(['staff', 'packer', 'delivery']);
@@ -80,6 +80,7 @@ export const updateStaffMember = asyncHandler(async (req, res, next) => {
     }
   });
   try { emitToUser(user._id, 'user:updated', { user: user.toJSON() }); } catch {}
+  if (wasActive !== user.isActive || req.body.permissions !== undefined) disconnectUserSockets(user._id);
   await logAudit({ tenantId: req.tenantId, action: 'staff_action', user: req.user,
     resource: { type: 'User', id: user._id, label: user.name },
     description: 'Staff profile, permissions or account status updated', req });
@@ -99,6 +100,7 @@ export const deleteStaffMember = asyncHandler(async (req, res, next) => {
       await Store.updateOne({ _id: req.tenantId }, { $inc: { staffCount: -1 } }, { session });
     });
   }
+  disconnectUserSockets(user._id);
   sendSuccess(res, { user });
 });
 

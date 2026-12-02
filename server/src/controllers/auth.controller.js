@@ -13,6 +13,7 @@ import {
   getTokenExpiry,
 } from '../utils/jwt.js';
 import { logAudit } from '../services/audit.service.js';
+import { disconnectSessionSockets, disconnectUserSockets } from '../config/socket.js';
 import { runInTransaction } from '../utils/transaction.js';
 
 const saveRefreshToken = async (userId, rawToken, req, session, sessionId) => {
@@ -23,7 +24,7 @@ const saveRefreshToken = async (userId, rawToken, req, session, sessionId) => {
     expiresAt: getTokenExpiry(rawToken),
     userAgent: req.headers['user-agent'],
     ip: req.ip,
-    ...(sessionId && { sessionId }),
+    sessionId: sessionId ?? verifyRefreshToken(rawToken).sessionId,
   };
   if (session) return RefreshToken.create([values], { session });
   return RefreshToken.create(values);
@@ -142,13 +143,14 @@ export const refreshToken = asyncHandler(async (req, res, next) => {
           : 'Refresh token reuse was detected. Please log in again.',
         statusCode: parallelRotation ? 409 : 401,
         preserveCookie: parallelRotation,
+        revokedSessionId: parallelRotation ? null : stored.sessionId,
       };
     }
 
     const user = await User.findById(decoded.userId).select('+tokenVersion').session(session);
     if (!user || !user.isActive || user.changedPasswordAfter(decoded.iat)) {
       await RefreshToken.updateMany({ userId: decoded.userId }, { isRevoked: true }, { session });
-      return { failure: 'Session is no longer valid. Please log in again.', statusCode: 401 };
+      return { failure: 'Session is no longer valid. Please log in again.', statusCode: 401, revokedUserId: decoded.userId };
     }
 
     let store = null;
@@ -161,13 +163,13 @@ export const refreshToken = asyncHandler(async (req, res, next) => {
       }).select('name slug branding settings subscription').session(session);
       if (!store) {
         await RefreshToken.updateMany({ userId: user._id }, { isRevoked: true }, { session });
-        return { failure: 'Store is unavailable or its subscription has expired.', statusCode: 403 };
+        return { failure: 'Store is unavailable or its subscription has expired.', statusCode: 403, revokedUserId: decoded.userId };
       }
     }
 
     const rememberMe = Boolean(decoded.rememberMe);
-    const tokens = generateTokens(user, { rememberMe });
     stored.sessionId ||= stored._id.toString();
+    const tokens = generateTokens(user, { rememberMe, sessionId: stored.sessionId });
     stored.isRevoked = true;
     stored.rotatedAt = now;
     stored.replacedByTokenHash = hashToken(tokens.refreshToken);
@@ -177,6 +179,8 @@ export const refreshToken = asyncHandler(async (req, res, next) => {
   });
 
   if (result.failure) {
+    if (result.revokedSessionId) disconnectSessionSockets(decoded.userId, result.revokedSessionId);
+    if (result.revokedUserId) disconnectUserSockets(result.revokedUserId);
     if (!result.preserveCookie) clearRefreshCookie(res);
     return next(new AppError(result.failure, result.statusCode));
   }
@@ -190,7 +194,8 @@ export const logout = asyncHandler(async (req, res) => {
 
   if (raw) {
     const hashed = hashToken(raw);
-    await RefreshToken.findOneAndUpdate({ token: hashed }, { isRevoked: true });
+    const revoked = await RefreshToken.findOneAndUpdate({ token: hashed }, { isRevoked: true });
+    if (revoked) disconnectSessionSockets(revoked.userId, revoked.sessionId);
   }
 
   clearRefreshCookie(res);
@@ -223,6 +228,7 @@ export const updatePassword = asyncHandler(async (req, res, next) => {
     return tokens;
   });
   setRefreshCookie(res, refreshToken);
+  disconnectUserSockets(user._id);
 
   sendSuccess(res, { user: sanitizeUser(user), accessToken });
 });

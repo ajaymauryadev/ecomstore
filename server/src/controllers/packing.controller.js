@@ -7,7 +7,7 @@ import StaffActivityLog from '../models/StaffActivityLog.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { AppError } from '../utils/AppError.js';
 import { sendSuccess, sendPaginated } from '../utils/response.js';
-import { emitToTenant, emitToUser, emitToWorkers } from '../config/socket.js';
+import { emitToTenantPermission, emitToUser, emitToWorkers } from '../config/socket.js';
 import { notifyAdmin, notifyStaff } from '../services/notification.service.js';
 import { logAudit } from '../services/audit.service.js';
 import { isHighValue } from '../models/PackingSession.js';
@@ -28,8 +28,8 @@ const refreshPacking = (req) => {
   try { emitToWorkers(req.tenantId, 'packing:updated', { orderId: req.params.orderId }); } catch {}
 };
 
-const safeEmitTenant = (tenantId, event, data) => {
-  try { emitToTenant(tenantId, event, data); } catch {}
+const safeEmitTenant = (tenantId, permission, event, data) => {
+  try { emitToTenantPermission(tenantId, permission, event, data); } catch {}
 };
 const safeEmitUser = (userId, event, data) => {
   try { emitToUser(userId, event, data); } catch {}
@@ -312,7 +312,7 @@ export const updateItemStatus = asyncHandler(async (req, res, next) => {
   }, { req });
 
   if (!result.replayed && action === 'missing' && result.item.isHighValue) {
-    safeEmitTenant(req.tenantId, 'packing:high_value_missing', {
+    safeEmitTenant(req.tenantId, PERMISSIONS.PACKING_VERIFY, 'packing:high_value_missing', {
       orderId: result.session.orderId,
       orderNumber: result.session.orderNumber,
       staffName: req.user.name,
@@ -462,7 +462,7 @@ export const completePackingSession = asyncHandler(async (req, res) => {
     return { packing, totalPacked, totalMissing, highValueMissingCount };
   }, { req });
 
-  safeEmitTenant(req.tenantId, 'packing:completed', {
+  safeEmitTenant(req.tenantId, PERMISSIONS.PACKING_VERIFY, 'packing:completed', {
     orderId: result.packing.orderId,
     orderNumber: result.packing.orderNumber,
     staffName: req.user.name,

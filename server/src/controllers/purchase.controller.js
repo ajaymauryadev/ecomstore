@@ -4,12 +4,13 @@ import Product from '../models/Product.js';
 import StockLedger from '../models/StockLedger.js';
 import Supplier from '../models/Supplier.js';
 import { AppError } from '../utils/AppError.js';
-import { emitToTenant } from '../config/socket.js';
+import { emitToTenantPermission } from '../config/socket.js';
 import { logAudit } from '../services/audit.service.js';
 import { submitMutation } from '../services/mutationSubmission.service.js';
 import { PAYMENT_METHODS, postSupplierPayment, recordPurchaseOpening } from '../services/supplierAccounting.service.js';
 import { assertPositiveInteger, fromMinorUnits, toMinorUnits } from '../utils/money.js';
 import { escapeRegex, parsePagination } from '../utils/query.js';
+import { PERMISSIONS } from '../constants/permissions.js';
 
 /* ─── Helper: update stock + create ledger entry ──── */
 async function applyPurchaseStock(items, tenantId, userId, purchaseId, session) {
@@ -142,7 +143,7 @@ export const createPurchase = async (req, res, next) => {
 
     for (const { product, variant, newStock } of replayed ? [] : stockUpdates) {
       if (newStock <= variant.lowStockLimit) {
-        try { emitToTenant(req.tenantId.toString(), 'stock:low', {
+        try { emitToTenantPermission(req.tenantId.toString(), PERMISSIONS.INVENTORY_VIEW, 'stock:low', {
           productId: product._id,
           productName: product.name,
           variantId: variant._id,

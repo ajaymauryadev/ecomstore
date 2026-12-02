@@ -1,4 +1,5 @@
 import Store from '../models/Store.js';
+import { disconnectTenantSockets } from '../config/socket.js';
 import User from '../models/User.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { AppError } from '../utils/AppError.js';
@@ -98,6 +99,7 @@ export const toggleStoreStatus = asyncHandler(async (req, res, next) => {
 
   store.isActive = !store.isActive;
   await store.save();
+  if (!store.isActive) disconnectTenantSockets(store._id);
 
   sendSuccess(res, { store });
 });

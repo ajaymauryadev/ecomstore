@@ -98,6 +98,15 @@ describe('live query refreshes', () => {
     expect(read).toHaveBeenCalledTimes(affected.length + 2);
   });
 
+  test('minimal order invalidation refreshes open order and packing details', async () => {
+    const details = [{ type: 'Order', id: 'admin-one' }, { type: 'Packing', id: 'one' }];
+    await subscribe([...details, { type: 'Product', id: 'unrelated' }]);
+    receive('order:updated', {});
+    await flush();
+    expect(read.mock.calls.map(([tag]) => tag)).toEqual(expect.arrayContaining(details));
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
   test('reconnect requests a revision probe without blindly refetching business views', async () => {
     const tags = [{ type: 'Packing', id: 'missed-order' }, { type: 'CurrentUser' }, { type: 'Order', id: 'ADMIN_LIST' }];
     await subscribe(tags);

@@ -2,13 +2,14 @@ import mongoose from 'mongoose';
 import Product from '../models/Product.js';
 import StockLedger, { ADJUSTMENT_REASONS } from '../models/StockLedger.js';
 import { AppError } from '../utils/AppError.js';
-import { emitToTenant } from '../config/socket.js';
+import { emitToTenantPermission } from '../config/socket.js';
 import { notifyAdmin } from '../services/notification.service.js';
 import { logAudit } from '../services/audit.service.js';
 import { submitMutation } from '../services/mutationSubmission.service.js';
 import { assertPositiveInteger } from '../utils/money.js';
 import { escapeRegex, parsePagination } from '../utils/query.js';
 import { inventoryStockExpression } from '../utils/inventoryQuery.js';
+import { PERMISSIONS } from '../constants/permissions.js';
 
 /* ─── Inventory dashboard ─────────────────────────── */
 export const getInventoryDashboard = async (req, res, next) => {
@@ -218,7 +219,7 @@ export const adjustStock = async (req, res, next) => {
     });
 
     if (!replayed && details.balanceAfter > 0 && details.balanceAfter <= details.lowStockLimit) {
-      try { emitToTenant(req.tenantId.toString(), 'stock:low', details); }
+      try { emitToTenantPermission(req.tenantId.toString(), PERMISSIONS.INVENTORY_VIEW, 'stock:low', details); }
       catch { /* The committed inbox and revision recover a missed hint. */ }
     }
     res.json({

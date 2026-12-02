@@ -9,7 +9,7 @@ import { emitToWorkers } from '../config/socket.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { AppError } from '../utils/AppError.js';
 import { sendSuccess, sendPaginated } from '../utils/response.js';
-import { emitToTenant } from '../config/socket.js';
+import { emitToTenantPermission } from '../config/socket.js';
 import { logAudit } from '../services/audit.service.js';
 import { submitOrder } from '../services/orderSubmission.service.js';
 import { reserveOrderStock } from '../services/stock.service.js';
@@ -21,7 +21,7 @@ import { snapshotRefundLines } from '../utils/refundAmounts.js';
 import { accountingDateFilter } from '../utils/accountingDay.js';
 
 const safeEmit = (tenantId, event, data) => {
-  try { emitToTenant(tenantId, event, data); } catch {}
+  try { emitToTenantPermission(tenantId, PERMISSIONS.ORDERS_VIEW, event, data); } catch {}
 };
 
 const VALID_PAYMENT_METHODS = new Set(['counter', 'upi_id', 'credit']);

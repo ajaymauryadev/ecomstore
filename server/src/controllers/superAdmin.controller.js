@@ -10,6 +10,7 @@ import { sendSuccess, sendPaginated } from '../utils/response.js';
 import { logAudit } from '../services/audit.service.js';
 import { runInTransaction } from '../utils/transaction.js';
 import { escapeRegex, parsePagination } from '../utils/query.js';
+import { disconnectTenantSockets } from '../config/socket.js';
 
 export const getSystemStats = asyncHandler(async (req, res) => {
   const [
@@ -137,6 +138,7 @@ export const updateStoreSubscription = asyncHandler(async (req, res, next) => {
   if (isActive !== undefined) store.subscription.isActive = isActive;
   if (paymentRef) store.subscription.paymentRef = paymentRef;
   await store.save();
+  if (!store.subscription.isActive || store.subscription.expiresAt <= new Date()) disconnectTenantSockets(store._id);
 
   await logAudit({ tenantId: store._id, action: 'plan_changed', user: req.user, description: `Subscription updated: plan=${plan || store.subscription.plan}, expires=${expiresAt || store.subscription.expiresAt}`, req });
 
@@ -148,6 +150,7 @@ export const toggleStoreStatus = asyncHandler(async (req, res, next) => {
   if (!store) return next(new AppError('Store not found.', 404));
   store.isActive = !store.isActive;
   await store.save();
+  if (!store.isActive) disconnectTenantSockets(store._id);
   await logAudit({ tenantId: store._id, action: 'store_updated', user: req.user, description: `Store ${store.isActive ? 'activated' : 'deactivated'}`, req });
   sendSuccess(res, { store });
 });

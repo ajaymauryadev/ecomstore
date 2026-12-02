@@ -4,6 +4,7 @@ import { io as connectSocket } from 'socket.io-client';
 import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import sharp from 'sharp';
+import jwt from 'jsonwebtoken';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { mkdtemp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -131,7 +132,12 @@ const fixture = async () => {
   for (const [key, id] of Object.entries(ids)) {
     if (key.startsWith('store')) continue;
     const user = await User.findById(id).select('+tokenVersion');
-    tokens[key] = generateTokens(user).accessToken;
+    const { accessToken } = generateTokens(user);
+    tokens[key] = accessToken;
+    await mongoose.connection.collection('refreshtokens').insertOne({
+      userId: id, token: randomUUID(), sessionId: jwt.decode(accessToken).sessionId,
+      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), isRevoked: false,
+    });
   }
 };
 
@@ -959,6 +965,39 @@ describe('customer delivery journey', () => {
 });
 
 describe('Socket.IO transport and tenant delivery', () => {
+  test('public product responses recursively exclude internal costs and business fields', async () => {
+    const { product, variant } = await createProduct();
+    product.variants.id(variant._id).wholesalePrice = 80;
+    product.variants.id(variant._id).sku = 'PRIVATE-SKU';
+    await product.save();
+    const root = '/api/v1/storefront/store-alpha';
+    const related = await createProduct({ name: 'Related rice' });
+    related.product.variants[0].wholesalePrice = 75;
+    await related.product.save();
+    await request(app).post(root + '/customer/favorites').set(auth(tokens.customerA))
+      .send({ productId: String(product._id) }).expect(200);
+    const responses = [
+      await request(app).get(root + '/products').expect(200),
+      await request(app).get(root + '/products/' + product._id).expect(200),
+      await request(app).post(root + '/cart/products').send({ productIds: [String(product._id)] }).expect(200),
+      await request(app).get(root + '/customer/favorites').set(auth(tokens.customerA)).expect(200),
+    ];
+    expect(responses[1].body.data.related).toHaveLength(1);
+    expect(responses[3].body.data.products).toHaveLength(1);
+    const walk = (value) => {
+      if (Array.isArray(value)) return value.forEach(walk);
+      if (!value || typeof value !== 'object') return;
+      for (const [key, child] of Object.entries(value)) {
+        expect(key).not.toMatch(/purchasePrice|wholesalePrice|unitCost|margin|sku|barcode|tenantId|_catalog/i);
+        walk(child);
+      }
+    };
+    responses.forEach((response) => walk(response.body.data));
+    expect(responses[1].body.data.product.variants[0]).toMatchObject({ retailPrice: 100, offerPrice: 90, sellingPrice: 90 });
+    const owner = await request(app).get('/api/v1/products/' + product._id).set(auth(tokens.ownerA)).expect(200);
+    expect(JSON.stringify(owner.body)).toContain('purchasePrice');
+  });
+
   test.each(['polling', 'websocket'])('authenticates and delivers POS events over %s', async (transport) => {
     const { initSocket, emitToTenant } = await import('../src/config/socket.js');
     const server = createServer(app);
@@ -996,6 +1035,83 @@ describe('Socket.IO transport and tenant delivery', () => {
       expect(foreignEvent).not.toHaveBeenCalled();
     } finally {
       for (const socket of [owner, foreign, guest]) socket.disconnect();
+      await io.close();
+    }
+  });
+
+  test('scopes order signals by permission and disconnects revoked sessions and stores', async () => {
+    const { initSocket, emitToTenantPermission } = await import('../src/config/socket.js');
+    const { PERMISSIONS } = await import('../src/constants/permissions.js');
+    const server = createServer(app);
+    const io = initSocket(server);
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const url = `http://127.0.0.1:${server.address().port}`;
+    const client = (key) => connectSocket(url, { auth: { token: tokens[key] }, transports: ['websocket'], autoConnect: false, reconnection: false });
+    const [owner, packer, foreign] = ['ownerA', 'packer', 'ownerB'].map(client);
+    try {
+      const ready = [owner, packer, foreign].map((socket) => once(socket, 'connect'));
+      [owner, packer, foreign].forEach((socket) => socket.connect());
+      await Promise.all(ready);
+      const excluded = vi.fn();
+      packer.on('order:new', excluded);
+      foreign.on('order:new', excluded);
+      const delivered = once(owner, 'order:new', { signal: AbortSignal.timeout(3000) });
+      emitToTenantPermission(ids.storeA, PERMISSIONS.ORDERS_VIEW, 'order:new', { orderId: 'allowed' });
+      expect((await delivered)[0]).toEqual({ orderId: 'allowed' });
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(excluded).not.toHaveBeenCalled();
+
+      const session = jwt.decode(tokens.ownerA).sessionId;
+      const disconnected = once(owner, 'disconnect', { signal: AbortSignal.timeout(3000) });
+      await mongoose.connection.collection('refreshtokens').updateMany({ userId: ids.ownerA, sessionId: session }, { $set: { isRevoked: true } });
+      const { disconnectSessionSockets } = await import('../src/config/socket.js');
+      disconnectSessionSockets(ids.ownerA, session);
+      await disconnected;
+
+      const rejected = once(owner, 'connect_error', { signal: AbortSignal.timeout(3000) });
+      owner.connect();
+      expect((await rejected)[0].message).toBe('Invalid or expired token');
+
+      const foreignDisconnected = once(foreign, 'disconnect', { signal: AbortSignal.timeout(3000) });
+      const { disconnectTenantSockets } = await import('../src/config/socket.js');
+      disconnectTenantSockets(ids.storeB);
+      await foreignDisconnected;
+    } finally {
+      [owner, packer, foreign].forEach((socket) => socket.disconnect());
+      await io.close();
+    }
+  });
+
+  test('staff permission and store suspension endpoints close affected live sockets', async () => {
+    const { initSocket } = await import('../src/config/socket.js');
+    const server = createServer(app);
+    const io = initSocket(server);
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const url = `http://127.0.0.1:${server.address().port}`;
+    const client = (key) => connectSocket(url, { auth: { token: tokens[key] }, transports: ['websocket'], autoConnect: false, reconnection: false });
+    const staff = client('staff');
+    const owner = client('ownerA');
+    const foreign = client('ownerB');
+    try {
+      const ready = [staff, owner, foreign].map((socket) => once(socket, 'connect'));
+      [staff, owner, foreign].forEach((socket) => socket.connect());
+      await Promise.all(ready);
+      const staffClosed = once(staff, 'disconnect', { signal: AbortSignal.timeout(3000) });
+      await request(app).patch('/api/v1/users/staff/' + ids.staff).set(auth(tokens.ownerA))
+        .send({ permissions: ['packing.view'] }).expect(200);
+      await staffClosed;
+      const ownerClosed = once(owner, 'disconnect', { signal: AbortSignal.timeout(3000) });
+      await request(app).patch('/api/v1/super-admin/stores/' + ids.storeA + '/toggle')
+        .set(auth(tokens.superAdmin)).expect(200);
+      await ownerClosed;
+      expect(foreign.connected).toBe(true);
+      const denied = once(owner, 'connect_error', { signal: AbortSignal.timeout(3000) });
+      owner.connect();
+      expect((await denied)[0].message).toBe('Invalid or expired token');
+    } finally {
+      [staff, owner, foreign].forEach((socket) => socket.disconnect());
       await io.close();
     }
   });
