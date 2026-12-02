@@ -2,6 +2,7 @@ import Store from '../models/Store.js';
 import { disconnectTenantSockets } from '../config/socket.js';
 import User from '../models/User.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { evaluateStoredPolicy } from '../services/storePolicy.service.js';
 import { AppError } from '../utils/AppError.js';
 import { sendSuccess, sendPaginated } from '../utils/response.js';
 import { hasPermission, PERMISSIONS } from '../constants/permissions.js';
@@ -86,18 +87,23 @@ export const updateMyStore = asyncHandler(async (req, res, next) => {
 });
 
 export const getStoreBySlug = asyncHandler(async (req, res, next) => {
-  const store = await Store.findOne({ slug: req.params.slug, isActive: true }).select(
-    'name slug branding settings.currency settings.allowCustomerOrders contact address'
-  );
+  const store = await Store.findOne({ slug: req.params.slug });
   if (!store) return next(new AppError('Store not found.', 404));
-  sendSuccess(res, { store });
+  const decision = await evaluateStoredPolicy(store, { activity: 'browse' });
+  if (!decision.allowed) return next(new AppError('Store not found.', 404));
+  const orderingAvailable = (await evaluateStoredPolicy(store, { activity: 'order' })).allowed;
+  const { _id, name, slug, branding, contact, address } = store;
+  sendSuccess(res, { store: { _id, name, slug, branding, contact, address,
+    settings: { currency: store.settings?.currency, allowCustomerOrders: orderingAvailable } } });
 });
 
 export const toggleStoreStatus = asyncHandler(async (req, res, next) => {
   const store = await Store.findById(req.params.id);
   if (!store) return next(new AppError('Store not found.', 404));
 
+  if (store.administrativeStatus === 'archived') return next(new AppError('Archived store requires an explicit restore.', 409));
   store.isActive = !store.isActive;
+  store.administrativeStatus = store.isActive ? 'active' : 'suspended';
   await store.save();
   if (!store.isActive) disconnectTenantSockets(store._id);
 

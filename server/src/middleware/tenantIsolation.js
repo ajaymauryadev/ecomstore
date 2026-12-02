@@ -2,6 +2,7 @@ import Store from '../models/Store.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { resolveStoreTimeZone } from '../utils/accountingDay.js';
+import { businessRequestPolicy, evaluateStoredPolicy } from '../services/storePolicy.service.js';
 
 export const tenantIsolation = asyncHandler(async (req, res, next) => {
   if (req.user?.role === 'super_admin') return next();
@@ -10,18 +11,13 @@ export const tenantIsolation = asyncHandler(async (req, res, next) => {
 
   if (!tenantId) return next(new AppError('Tenant context required.', 403));
 
-  if (req.store) {
-    req.storeTimeZone = resolveStoreTimeZone(req.store.settings?.timezone);
-    return next();
-  }
-
-  const store = await Store.findById(tenantId).select('_id name slug isActive subscription settings.timezone');
+  const store = req.store ?? await Store.findById(tenantId);
   if (!store) return next(new AppError('Store not found.', 404));
-  if (!store.isActive) return next(new AppError('Store is deactivated.', 403));
-  if (!store.subscription?.isActive) return next(new AppError('Store subscription expired.', 402));
-  if (store.subscription?.expiresAt && store.subscription.expiresAt <= new Date()) {
-    return next(new AppError('Store subscription expired.', 402));
+  if (req.params.slug && store.slug !== req.params.slug) {
+    return next(new AppError('Store not found.', 404));
   }
+  const decision = await evaluateStoredPolicy(store, businessRequestPolicy(req));
+  if (!decision.allowed) return next(new AppError(decision.reason, decision.status));
 
   req.store = store;
   req.tenantId = store._id;

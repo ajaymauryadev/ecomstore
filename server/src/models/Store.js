@@ -90,7 +90,8 @@ const storeSchema = new mongoose.Schema(
     subscription: {
       plan: {
         type: String,
-        enum: ['trial', 'basic', 'premium', 'enterprise', 'free', 'starter', 'pro'],
+        enum: ['trial', 'basic', 'premium', 'enterprise', 'free', 'starter', 'pro',
+          'monthly', 'yearly', 'custom', 'temporary_free', 'lifetime_free'],
         default: 'trial',
       },
       planId: { type: mongoose.Schema.Types.ObjectId, ref: 'Plan' },
@@ -100,6 +101,10 @@ const storeSchema = new mongoose.Schema(
         default: () => new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
       },
       isActive: { type: Boolean, default: true },
+      lifetimeFree: { type: Boolean, default: false },
+      price: { type: Number, default: null, min: 0 },
+      currency: { type: String, enum: ['INR'], default: 'INR' },
+      renewedAt: { type: Date, default: null },
       paymentRef: { type: String },
     },
     moduleSettings: {
@@ -125,6 +130,9 @@ const storeSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    administrativeStatus: { type: String, enum: ['active', 'suspended', 'archived'], default: 'active' },
+    publicStorefrontEnabled: { type: Boolean, default: true },
+    onlineOrderingEnabled: { type: Boolean, default: true },
     staffCount: {
       type: Number,
       default: 0,
@@ -166,11 +174,24 @@ storeSchema.pre('validate', function validateFinancialSettings(next) {
   if (Number(this.taxSettings?.cgstPercent || 0) + Number(this.taxSettings?.sgstPercent || 0) > 100) {
     return next(new Error('Combined GST percentage cannot exceed 100'));
   }
+  if (this.subscription?.lifetimeFree &&
+      (this.subscription.plan !== 'lifetime_free' || this.subscription.expiresAt != null)) {
+    return next(new Error('Lifetime-free grants require the lifetime_free plan with no expiration'));
+  }
+  if (this.subscription?.plan === 'lifetime_free' && !this.subscription.lifetimeFree) {
+    return next(new Error('Lifetime-free plan requires an explicit lifetime-free grant'));
+  }
+  if (!this.subscription?.lifetimeFree && !this.subscription?.expiresAt) {
+    return next(new Error('Term subscriptions require an expiration date'));
+  }
   next();
 });
 
 storeSchema.virtual('isSubscriptionValid').get(function () {
-  return this.subscription.isActive && this.subscription.expiresAt > new Date();
+  return this.subscription.isActive &&
+    (this.subscription.lifetimeFree === true && this.subscription.plan === 'lifetime_free'
+      ? this.subscription.expiresAt == null
+      : this.subscription.expiresAt > new Date());
 });
 
 const Store = mongoose.model('Store', storeSchema);

@@ -3,6 +3,7 @@ import Store from '../models/Store.js';
 import Organization from '../models/Organization.js';
 import StoreMembership from '../models/StoreMembership.js';
 import { hasCurrentStoreAccess } from '../services/storeMembership.service.js';
+import { evaluateStoredPolicy } from '../services/storePolicy.service.js';
 import RefreshToken from '../models/RefreshToken.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { AppError } from '../utils/AppError.js';
@@ -40,6 +41,10 @@ const sanitizeUser = (user) => {
   delete obj.__v;
   return obj;
 };
+const authStore = (store) => store && ({
+  _id: store._id, name: store.name, slug: store.slug, branding: store.branding,
+  settings: store.settings, subscription: store.subscription,
+});
 
 export const register = asyncHandler(async (req, res, next) => {
   const { name, email, password, phone, storeName, storeSlug, rememberMe = false } = req.body;
@@ -101,13 +106,9 @@ export const login = asyncHandler(async (req, res, next) => {
 
   let store = null;
   if (user.tenantId) {
-    store = await Store.findOne({
-      _id: user.tenantId,
-      isActive: true,
-      'subscription.isActive': true,
-      'subscription.expiresAt': { $gt: new Date() },
-    }).select('name slug branding settings subscription ownerId organizationId');
-    if (!store) return next(new AppError('Store is unavailable or its subscription has expired.', 403));
+    store = await Store.findById(user.tenantId);
+    const decision = await evaluateStoredPolicy(store, { activity: 'read' });
+    if (!decision.allowed) return next(new AppError(decision.reason, decision.status));
     if (user.role !== 'customer' && !await hasCurrentStoreAccess(user, store)) {
       return next(new AppError('Store membership is unavailable.', 403));
     }
@@ -121,7 +122,7 @@ export const login = asyncHandler(async (req, res, next) => {
     await logAudit({ tenantId: user.tenantId, action: 'admin_login', user: { _id: user._id, name: user.name, role: user.role }, description: `${user.role} login`, req });
   }
 
-  sendSuccess(res, { user: sanitizeUser(user), accessToken, store });
+  sendSuccess(res, { user: sanitizeUser(user), accessToken, store: authStore(store) });
 });
 
 export const refreshToken = asyncHandler(async (req, res, next) => {
@@ -168,15 +169,11 @@ export const refreshToken = asyncHandler(async (req, res, next) => {
 
     let store = null;
     if (user.tenantId) {
-      store = await Store.findOne({
-        _id: user.tenantId,
-        isActive: true,
-        'subscription.isActive': true,
-        'subscription.expiresAt': { $gt: now },
-      }).select('name slug branding settings subscription ownerId organizationId').session(session);
-      if (!store) {
+      store = await Store.findById(user.tenantId).session(session);
+      const decision = await evaluateStoredPolicy(store, { activity: 'read' });
+      if (!decision.allowed) {
         await RefreshToken.updateMany({ userId: user._id }, { isRevoked: true }, { session });
-        return { failure: 'Store is unavailable or its subscription has expired.', statusCode: 403, revokedUserId: decoded.userId };
+        return { failure: decision.reason, statusCode: decision.status, revokedUserId: decoded.userId };
       }
       if (user.role !== 'customer' && !await hasCurrentStoreAccess(user, store, session)) {
         await RefreshToken.updateMany({ userId: user._id }, { isRevoked: true }, { session });
@@ -203,7 +200,7 @@ export const refreshToken = asyncHandler(async (req, res, next) => {
   }
 
   setRefreshCookie(res, result.refreshToken, { rememberMe: result.rememberMe });
-  sendSuccess(res, { user: sanitizeUser(result.user), accessToken: result.accessToken, store: result.store });
+  sendSuccess(res, { user: sanitizeUser(result.user), accessToken: result.accessToken, store: authStore(result.store) });
 });
 
 export const logout = asyncHandler(async (req, res) => {

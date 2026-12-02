@@ -5,6 +5,7 @@ import { requireRole } from '../middleware/roleCheck.js';
 import {
   getSystemStats, getStores, getStoreDetail, createStore,
   updateStoreSubscription, toggleStoreStatus, updateStoreModules,
+  updateStorePolicy, updateOrganizationStatus,
   updateStoreLimits, logSupportAccess, getSupportAccessLogs,
 } from '../controllers/superAdmin.controller.js';
 import { getAuditLogs } from '../controllers/auditLog.controller.js';
@@ -27,12 +28,23 @@ router.post('/stores', [
 ], createStore);
 router.get('/stores/:id', getStoreDetail);
 router.patch('/stores/:id/subscription', [
-  body('plan').optional().isIn(['trial', 'basic', 'premium', 'enterprise']),
+  body('plan').optional().isIn(['trial', 'basic', 'premium', 'enterprise', 'free', 'starter', 'pro',
+    'monthly', 'yearly', 'custom', 'temporary_free', 'lifetime_free']),
   body('expiresAt').optional().isISO8601(),
   body('isActive').optional().isBoolean().toBoolean(),
+  body('price').optional({ nullable: true }).isFloat({ min: 0 }).toFloat(),
   body('paymentRef').optional().isString().isLength({ max: 200 }),
   validate,
 ], updateStoreSubscription);
+router.patch('/stores/:id/policy', [
+  body('administrativeStatus').optional().isIn(['active', 'suspended', 'archived']),
+  body('publicStorefrontEnabled').optional().isBoolean().toBoolean(),
+  body('onlineOrderingEnabled').optional().isBoolean().toBoolean(),
+  validate,
+], updateStorePolicy);
+router.patch('/organizations/:id/status', [
+  body('status').isIn(['active', 'suspended']), validate,
+], updateOrganizationStatus);
 router.patch('/stores/:id/toggle', toggleStoreStatus);
 router.patch('/stores/:id/modules', [
   body('enabledModules').isArray({ max: 20 }),

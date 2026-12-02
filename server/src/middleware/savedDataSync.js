@@ -6,6 +6,7 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import { AppError } from '../utils/AppError.js';
 import { changeTags } from '../utils/changeTags.js';
 import { revisionScope, incrementSyncRevision } from '../services/syncRevision.service.js';
+import { evaluateStoredPolicy } from '../services/storePolicy.service.js';
 
 const pending = new Set();
 export const settleRevisionWrites = () => Promise.all([...pending]);
@@ -13,9 +14,18 @@ export const settleRevisionWrites = () => Promise.all([...pending]);
 export const getSyncRevision = asyncHandler(async (req, res) => {
   let tenantId = req.user?.tenantId;
   if (req.params.slug) {
-    const store = await Store.findOne({ slug: req.params.slug, isActive: true }).select('_id').lean();
+    const store = await Store.findOne({ slug: req.params.slug });
     if (!store) throw new AppError('Store unavailable.', 404);
+    const decision = await evaluateStoredPolicy(store, { activity: req.user ? 'read' : 'browse' });
+    if (!decision.allowed) throw new AppError(req.user ? decision.reason : 'Store unavailable.', req.user ? decision.status : 404);
+    if (req.user && String(req.user.tenantId ?? '') !== String(store._id)) {
+      throw new AppError('Store access denied.', 403);
+    }
     tenantId = store._id;
+  } else if (tenantId) {
+    const store = await Store.findById(tenantId);
+    const decision = await evaluateStoredPolicy(store, { activity: 'read' });
+    if (!decision.allowed) throw new AppError(decision.reason, decision.status);
   }
   const [saved, personal] = await Promise.all([
     SyncRevision.findById(revisionScope(tenantId)).lean(),

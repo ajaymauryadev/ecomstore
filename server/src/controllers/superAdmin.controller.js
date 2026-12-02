@@ -1,6 +1,7 @@
 import Store from '../models/Store.js';
 import Organization from '../models/Organization.js';
 import StoreMembership from '../models/StoreMembership.js';
+import { evaluateStoredPolicy } from '../services/storePolicy.service.js';
 import User from '../models/User.js';
 import Plan from '../models/Plan.js';
 import Order from '../models/Order.js';
@@ -130,24 +131,40 @@ export const createStore = asyncHandler(async (req, res, next) => {
 });
 
 export const updateStoreSubscription = asyncHandler(async (req, res, next) => {
-  const { plan, expiresAt, isActive, paymentRef } = req.body;
+  const { plan, expiresAt, isActive, paymentRef, price } = req.body;
   const store = await Store.findById(req.params.id);
   if (!store) return next(new AppError('Store not found.', 404));
 
   if (plan) {
     const planDoc = await Plan.findOne({ name: plan });
     store.subscription.plan = plan;
+    if (plan === 'lifetime_free') {
+      store.subscription.lifetimeFree = true;
+      store.subscription.expiresAt = null;
+    } else if (store.subscription.lifetimeFree) {
+      store.subscription.lifetimeFree = false;
+      if (!expiresAt) return next(new AppError('Expiration is required when ending lifetime-free access.', 400));
+    }
     if (planDoc) {
       store.subscription.planId = planDoc._id;
       store.moduleSettings.enabledModules = planDoc.modules;
       store.limits = { ...store.limits, ...planDoc.limits };
+    } else {
+      store.subscription.planId = null;
     }
   }
-  if (expiresAt) store.subscription.expiresAt = new Date(expiresAt);
+  if (expiresAt && store.subscription.lifetimeFree) {
+    return next(new AppError('Lifetime-free access cannot have an expiration date.', 400));
+  }
+  if (expiresAt) {
+    store.subscription.expiresAt = new Date(expiresAt);
+    store.subscription.renewedAt = new Date();
+  }
   if (isActive !== undefined) store.subscription.isActive = isActive;
   if (paymentRef) store.subscription.paymentRef = paymentRef;
+  if (price !== undefined) store.subscription.price = price;
   await store.save();
-  if (!store.subscription.isActive || store.subscription.expiresAt <= new Date()) disconnectTenantSockets(store._id);
+  if (!(await evaluateStoredPolicy(store, { activity: 'write' })).allowed) disconnectTenantSockets(store._id);
 
   await logAudit({ tenantId: store._id, action: 'plan_changed', user: req.user, description: `Subscription updated: plan=${plan || store.subscription.plan}, expires=${expiresAt || store.subscription.expiresAt}`, req });
 
@@ -157,11 +174,43 @@ export const updateStoreSubscription = asyncHandler(async (req, res, next) => {
 export const toggleStoreStatus = asyncHandler(async (req, res, next) => {
   const store = await Store.findById(req.params.id);
   if (!store) return next(new AppError('Store not found.', 404));
+  if (store.administrativeStatus === 'archived') return next(new AppError('Archived store requires an explicit restore.', 409));
   store.isActive = !store.isActive;
+  store.administrativeStatus = store.isActive ? 'active' : 'suspended';
   await store.save();
   if (!store.isActive) disconnectTenantSockets(store._id);
   await logAudit({ tenantId: store._id, action: 'store_updated', user: req.user, description: `Store ${store.isActive ? 'activated' : 'deactivated'}`, req });
   sendSuccess(res, { store });
+});
+
+export const updateStorePolicy = asyncHandler(async (req, res, next) => {
+  const store = await Store.findById(req.params.id);
+  if (!store) return next(new AppError('Store not found.', 404));
+  if (req.body.administrativeStatus !== undefined) {
+    store.administrativeStatus = req.body.administrativeStatus;
+    store.isActive = req.body.administrativeStatus === 'active';
+  }
+  if (req.body.publicStorefrontEnabled !== undefined) store.publicStorefrontEnabled = req.body.publicStorefrontEnabled;
+  if (req.body.onlineOrderingEnabled !== undefined) store.onlineOrderingEnabled = req.body.onlineOrderingEnabled;
+  await store.save();
+  if (!(await evaluateStoredPolicy(store, { activity: 'socket' })).allowed) disconnectTenantSockets(store._id);
+  await logAudit({ tenantId: store._id, action: 'store_updated', user: req.user,
+    description: `Store policy updated: status=${store.administrativeStatus}, storefront=${store.publicStorefrontEnabled}, ordering=${store.onlineOrderingEnabled}`, req });
+  sendSuccess(res, { store });
+});
+
+export const updateOrganizationStatus = asyncHandler(async (req, res, next) => {
+  const organization = await Organization.findById(req.params.id);
+  if (!organization) return next(new AppError('Organization not found.', 404));
+  organization.status = req.body.status;
+  await organization.save();
+  if (organization.status !== 'active') {
+    const stores = await Store.find({ organizationId: organization._id }).select('_id').lean();
+    for (const store of stores) disconnectTenantSockets(store._id);
+  }
+  await logAudit({ action: 'store_updated', user: req.user,
+    description: `Organization ${organization._id} status changed to ${organization.status}`, req });
+  sendSuccess(res, { organization });
 });
 
 export const updateStoreModules = asyncHandler(async (req, res, next) => {
@@ -179,6 +228,7 @@ export const updateStoreModules = asyncHandler(async (req, res, next) => {
     { new: true }
   );
   if (!store) return next(new AppError('Store not found.', 404));
+  disconnectTenantSockets(store._id);
   await logAudit({ tenantId: store._id, action: 'store_updated', user: req.user, description: `Modules updated: ${enabledModules.join(', ')}`, req });
   sendSuccess(res, { store });
 });

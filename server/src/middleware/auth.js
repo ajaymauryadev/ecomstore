@@ -4,6 +4,7 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import User from '../models/User.js';
 import Store from '../models/Store.js';
 import { hasCurrentStoreAccess } from '../services/storeMembership.service.js';
+import { evaluateStoredPolicy } from '../services/storePolicy.service.js';
 
 const accessVerification = Symbol('accessVerification');
 
@@ -39,11 +40,14 @@ export const protect = asyncHandler(async (req, res, next) => {
   if ((decoded.tenantId || null) !== userTenantId || decoded.role !== user.role) {
     return next(new AppError('Authentication context is no longer valid. Please log in again.', 401));
   }
-  if (user.tenantId && user.role !== 'customer') {
-    const store = await Store.findById(user.tenantId).select('_id ownerId organizationId');
-    if (!await hasCurrentStoreAccess(user, store)) {
+  if (user.tenantId) {
+    const store = await Store.findById(user.tenantId);
+    if (user.role !== 'customer' && !await hasCurrentStoreAccess(user, store)) {
       return next(new AppError('Store membership is unavailable.', 403));
     }
+    const decision = await evaluateStoredPolicy(store, { activity: 'read' });
+    if (!decision.allowed) return next(new AppError(decision.reason, decision.status));
+    req.store = store;
   }
 
   req.user = user;
@@ -57,15 +61,16 @@ export const optionalAuth = asyncHandler(async (req, res, next) => {
     if (!decoded) return next();
     const user = await User.findById(decoded.userId).select('+tokenVersion');
     const userTenantId = user?.tenantId?.toString() || null;
-    const store = user?.tenantId && user.role !== 'customer'
-      ? await Store.findById(user.tenantId).select('_id ownerId organizationId') : null;
+    const store = user?.tenantId ? await Store.findById(user.tenantId) : null;
     if (user?.isActive &&
         Number(decoded.tokenVersion || 0) === Number(user.tokenVersion || 0) &&
         !user.changedPasswordAfter(decoded.iat) &&
         (decoded.tenantId || null) === userTenantId && decoded.role === user.role &&
-        (!user.tenantId || user.role === 'customer' || await hasCurrentStoreAccess(user, store))) {
+        (!user.tenantId || ((user.role === 'customer' || await hasCurrentStoreAccess(user, store)) &&
+          (await evaluateStoredPolicy(store, { activity: 'read' })).allowed))) {
       req.user = user;
       req.tenantId = user.tenantId;
+      if (store) req.store = store;
     }
   } catch {
     // ignore — optional auth

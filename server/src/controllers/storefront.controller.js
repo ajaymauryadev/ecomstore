@@ -42,6 +42,7 @@ import StaffActivityLog from '../models/StaffActivityLog.js';
 import { actorSnapshot, recordOrderAction } from '../utils/orderAttribution.js';
 import { changeTags } from '../utils/changeTags.js';
 import { publicProduct } from '../utils/publicProduct.js';
+import { evaluateStoredPolicy } from '../services/storePolicy.service.js';
 
 /* ─── Safe socket emit (no-op if socket not ready) ───── */
 const safeEmitTenant = (tenantId, permission, event, data) => {
@@ -55,13 +56,9 @@ const refreshWorkers = (order) => {
 };
 
 /* ─── Internal helpers ────────────────────────────── */
-const findStore = async (slug) => {
-  return Store.findOne({
-    slug,
-    isActive: true,
-    'subscription.isActive': true,
-    'subscription.expiresAt': { $gt: new Date() },
-  }).select('_id ownerId name slug branding settings contact paymentSettings deliverySettings taxSettings orderSettings');
+const findStore = async (slug, activity = 'browse') => {
+  const store = await Store.findOne({ slug });
+  return (await evaluateStoredPolicy(store, { activity })).allowed ? store : null;
 };
 
 const saveRefreshToken = async (userId, rawToken, req, session) => {
@@ -84,6 +81,7 @@ const saveRefreshToken = async (userId, rawToken, req, session) => {
 export const getStorefrontInfo = asyncHandler(async (req, res, next) => {
   const store = await findStore(req.params.slug);
   if (!store) return next(new AppError('Store not found.', 404));
+  const orderingAvailable = (await evaluateStoredPolicy(store, { activity: 'order' })).allowed;
   sendSuccess(res, { store: {
     _id: store._id,
     name: store.name,
@@ -99,7 +97,7 @@ export const getStorefrontInfo = asyncHandler(async (req, res, next) => {
       sgstPercent: store.taxSettings?.sgstPercent,
     },
     orderSettings: {
-      isAcceptingOrders: store.orderSettings?.isAcceptingOrders,
+      isAcceptingOrders: orderingAvailable,
       allowGuest: false,
     },
   } });
@@ -312,7 +310,7 @@ export const customerRegister = asyncHandler(async (req, res, next) => {
 });
 
 export const customerLogin = asyncHandler(async (req, res, next) => {
-  const store = await findStore(req.params.slug);
+  const store = await findStore(req.params.slug, 'service');
   if (!store) return next(new AppError('Store not found.', 404));
 
   const { phone, password } = req.body;
@@ -426,7 +424,7 @@ export const getFavorites = asyncHandler(async (req, res, next) => {
    ──────────────────────────────────────────────────── */
 
 export const validateCoupon = asyncHandler(async (req, res, next) => {
-  const store = await findStore(req.params.slug);
+  const store = await findStore(req.params.slug, 'order');
   if (!store) return next(new AppError('Store not found.', 404));
   if (req.user && (req.user.role !== 'customer' || req.user.tenantId?.toString() !== store._id.toString())) {
     return next(new AppError('Coupon validation is not available for this account.', 403));
@@ -464,7 +462,7 @@ const BANK_METHODS = ['bank_transfer'];
 const ONLINE_PAYMENT_METHODS = [...UPI_METHODS, ...BANK_METHODS, 'gateway'];
 
 export const createOrder = asyncHandler(async (req, res, next) => {
-  const store = await findStore(req.params.slug);
+  const store = await findStore(req.params.slug, req.get('Idempotency-Key') ? 'service' : 'order');
   if (!store) return next(new AppError('Store not found.', 404));
   if (req.user.tenantId?.toString() !== store._id.toString()) {
     return next(new AppError('This account cannot place orders at this store.', 403));
@@ -487,6 +485,9 @@ export const createOrder = asyncHandler(async (req, res, next) => {
   const { order, replayed } = await submitOrder({
     req, tenantId: store._id, operation: 'storefront',
   }, async (session, { orderSubmission }) => {
+    const currentStore = await Store.findById(store._id).session(session);
+    const decision = await evaluateStoredPolicy(currentStore, { activity: 'order' });
+    if (!decision.allowed) throw new AppError(decision.reason, decision.status);
     if (store.orderSettings?.isAcceptingOrders === false) {
       throw new AppError('This store is not currently accepting orders.', 409);
     }
@@ -590,7 +591,7 @@ export const getOrders = asyncHandler(async (req, res, next) => {
 });
 
 export const getOrder = asyncHandler(async (req, res, next) => {
-  const store = await findStore(req.params.slug);
+  const store = await findStore(req.params.slug, 'service');
   if (!store) return next(new AppError('Store not found.', 404));
   const order = req.order;
   const paymentInfo = ONLINE_PAYMENT_METHODS.includes(order.paymentMethod) &&
@@ -601,7 +602,7 @@ export const getOrder = asyncHandler(async (req, res, next) => {
 });
 
 export const cancelOrder = asyncHandler(async (req, res, next) => {
-  const store = await findStore(req.params.slug);
+  const store = await findStore(req.params.slug, 'service');
   if (!store) return next(new AppError('Store not found.', 404));
   const order = await runInTransaction(async (session) => {
     const current = await Order.findOne({ _id: req.order._id, tenantId: store._id }).session(session);
@@ -637,7 +638,7 @@ export const cancelOrder = asyncHandler(async (req, res, next) => {
 });
 
 export const submitPaymentProof = asyncHandler(async (req, res, next) => {
-  const store = await findStore(req.params.slug);
+  const store = await findStore(req.params.slug, 'service');
   if (!store) return next(new AppError('Store not found.', 404));
   const order = await Order.findOne({ _id: req.order._id, tenantId: store._id })
     .select('+paymentProof.screenshotFile');

@@ -13,6 +13,19 @@ const shell = (name, code) => {
   return source;
 };
 
+test('precache excludes CSS-only JavaScript chunks removed from the build output', () => {
+  let source;
+  offlineShellPlugin().generateBundle.call({ emitFile: asset => { source = asset.source; } }, {}, {
+    'assets/app-aaaaaaaa.js': { code: 'app' },
+    'assets/marketing-bbbbbbbb.js': { code: '' },
+    'assets/marketing-cccccccc.css': { source: 'body{}' },
+    'index.html': { source: '<html></html>' },
+  });
+  expect(source).toContain('/assets/app-aaaaaaaa.js');
+  expect(source).toContain('/assets/marketing-cccccccc.css');
+  expect(source).not.toContain('/assets/marketing-bbbbbbbb.js');
+});
+
 test('public-only shell changes update the worker version; unchanged builds stay stable', () => {
   const publicDir = mkdtempSync(join(tmpdir(), 'phase8-public-'));
   const files = ['startup.css', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png'];

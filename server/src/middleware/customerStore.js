@@ -1,15 +1,13 @@
 import Store from '../models/Store.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { AppError } from '../utils/AppError.js';
+import { evaluateStoredPolicy } from '../services/storePolicy.service.js';
 
 export const requireCustomerStore = asyncHandler(async (req, res, next) => {
-  const store = await Store.findOne({
-    slug: req.params.slug,
-    isActive: true,
-    'subscription.isActive': true,
-    'subscription.expiresAt': { $gt: new Date() },
-  }).select('_id name slug');
+  const store = await Store.findOne({ slug: req.params.slug });
   if (!store) return next(new AppError('Store not found or unavailable.', 404));
+  const decision = await evaluateStoredPolicy(store, { activity: 'service' });
+  if (!decision.allowed) return next(new AppError(decision.reason, decision.status));
   if (req.user?.role !== 'customer' || req.user.tenantId?.toString() !== store._id.toString()) {
     return next(new AppError('Store access denied.', 403));
   }

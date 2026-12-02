@@ -24,6 +24,7 @@ import Notification from '../src/models/Notification.js';
 import Organization from '../src/models/Organization.js';
 import StoreMembership from '../src/models/StoreMembership.js';
 import { backfillOrganizations } from '../src/services/organizationBackfill.service.js';
+import { evaluateStorePolicy } from '../src/services/storePolicy.service.js';
 import { hashGuestOrderToken } from '../src/utils/orderAccessToken.js';
 import { accountingDay } from '../src/utils/accountingDay.js';
 import { parseTrustedProxies } from '../src/config/trustedProxies.js';
@@ -277,6 +278,170 @@ describe('Phase 2 additive organization foundation', () => {
     const login = await request(app).post('/api/v1/auth/login')
       .send({ email: 'new.owner@example.com', password: PASSWORD }).expect(200);
     expect(login.body.data.store.slug).toBe('new-store');
+  });
+});
+
+describe('Phase 03A centralized SaaS policy', () => {
+  test('every dated plan expires at its boundary and archive takes precedence over lifetime access', async () => {
+    const store = await Store.findById(ids.storeA);
+    const now = new Date('2026-12-02T12:00:00.000Z');
+    for (const plan of ['trial', 'monthly', 'yearly', 'custom', 'temporary_free']) {
+      store.subscription.plan = plan;
+      store.subscription.isActive = true;
+      store.subscription.lifetimeFree = false;
+      store.subscription.expiresAt = new Date(now.getTime() + 1);
+      expect(evaluateStorePolicy(store, { activity: 'write', now }).allowed, plan).toBe(true);
+      store.subscription.expiresAt = now;
+      expect(evaluateStorePolicy(store, { activity: 'write', now }).status, plan).toBe(402);
+    }
+    store.subscription.plan = 'lifetime_free';
+    store.subscription.lifetimeFree = true;
+    store.subscription.expiresAt = null;
+    expect(evaluateStorePolicy(store, { activity: 'write', now }).allowed).toBe(true);
+    store.administrativeStatus = 'archived';
+    expect(evaluateStorePolicy(store, { activity: 'read', now }).status).toBe(403);
+  });
+
+  test('organization suspension blocks one store and leaves an unrelated sibling independent', async () => {
+    await backfillOrganizations({ dryRun: false });
+    const organizationId = (await Store.findById(ids.storeA)).organizationId;
+    await request(app).get('/api/v1/storefront/store-alpha/products').expect(200);
+    await request(app).patch('/api/v1/super-admin/organizations/' + organizationId + '/status')
+      .set(auth(tokens.superAdmin)).send({ status: 'suspended' }).expect(200);
+    await request(app).get('/api/v1/storefront/store-alpha/products').expect(404);
+    await request(app).get('/api/v1/products').set(auth(tokens.ownerA)).expect(403);
+    await request(app).get('/api/v1/storefront/store-beta/products').expect(200);
+    await request(app).get('/api/v1/products').set(auth(tokens.ownerB)).expect(200);
+    await request(app).patch('/api/v1/super-admin/organizations/' + organizationId + '/status')
+      .set(auth(tokens.superAdmin)).send({ status: 'active' }).expect(200);
+    await request(app).get('/api/v1/products').set(auth(tokens.ownerA)).expect(200);
+  });
+
+  test('storefront and ordering switches leave POS and eligible browsing independent', async () => {
+    const { product, variant } = await createProduct();
+    const policy = '/api/v1/super-admin/stores/' + ids.storeA + '/policy';
+    await request(app).patch(policy).set(auth(tokens.superAdmin))
+      .send({ publicStorefrontEnabled: false }).expect(200);
+    await request(app).get('/api/v1/storefront/store-alpha/products').expect(404);
+    await request(app).post('/api/v1/pos/order').set(auth(tokens.staff))
+      .send({ items: [{ productId: product._id, variantId: variant._id, qty: 1 }] }).expect(201);
+    await request(app).patch(policy).set(auth(tokens.superAdmin))
+      .send({ publicStorefrontEnabled: true, onlineOrderingEnabled: false }).expect(200);
+    await request(app).get('/api/v1/storefront/store-alpha/products').expect(200);
+    const info = await request(app).get('/api/v1/storefront/store-alpha').expect(200);
+    expect(info.body.data.store.orderSettings.isAcceptingOrders).toBe(false);
+    const publicStore = await request(app).get('/api/v1/stores/public/store-alpha').expect(200);
+    expect(publicStore.body.data.store.settings.allowCustomerOrders).toBe(false);
+    await request(app).post('/api/v1/storefront/store-alpha/orders').set(auth(tokens.customerA))
+      .send(orderBody(product, variant)).expect(404);
+    await request(app).get('/api/v1/pos/orders').set(auth(tokens.staff)).expect(200);
+  });
+
+  test('expiry boundaries preserve reads and exports, while lifetime-free and renewal cannot clear suspension', async () => {
+    const { product, variant } = await createProduct();
+    const subscription = '/api/v1/super-admin/stores/' + ids.storeA + '/subscription';
+    const policy = '/api/v1/super-admin/stores/' + ids.storeA + '/policy';
+    const now = new Date('2026-12-02T12:00:00.000Z');
+    const store = await Store.findById(ids.storeA);
+    store.subscription.expiresAt = now;
+    expect(evaluateStorePolicy(store, { activity: 'write', now })).toMatchObject({ allowed: false, status: 402 });
+    expect(evaluateStorePolicy(store, { activity: 'read', now })).toMatchObject({ allowed: true });
+
+    await request(app).patch(subscription).set(auth(tokens.superAdmin))
+      .send({ plan: 'custom', price: 299, expiresAt: '2020-01-01T00:00:00.000Z' }).expect(200);
+    expect((await Store.findById(ids.storeA)).subscription.price).toBe(299);
+    await request(app).get('/api/v1/products').set(auth(tokens.ownerA)).expect(200);
+    await request(app).get('/api/v1/sync/revision').set(auth(tokens.ownerA)).expect(200);
+    await request(app).get('/api/v1/backup/products').set(auth(tokens.ownerA)).expect(200);
+    await request(app).post('/api/v1/pos/order').set(auth(tokens.staff))
+      .send({ items: [{ productId: product._id, variantId: variant._id, qty: 1 }] }).expect(402);
+    await request(app).get('/api/v1/storefront/store-alpha/products').expect(404);
+    await request(app).patch(subscription).set(auth(tokens.superAdmin))
+      .send({ plan: 'lifetime_free', price: 0 }).expect(200);
+    expect((await Store.findById(ids.storeA)).subscription.expiresAt).toBeNull();
+    await request(app).post('/api/v1/pos/order').set(auth(tokens.staff))
+      .send({ items: [{ productId: product._id, variantId: variant._id, qty: 1 }] }).expect(201);
+    await request(app).patch(policy).set(auth(tokens.superAdmin))
+      .send({ administrativeStatus: 'suspended' }).expect(200);
+    await request(app).patch(subscription).set(auth(tokens.superAdmin))
+      .send({ plan: 'lifetime_free', isActive: true }).expect(200);
+    await request(app).get('/api/v1/products').set(auth(tokens.ownerA)).expect(403);
+    await request(app).patch(policy).set(auth(tokens.superAdmin))
+      .send({ administrativeStatus: 'active' }).expect(200);
+    await request(app).patch(subscription).set(auth(tokens.superAdmin))
+      .send({ plan: 'monthly', price: 499, expiresAt: '2030-01-01T00:00:00.000Z' }).expect(200);
+    await request(app).get('/api/v1/storefront/store-alpha/products').expect(200);
+  });
+
+  test('module restrictions deny protected business routes without hiding unrelated modules', async () => {
+    const modules = '/api/v1/super-admin/stores/' + ids.storeA + '/modules';
+    await request(app).patch(modules).set(auth(tokens.superAdmin))
+      .send({ enabledModules: ['storefront', 'inventory'] }).expect(200);
+    await request(app).get('/api/v1/pos/orders').set(auth(tokens.staff)).expect(403);
+    await request(app).get('/api/v1/products').set(auth(tokens.ownerA)).expect(200);
+    await request(app).get('/api/v1/storefront/store-alpha/products').expect(200);
+    await request(app).patch(modules).set(auth(tokens.superAdmin))
+      .send({ enabledModules: ['pos', 'inventory'] }).expect(200);
+    await request(app).get('/api/v1/storefront/store-alpha/products').expect(404);
+    await request(app).get('/api/v1/pos/orders').set(auth(tokens.staff)).expect(200);
+  });
+
+  test('expired stores allow a verified old order and proof, but deny new uploads and checkout', async () => {
+    const { product, variant } = await createProduct();
+    const posSale = { items: [{ productId: product._id, variantId: variant._id, qty: 1 }] };
+    await request(app).post('/api/v1/pos/order').set(auth(tokens.staff))
+      .set('Idempotency-Key', 'phase03a-existing-sale').send(posSale).expect(201);
+    const placed = await request(app).post('/api/v1/storefront/store-alpha/orders')
+      .set(auth(tokens.customerA)).send(orderBody(product, variant, { body: { paymentMethod: 'upi_id' } })).expect(201);
+    const orderId = placed.body.data.order._id;
+    await Store.updateOne({ _id: ids.storeA }, { $set: { 'subscription.expiresAt': new Date(0) } });
+    await request(app).post('/api/v1/pos/order').set(auth(tokens.staff))
+      .set('Idempotency-Key', 'phase03a-existing-sale').send(posSale).expect(200);
+    await request(app).post('/api/v1/pos/order').set(auth(tokens.staff))
+      .set('Idempotency-Key', 'phase03a-new-sale').send(posSale).expect(402);
+    await request(app).get('/api/v1/storefront/store-alpha/orders/' + orderId)
+      .set(auth(tokens.customerA)).expect(200);
+    await request(app).post(`/api/v1/storefront/store-alpha/orders/${orderId}/payment/proof`)
+      .set(auth(tokens.customerA)).field('utrNumber', 'EXISTING-ORDER').expect(200);
+    const guestToken = randomBytes(32).toString('hex');
+    await Order.updateOne({ _id: orderId }, { $unset: { customerId: 1 },
+      $set: { guestAccessTokenHash: hashGuestOrderToken(guestToken) } });
+    await request(app).get('/api/v1/storefront/store-alpha/orders/' + orderId)
+      .set('X-Order-Access-Token', guestToken).expect(200);
+    await request(app).post('/api/v1/upload/image').set(auth(tokens.ownerA)).expect(402);
+    await request(app).post('/api/v1/storefront/store-alpha/orders').set(auth(tokens.customerA))
+      .send(orderBody(product, variant)).expect(404);
+    await request(app).get('/api/v1/storefront/store-alpha/sync-revision').expect(404);
+  });
+
+  test('admin suspension closes an existing socket and rejects a fresh handshake', async () => {
+    const { initSocket } = await import('../src/config/socket.js');
+    const server = createServer(app);
+    const io = initSocket(server);
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const url = `http://127.0.0.1:${server.address().port}`;
+    const client = () => connectSocket(url, { auth: { token: tokens.ownerA },
+      transports: ['websocket'], autoConnect: false, reconnection: false, timeout: 3000 });
+    const owner = client();
+    const retry = client();
+    try {
+      const connected = once(owner, 'connect', { signal: AbortSignal.timeout(3000) });
+      owner.connect();
+      await connected;
+      const closed = once(owner, 'disconnect', { signal: AbortSignal.timeout(3000) });
+      await request(app).patch('/api/v1/super-admin/stores/' + ids.storeA + '/policy')
+        .set(auth(tokens.superAdmin)).send({ administrativeStatus: 'suspended' }).expect(200);
+      await closed;
+      const rejected = once(retry, 'connect_error', { signal: AbortSignal.timeout(3000) });
+      retry.connect();
+      await rejected;
+    } finally {
+      owner.disconnect();
+      retry.disconnect();
+      await new Promise((resolve) => io.close(resolve));
+      await new Promise((resolve) => server.close(resolve));
+    }
   });
 });
 

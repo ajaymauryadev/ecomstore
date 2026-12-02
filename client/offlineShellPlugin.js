@@ -8,13 +8,15 @@ export function offlineShellPlugin() {
   let publicDir;
   return {
     name: 'saved-data-offline-shell',
+    enforce: 'post',
     apply: 'build',
     configResolved(config) { publicDir = config.publicDir; },
     generateBundle(_, bundle) {
       // Keep every emitted runtime asset: never-visited routes remain offline
       // capable. Source maps and build metadata have no runtime consumers.
       const assets = ['/index.html', ...publicShellFiles.map(name => '/' + name),
-        ...Object.keys(bundle).filter((name) => !name.endsWith('.map') && !name.startsWith('.vite/')).map((name) => `/${name}`)];
+        ...Object.keys(bundle).filter((name) => !name.endsWith('.map') && !name.startsWith('.vite/') &&
+          !(name.endsWith('.js') && bundle[name].code === '')).map((name) => `/${name}`)];
       const hash = createHash('sha256').update('shell-policy-v5\n');
       const include = (name, source) => {
         const bytes = Buffer.from(source);

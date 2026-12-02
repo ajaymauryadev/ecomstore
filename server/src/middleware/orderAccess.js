@@ -5,12 +5,15 @@ import mongoose from 'mongoose';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { AppError } from '../utils/AppError.js';
 import { hashGuestOrderToken } from '../utils/orderAccessToken.js';
+import { evaluateStoredPolicy } from '../services/storePolicy.service.js';
 
 const notFound = () => new AppError('Order not found.', 404);
 
 export const requireCustomerOrderAccess = asyncHandler(async (req, res, next) => {
-  const store = await Store.findOne({ slug: req.params.slug, isActive: true }).select('_id slug');
+  const store = await Store.findOne({ slug: req.params.slug });
   if (!store) return next(new AppError('Store not found.', 404));
+  const decision = await evaluateStoredPolicy(store, { activity: 'service' });
+  if (!decision.allowed) return next(new AppError(decision.reason, decision.status));
   if (!mongoose.isValidObjectId(req.params.orderId)) return next(notFound());
 
   const order = await Order.findOne({ _id: req.params.orderId, tenantId: store._id })

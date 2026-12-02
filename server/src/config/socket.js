@@ -7,10 +7,16 @@ import Store from '../models/Store.js';
 import RefreshToken from '../models/RefreshToken.js';
 import { getEffectivePermissions } from '../constants/permissions.js';
 import { hasCurrentStoreAccess } from '../services/storeMembership.service.js';
+import { evaluateStoredPolicy, permissionModule } from '../services/storePolicy.service.js';
 
 let io;
 
-const permissionsKey = (user) => getEffectivePermissions(user).sort().join('|');
+const socketPermissions = (user) => getEffectivePermissions(user).filter((permission) => {
+  if (!user.tenantId) return true;
+  const module = permissionModule(permission);
+  return !module || user.allowedStoreModules?.includes(module);
+});
+const permissionsKey = (user) => socketPermissions(user).sort().join('|');
 
 async function currentSocketUser(claims) {
   if (!claims.sessionId || !claims.exp || claims.exp * 1000 <= Date.now()) return null;
@@ -24,10 +30,10 @@ async function currentSocketUser(claims) {
       Number(user.tokenVersion || 0) !== Number(claims.tokenVersion || 0) ||
       user.changedPasswordAfter(claims.iat)) return null;
   if (user.tenantId) {
-    const store = await Store.findOne({ _id: user.tenantId, isActive: true,
-      'subscription.isActive': true, 'subscription.expiresAt': { $gt: new Date() } })
-      .select('_id ownerId organizationId');
-    if (!store || (user.role !== 'customer' && !await hasCurrentStoreAccess(user, store))) return null;
+    const store = await Store.findById(user.tenantId);
+    if ((user.role !== 'customer' && !await hasCurrentStoreAccess(user, store)) ||
+        !(await evaluateStoredPolicy(store, { activity: 'socket' })).allowed) return null;
+    user.allowedStoreModules = store.moduleSettings?.enabledModules ?? [];
   }
   return user;
 }
@@ -59,7 +65,7 @@ export const initSocket = (server) => {
       if (!user) return next(new Error('Invalid or expired token'));
       socket.user = decoded;
       socket.permissionsKey = permissionsKey(user);
-      socket.permissions = getEffectivePermissions(user);
+      socket.permissions = socketPermissions(user);
       next();
     } catch {
       next(new Error('Invalid or expired token'));

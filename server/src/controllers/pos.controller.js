@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import Product from '../models/Product.js';
+import Store from '../models/Store.js';
 import Order from '../models/Order.js';
 import UdharCustomer from '../models/UdharCustomer.js';
 import User from '../models/User.js';
@@ -12,6 +13,7 @@ import { sendSuccess, sendPaginated } from '../utils/response.js';
 import { emitToTenantPermission } from '../config/socket.js';
 import { logAudit } from '../services/audit.service.js';
 import { submitOrder } from '../services/orderSubmission.service.js';
+import { evaluateStoredPolicy } from '../services/storePolicy.service.js';
 import { reserveOrderStock } from '../services/stock.service.js';
 import { recordUdharEntry, resolvePOSUdharCustomer } from '../services/udharLedger.service.js';
 import { assertPositiveInteger, fromMinorUnits, toMinorUnits } from '../utils/money.js';
@@ -68,6 +70,9 @@ export const createPOSOrder = asyncHandler(async (req, res, next) => {
   const { order, replayed } = await submitOrder({
     req, tenantId: req.tenantId, operation: 'pos',
   }, async (session, { orderSubmission }) => {
+    const currentStore = await Store.findById(req.tenantId).session(session);
+    const decision = await evaluateStoredPolicy(currentStore, { activity: 'write', module: 'pos' });
+    if (!decision.allowed) throw new AppError(decision.reason, decision.status);
     const udharCustomer = paymentMethod === 'credit'
     ? await resolvePOSUdharCustomer({
       tenantId: req.tenantId, customerId: udharCustomerId, phone: customerPhone, session,
