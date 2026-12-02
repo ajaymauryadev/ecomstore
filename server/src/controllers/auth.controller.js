@@ -1,5 +1,8 @@
 import User from '../models/User.js';
 import Store from '../models/Store.js';
+import Organization from '../models/Organization.js';
+import StoreMembership from '../models/StoreMembership.js';
+import { hasCurrentStoreAccess } from '../services/storeMembership.service.js';
 import RefreshToken from '../models/RefreshToken.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { AppError } from '../utils/AppError.js';
@@ -61,7 +64,14 @@ export const register = asyncHandler(async (req, res, next) => {
       name, email, password, phone, role: 'store_owner', tenantId: store._id,
     }], { session });
     store.ownerId = user._id;
+    const [organization] = await Organization.create([{
+      name: store.name, ownerUserId: user._id, primaryStoreId: store._id,
+    }], { session });
+    store.organizationId = organization._id;
     await store.save({ session });
+    await StoreMembership.create([{
+      userId: user._id, storeId: store._id, organizationId: organization._id, role: 'store_owner',
+    }], { session });
 
     const tokens = generateTokens(user, { rememberMe });
     await saveRefreshToken(user._id, tokens.refreshToken, req, session);
@@ -96,8 +106,11 @@ export const login = asyncHandler(async (req, res, next) => {
       isActive: true,
       'subscription.isActive': true,
       'subscription.expiresAt': { $gt: new Date() },
-    }).select('name slug branding settings subscription');
+    }).select('name slug branding settings subscription ownerId organizationId');
     if (!store) return next(new AppError('Store is unavailable or its subscription has expired.', 403));
+    if (user.role !== 'customer' && !await hasCurrentStoreAccess(user, store)) {
+      return next(new AppError('Store membership is unavailable.', 403));
+    }
   }
 
   const { accessToken, refreshToken } = generateTokens(user, { rememberMe });
@@ -160,10 +173,14 @@ export const refreshToken = asyncHandler(async (req, res, next) => {
         isActive: true,
         'subscription.isActive': true,
         'subscription.expiresAt': { $gt: now },
-      }).select('name slug branding settings subscription').session(session);
+      }).select('name slug branding settings subscription ownerId organizationId').session(session);
       if (!store) {
         await RefreshToken.updateMany({ userId: user._id }, { isRevoked: true }, { session });
         return { failure: 'Store is unavailable or its subscription has expired.', statusCode: 403, revokedUserId: decoded.userId };
+      }
+      if (user.role !== 'customer' && !await hasCurrentStoreAccess(user, store, session)) {
+        await RefreshToken.updateMany({ userId: user._id }, { isRevoked: true }, { session });
+        return { failure: 'Store membership is unavailable.', statusCode: 403, revokedUserId: decoded.userId };
       }
     }
 

@@ -2,6 +2,8 @@ import { verifyAccessToken } from '../utils/jwt.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import User from '../models/User.js';
+import Store from '../models/Store.js';
+import { hasCurrentStoreAccess } from '../services/storeMembership.service.js';
 
 const accessVerification = Symbol('accessVerification');
 
@@ -37,6 +39,12 @@ export const protect = asyncHandler(async (req, res, next) => {
   if ((decoded.tenantId || null) !== userTenantId || decoded.role !== user.role) {
     return next(new AppError('Authentication context is no longer valid. Please log in again.', 401));
   }
+  if (user.tenantId && user.role !== 'customer') {
+    const store = await Store.findById(user.tenantId).select('_id ownerId organizationId');
+    if (!await hasCurrentStoreAccess(user, store)) {
+      return next(new AppError('Store membership is unavailable.', 403));
+    }
+  }
 
   req.user = user;
   req.tenantId = user.tenantId;
@@ -49,10 +57,13 @@ export const optionalAuth = asyncHandler(async (req, res, next) => {
     if (!decoded) return next();
     const user = await User.findById(decoded.userId).select('+tokenVersion');
     const userTenantId = user?.tenantId?.toString() || null;
+    const store = user?.tenantId && user.role !== 'customer'
+      ? await Store.findById(user.tenantId).select('_id ownerId organizationId') : null;
     if (user?.isActive &&
         Number(decoded.tokenVersion || 0) === Number(user.tokenVersion || 0) &&
         !user.changedPasswordAfter(decoded.iat) &&
-        (decoded.tenantId || null) === userTenantId && decoded.role === user.role) {
+        (decoded.tenantId || null) === userTenantId && decoded.role === user.role &&
+        (!user.tenantId || user.role === 'customer' || await hasCurrentStoreAccess(user, store))) {
       req.user = user;
       req.tenantId = user.tenantId;
     }

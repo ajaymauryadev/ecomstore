@@ -6,6 +6,7 @@ import User from '../models/User.js';
 import Store from '../models/Store.js';
 import RefreshToken from '../models/RefreshToken.js';
 import { getEffectivePermissions } from '../constants/permissions.js';
+import { hasCurrentStoreAccess } from '../services/storeMembership.service.js';
 
 let io;
 
@@ -23,9 +24,10 @@ async function currentSocketUser(claims) {
       Number(user.tokenVersion || 0) !== Number(claims.tokenVersion || 0) ||
       user.changedPasswordAfter(claims.iat)) return null;
   if (user.tenantId) {
-    const store = await Store.exists({ _id: user.tenantId, isActive: true,
-      'subscription.isActive': true, 'subscription.expiresAt': { $gt: new Date() } });
-    if (!store) return null;
+    const store = await Store.findOne({ _id: user.tenantId, isActive: true,
+      'subscription.isActive': true, 'subscription.expiresAt': { $gt: new Date() } })
+      .select('_id ownerId organizationId');
+    if (!store || (user.role !== 'customer' && !await hasCurrentStoreAccess(user, store))) return null;
   }
   return user;
 }

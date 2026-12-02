@@ -1,5 +1,6 @@
 import User from '../models/User.js';
 import Store from '../models/Store.js';
+import StoreMembership from '../models/StoreMembership.js';
 import RefreshToken from '../models/RefreshToken.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { AppError } from '../utils/AppError.js';
@@ -44,6 +45,9 @@ export const createStaffMember = asyncHandler(async (req, res, next) => {
     if (activeStaff >= store.limits.maxStaff) throw new AppError('Store staff limit has been reached.', 409);
     const [created] = await User.create([{
       name, email, password, phone, role, tenantId: req.tenantId, permissions,
+    }], { session });
+    if (store.organizationId) await StoreMembership.create([{
+      userId: created._id, storeId: store._id, organizationId: store.organizationId, role,
     }], { session });
     store.staffCount = activeStaff + 1;
     await store.save({ session });

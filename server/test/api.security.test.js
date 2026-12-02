@@ -21,6 +21,9 @@ import Expense from '../src/models/Expense.js';
 import DailyClosing from '../src/models/DailyClosing.js';
 import AuditLog from '../src/models/AuditLog.js';
 import Notification from '../src/models/Notification.js';
+import Organization from '../src/models/Organization.js';
+import StoreMembership from '../src/models/StoreMembership.js';
+import { backfillOrganizations } from '../src/services/organizationBackfill.service.js';
 import { hashGuestOrderToken } from '../src/utils/orderAccessToken.js';
 import { accountingDay } from '../src/utils/accountingDay.js';
 import { parseTrustedProxies } from '../src/config/trustedProxies.js';
@@ -169,7 +172,7 @@ beforeAll(async () => {
   ({ default: Supplier } = await import('../src/models/Supplier.js'));
   ({ default: PurchaseEntry } = await import('../src/models/PurchaseEntry.js'));
   ({ generateTokens } = await import('../src/utils/jwt.js'));
-  await Promise.all([Store.syncIndexes(), User.syncIndexes(), Product.syncIndexes(), Coupon.syncIndexes(), CouponUsage.syncIndexes(), Order.syncIndexes(), StockLedger.syncIndexes()]);
+  await Promise.all([Store.syncIndexes(), User.syncIndexes(), Organization.syncIndexes(), StoreMembership.syncIndexes(), Product.syncIndexes(), Coupon.syncIndexes(), CouponUsage.syncIndexes(), Order.syncIndexes(), StockLedger.syncIndexes()]);
 }, 180000);
 
 beforeEach(async () => {
@@ -179,6 +182,102 @@ beforeEach(async () => {
   await Promise.all(Object.values(mongoose.connection.collections).map((collection) => collection.deleteMany({})));
   await mongoose.connection.db.collection('mediaassets').deleteMany({});
   await fixture();
+});
+
+describe('Phase 2 additive organization foundation', () => {
+  test('dry-run and reruns preserve store, user and business IDs with explicit memberships', async () => {
+    const { product } = await createProduct();
+    const beforeStore = await Store.findById(ids.storeA).lean();
+    const beforeUser = await User.findById(ids.ownerA).lean();
+    const dry = await backfillOrganizations();
+    expect(dry).toMatchObject({ dryRun: true, eligible: 2, created: 0, ambiguous: [] });
+    expect(dry.planned).toEqual(expect.arrayContaining([
+      expect.objectContaining({ storeId: String(ids.storeA), ownerUserId: String(ids.ownerA), action: 'create_organization' }),
+    ]));
+    expect(await Organization.countDocuments()).toBe(0);
+    expect(await StoreMembership.countDocuments()).toBe(0);
+
+    const first = await backfillOrganizations({ dryRun: false });
+    expect(first).toMatchObject({ eligible: 2, created: 2, ambiguous: [] });
+    expect(await StoreMembership.countDocuments()).toBe(6);
+    const again = await backfillOrganizations({ dryRun: false });
+    expect(again).toMatchObject({ eligible: 2, created: 0, alreadyLinked: 2, ambiguous: [] });
+    expect(await Organization.countDocuments()).toBe(2);
+    await StoreMembership.deleteOne({ userId: ids.staff, storeId: ids.storeA });
+    const resumed = await backfillOrganizations({ dryRun: false });
+    expect(resumed).toMatchObject({ created: 1, alreadyLinked: 1, ambiguous: [] });
+    expect(await StoreMembership.exists({ userId: ids.staff, storeId: ids.storeA, role: 'staff' })).toBeTruthy();
+    await expect(StoreMembership.create({
+      userId: ids.ownerA, storeId: ids.storeA,
+      organizationId: (await Store.findById(ids.storeA)).organizationId, role: 'store_owner',
+    })).rejects.toMatchObject({ code: 11000 });
+
+    const afterStore = await Store.findById(ids.storeA);
+    const afterUser = await User.findById(ids.ownerA);
+    expect(String(afterStore._id)).toBe(String(beforeStore._id));
+    expect(afterStore.slug).toBe(beforeStore.slug);
+    expect(String(afterUser._id)).toBe(String(beforeUser._id));
+    expect(String(afterUser.tenantId)).toBe(String(beforeUser.tenantId));
+    expect(String((await Product.findById(product._id)).tenantId)).toBe(String(ids.storeA));
+    expect((await Organization.findById(afterStore.organizationId)).primaryStoreId.toString()).toBe(String(ids.storeA));
+    await request(app).post('/api/v1/auth/login')
+      .send({ email: 'owner.alpha@example.com', password: PASSWORD }).expect(200);
+    await request(app).get('/api/v1/auth/me').set(auth(tokens.ownerA)).expect(200);
+    await request(app).get('/api/v1/auth/me').set(auth(tokens.staff)).expect(200);
+    await request(app).get('/api/v1/products/' + product._id).set(auth(tokens.ownerB)).expect(404);
+
+    await StoreMembership.deleteOne({ userId: ids.ownerA, storeId: ids.storeA });
+    await request(app).get('/api/v1/auth/me').set(auth(tokens.ownerA)).expect(403);
+    await Store.updateOne({ _id: ids.storeA }, { $set: { organizationId: null } });
+    await request(app).get('/api/v1/auth/me').set(auth(tokens.ownerA)).expect(200);
+  });
+
+  test('ambiguous owner claims are reported and never assigned a sibling membership', async () => {
+    await Store.updateOne({ _id: ids.storeB }, { ownerId: ids.ownerA });
+    const dry = await backfillOrganizations();
+    expect(dry.ambiguous).toMatchObject([{ storeId: String(ids.storeB) }]);
+    const applied = await backfillOrganizations({ dryRun: false });
+    expect(applied.ambiguous).toMatchObject([{ storeId: String(ids.storeB) }]);
+    expect((await Store.findById(ids.storeB)).organizationId).toBeNull();
+    expect(await StoreMembership.exists({ userId: ids.ownerA, storeId: ids.storeB })).toBeNull();
+  });
+
+  test('one owner may hold a second membership without enabling store switching', async () => {
+    await backfillOrganizations({ dryRun: false });
+    const primary = await Store.findById(ids.storeA);
+    const sibling = await Store.create({
+      name: 'Sibling Store', slug: 'sibling-store', ownerId: ids.ownerA,
+      organizationId: primary.organizationId,
+    });
+    await StoreMembership.create({
+      userId: ids.ownerA, storeId: sibling._id,
+      organizationId: primary.organizationId, role: 'store_owner',
+    });
+    expect(await StoreMembership.countDocuments({ userId: ids.ownerA })).toBe(2);
+    const owner = await User.findById(ids.ownerA).select('+tokenVersion');
+    expect(String(owner.tenantId)).toBe(String(ids.storeA));
+    const forged = generateTokens({ ...owner.toObject(), tenantId: sibling._id }).accessToken;
+    await request(app).get('/api/v1/auth/me').set(auth(forged)).expect(401);
+    await request(app).get('/api/v1/auth/me').set(auth(tokens.ownerA)).expect(200);
+  });
+
+  test('new registration creates an organization and membership without changing login response', async () => {
+    const response = await request(app).post('/api/v1/auth/register').send({
+      name: 'New Owner', email: 'new.owner@example.com', password: PASSWORD,
+      storeName: 'New Store', storeSlug: 'new-store',
+    }).expect(201);
+    const { user, store } = response.body.data;
+    const organization = await Organization.findOne({ ownerUserId: user._id });
+    expect(String(organization.primaryStoreId)).toBe(store._id);
+    expect(organization).toMatchObject({ status: 'active', maxStores: 1, mayRequestStores: false });
+    expect(await StoreMembership.exists({
+      userId: user._id, storeId: store._id, organizationId: organization._id,
+      role: 'store_owner', isActive: true,
+    })).toBeTruthy();
+    const login = await request(app).post('/api/v1/auth/login')
+      .send({ email: 'new.owner@example.com', password: PASSWORD }).expect(200);
+    expect(login.body.data.store.slug).toBe('new-store');
+  });
 });
 
 afterAll(async () => {

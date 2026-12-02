@@ -22,6 +22,7 @@ const storeSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
     },
+    organizationId: { type: mongoose.Schema.Types.ObjectId, ref: 'Organization', default: null },
     address: {
       street: String,
       city: { type: String, default: '' },
@@ -143,6 +144,7 @@ const storeSchema = new mongoose.Schema(
 );
 
 storeSchema.index({ ownerId: 1 });
+storeSchema.index({ organizationId: 1 });
 storeSchema.index({ 'subscription.isActive': 1 });
 storeSchema.index({ isActive: 1 });
 

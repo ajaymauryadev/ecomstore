@@ -1,4 +1,6 @@
 import Store from '../models/Store.js';
+import Organization from '../models/Organization.js';
+import StoreMembership from '../models/StoreMembership.js';
 import User from '../models/User.js';
 import Plan from '../models/Plan.js';
 import Order from '../models/Order.js';
@@ -110,7 +112,14 @@ export const createStore = asyncHandler(async (req, res, next) => {
       tenantId: store._id,
     }], { session });
     store.ownerId = owner._id;
+    const [organization] = await Organization.create([{
+      name: store.name, ownerUserId: owner._id, primaryStoreId: store._id,
+    }], { session });
+    store.organizationId = organization._id;
     await store.save({ session });
+    await StoreMembership.create([{
+      userId: owner._id, storeId: store._id, organizationId: organization._id, role: 'store_owner',
+    }], { session });
     return { store, owner };
   });
   const { store, owner } = result;
