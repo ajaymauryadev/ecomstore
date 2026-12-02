@@ -1,0 +1,19 @@
+# Current architecture
+
+Audit date: 2 December 2026. Repository commit: `f66f7d557c0484f1764a315c2e9da4eac1984bc6`. This is a source audit of the clean working tree, with no production access. Source evidence is distinguished from measured behavior. The [finding register](13-PREVIOUS-FINDINGS-VERIFICATION.md) defines the full finding fields for IDs cited in these reports.
+
+The React/Vite entry is `client/src/main.jsx`; `client/src/App.jsx:20-76` lazy-loads role routes. `client/src/app/store.js` registers Redux/RTK Query, `client/src/api/baseApi.js:181` owns query cache, `client/src/offline/storage.js:71-129` persists bounded snapshots, and `client/offlineShellPlugin.js:11-15` produces the service worker. Socket events and revision polling drive invalidation (`client/src/components/shared/LiveUpdates.jsx:55-85`, `client/src/offline/savedData.js:305-363`). Packing outbox is a targeted offline write path.
+
+The Node entry is `server/server.js:18-47`; Express mounts `/api/v1` routes in `server/src/app.js:106`, MongoDB connects in `server/src/config/db.js:10-17`, Socket.IO starts in `server/src/config/socket.js:9-72`, and upload cleanup starts per process. Domain controllers call Mongoose models and transaction services; `server/src/routes/index.js:33-66` is the API registry.
+
+Northflank's supplied Dockerfile builds Vite assets, installs production server packages and copies Caddy plus Node into one non-root image (`deploy/northflank/Dockerfile:1-29`). `start.sh:9-30` starts and supervises both; Caddy forwards API, uploads, sockets and health endpoints and serves hashed assets with immutable headers (`deploy/northflank/Caddyfile:9-37`). This is the repository's deployment design, not a verified live topology. A staging compose configuration also exists under `deploy/staging/`.
+
+Runtime graph: browser → Caddy → Express/Mongoose → MongoDB; browser ↔ Socket.IO → process-local rooms; browser → IndexedDB and service-worker Cache Storage. No Redis, distributed adapter or external job queue is present in the inspected runtime. ImageKit is configured in the backend media service; actual account availability was not inspected.
+
+## SaaS business model clarification — proposed, not implemented
+
+The target hierarchy is **Platform Super Admin → Business Organization / owner account → independent sibling Stores**. Each Store remains the operational tenant and has its own public storefront, POS, catalog, customers, orders, inventory, staff, payments, accounting and reports. The existing `/s/:storeSlug` route and single storefront UI are the starting point; owner workspace routes can retain their paths while selecting an authorized active store. A primary store is a designation, not a parent of other stores. One application and deployment serve all stores.
+
+Current source does **not** implement this ownership model: `Store.ownerId` points to one User (`server/src/models/Store.js:21-25`), User and access tokens carry one `tenantId` (`server/src/models/User.js:38-43`, `server/src/utils/jwt.js:16-29`), and Super Admin provisioning creates a new owner for each Store (`server/src/controllers/superAdmin.controller.js:73-117`). The proposal adds an Organization and explicit store memberships while preserving existing Store IDs, slugs and operational tenant references. Store-specific status, storefront and ordering switches, module entitlements, subscription/lifetime-free status and organization suspension require a single server policy contract. Support access requires a store-specific grant; the existing support log alone is not authorization.
+
+The detailed data model, policy precedence, URL strategy, provisioning transaction, support access and migration safeguards are in [17-MULTI-STORE-SAAS-ARCHITECTURE](17-MULTI-STORE-SAAS-ARCHITECTURE.md). No schema or route change has been made.

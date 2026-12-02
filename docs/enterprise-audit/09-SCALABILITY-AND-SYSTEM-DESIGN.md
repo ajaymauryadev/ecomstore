@@ -1,0 +1,13 @@
+# Scalability and system design
+
+Audit date: 2 December 2026. Repository commit: `f66f7d557c0484f1764a315c2e9da4eac1984bc6`. This is a source audit of the clean working tree, with no production access. Source evidence is distinguished from measured behavior. The [finding register](13-PREVIOUS-FINDINGS-VERIFICATION.md) defines the full finding fields for IDs cited in these reports.
+
+The present modular monolith can scale vertically and is simple to operate. A second application replica needs three fixes first: shared Socket.IO delivery, shared rate-limit budgets and single-owner/leased cleanup scheduling (SK-03). Revalidation after socket permission/session changes (SK-04) and post-response revision durability (SK-08) also matter for multi-process consistency. `server/server.js:37-54` closes sockets and DB on SIGTERM, but an actual drain/restart trace is missing.
+
+Keep one replica until a two-replica fault test proves events, rate limits, revocation, jobs and checkout correctness. Redis is one possible adapter/limiter store, with extra hosting cost and failure modes; it is not justified as a general application cache. No evidence supports microservices, Kafka, Elasticsearch, sharding or Kubernetes.
+
+## Independent-store SaaS design
+
+Multiple stores under one organization do not require multiple application replicas or deployments. The common service resolves a Store ID from an approved public slug or a verified owner's active-store membership; it then enforces tenant scope on every read, write, socket event and offline operation. Organization ID is an ownership and policy dimension, not a replacement for `tenantId`. Sibling stores have independent catalogs, checkout, POS, inventory and financial ledgers. Organization suspension restricts all associated stores, while a single-store suspension leaves siblings operational. Storefront availability and online ordering are separate from POS entitlement.
+
+The current `User.tenantId`/JWT claim and one-owner-per-store provisioning are the main structural gaps (`server/src/models/User.js:38-43`, `server/src/utils/jwt.js:16-29`, `server/src/controllers/superAdmin.controller.js:73-117`). Existing slugs and `/s/:storeSlug` routes provide a backward-compatible public path (`client/src/App.jsx:173-185`). Future custom-domain mapping can use the same Store resolver after verified host ownership; wildcard subdomains and additional infrastructure are deferred. [The multi-store design](17-MULTI-STORE-SAAS-ARCHITECTURE.md) records entity, control, support and migration decisions. This design has not been implemented or load-tested.

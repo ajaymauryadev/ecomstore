@@ -1,0 +1,7 @@
+# Database optimization
+
+Audit date: 2 December 2026. Repository commit: `f66f7d557c0484f1764a315c2e9da4eac1984bc6`. This is a source audit of the clean working tree, with no production access. Source evidence is distinguished from measured behavior. The [finding register](13-PREVIOUS-FINDINGS-VERIFICATION.md) defines the full finding fields for IDs cited in these reports.
+
+Product, Order and Notification models declare tenant-leading indexes (`server/src/models/Product.js:148-164`, `Order.js:217-234`, `Notification.js:24-31`). The storefront catalog uses unanchored regex, computed price sorting, skip and count (`storefront.controller.js:127-190`, SK-09). The platform revision document is incremented after many tenant mutations (`savedDataSync.js:50-56`, SK-10). Dashboard and report aggregations span multiple collections (SK-11). Index overlap is a hypothesis only (SK-15).
+
+For each candidate index, use a disposable replica set with representative cardinality and data distribution; record query shape, winning plan, keys/documents examined, blocking sort, execution time, write amplification and `$indexStats`. Confirm equality of catalog order, finance totals and tenant scope. No index should be added or removed from this source audit. Transactions and conditional stock writes exist in `checkout.service.js:184-284`, `stock.service.js` and `utils/transaction.js`; contention and rollback require concurrency tests. Backup restore and retention need deployment evidence.

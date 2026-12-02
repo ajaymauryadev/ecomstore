@@ -1,0 +1,13 @@
+# Caching and offline architecture
+
+Audit date: 2 December 2026. Repository commit: `f66f7d557c0484f1764a315c2e9da4eac1984bc6`. This is a source audit of the clean working tree, with no production access. Source evidence is distinguished from measured behavior. The [finding register](13-PREVIOUS-FINDINGS-VERIFICATION.md) defines the full finding fields for IDs cited in these reports.
+
+RTK Query retains unused data indefinitely (`client/src/api/baseApi.js:181`), while IndexedDB snapshots are bounded to 240 entries and 20 MiB (`client/src/offline/storage.js:71-129`). `savedData.js:305-363` probes revisions on focus/online and at 60 seconds. `LiveUpdates.jsx:55-85` reacts to socket events. The service worker caches app assets and public images only, excluding API/authenticated fetches (`client/offlineShellPlugin.js:78-108`). These are intentional offline mechanisms; SK-07 and SK-08 describe their remaining memory and durability questions.
+
+**Redis assessment:** no application cache is justified without repeat-read and DB cost traces. Public catalog/store metadata may be benchmarked with keys containing tenant, slug, filter, locale and version, a short TTL, revision invalidation, request coalescing, memory ceiling/LRU eviction and DB fallback; no such cache should authorize checkout, inventory, payment, balances or accounting. Dashboard/report caching needs permission-aware keys and reconciliation proof. Redis for Socket.IO and distributed rate limits is a separate horizontal-scaling requirement (SK-03), and a queue is only justified by measured job backlog. Operational cost and failure modes must be evaluated in staging.
+
+Keep `Infinity` only if long-session heap and offline revisit tests show it is needed. First quantify retained Redux keys, IndexedDB write cost, Cache Storage bytes and tenant-switch purge on representative devices. An offline role matrix is required before reducing precache (SK-06).
+
+## Multi-store isolation requirement
+
+One owner login will be able to select multiple sibling Stores, so the active Store ID and membership/permission epoch must join identity in RTK, IndexedDB, cart, draft, outbox and revision scopes. The current `accountScope` already includes user, role, tenant and store (`client/src/offline/storage.js:86-96`), but it was designed around a single `User.tenantId`; cross-store switching needs explicit cancellation, in-memory reset, old-response rejection, scoped restoration and replay checks. A store switch must not turn a pending packing/POS write for Store A into a Store B request. Public snapshots must be keyed by the resolved Store ID and slug, not organization identity. [Architecture design](17-MULTI-STORE-SAAS-ARCHITECTURE.md) defines the required store-switch regression cases.

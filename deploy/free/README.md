@@ -67,6 +67,10 @@ git status --short
 git commit -m "Prepare free Oracle hosting"
 git archive --format=tar.gz --output=smart-kirana-source.tar.gz HEAD
 
+# Archive only reviewed, committed source. Check its member list before transfer;
+# never replace this with a recursive workspace zip, which can include local
+# .env files, uploads, backup archives, caches and generated builds.
+
 $VmIp = 'YOUR_ORACLE_PUBLIC_IP'
 $SshKey = 'C:\Users\ajaym\Downloads\YOUR_ORACLE_PRIVATE_KEY.key'
 scp -i "$SshKey" .\smart-kirana-source.tar.gz "ubuntu@${VmIp}:~/smart-kirana-source.tar.gz"
