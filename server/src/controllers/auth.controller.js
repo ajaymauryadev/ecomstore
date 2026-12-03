@@ -111,13 +111,14 @@ export const login = asyncHandler(async (req, res, next) => {
   if (user.tenantId) {
     store = await Store.findById(user.tenantId);
     const decision = await evaluateStoredPolicy(store, { activity: 'read' });
-    if (!decision.allowed) return next(new AppError(decision.reason, decision.status));
-    if (user.role !== 'customer' && !await hasCurrentStoreAccess(user, store)) {
-      return next(new AppError('Store membership is unavailable.', 403));
+    if (!decision.allowed || (user.role !== 'customer' && !await hasCurrentStoreAccess(user, store))) {
+      if (user.role !== 'store_owner') return next(new AppError(decision.allowed
+        ? 'Store membership is unavailable.' : decision.reason, decision.allowed ? 403 : decision.status));
+      store = null;
     }
   }
 
-  const { accessToken, refreshToken } = generateTokens(user, { rememberMe });
+  const { accessToken, refreshToken } = generateTokens(user, { rememberMe, storeId: store?._id ?? null });
   await saveRefreshToken(user._id, refreshToken, req);
   setRefreshCookie(res, refreshToken, { rememberMe });
 
@@ -125,6 +126,7 @@ export const login = asyncHandler(async (req, res, next) => {
     await logAudit({ tenantId: user.tenantId, action: 'admin_login', user: { _id: user._id, name: user.name, role: user.role }, description: `${user.role} login`, req });
   }
 
+  if (store) await scopeUserToStore(user, store);
   sendSuccess(res, { user: sanitizeUser(user), accessToken, store: authStore(store) });
 });
 
@@ -194,19 +196,17 @@ export const refreshToken = asyncHandler(async (req, res, next) => {
     if (selectedId) {
       store = user.role === 'customer' ? await Store.findById(user.tenantId).session(session)
         : await authorizedStore(user, selectedId, session);
-      if (!store) {
-        return { failure: 'Store membership is unavailable.', statusCode: 403, preserveCookie: true };
-      }
-      const decision = await evaluateStoredPolicy(store, { activity: 'read' });
-      if (!decision.allowed) {
-        return { failure: decision.reason, statusCode: decision.status, preserveCookie: true };
-      }
-      await scopeUserToStore(user, store, session);
+      const decision = store && await evaluateStoredPolicy(store, { activity: 'read' });
+      if (!store || !decision.allowed) {
+        if (user.role !== 'store_owner') return { failure: store ? decision.reason : 'Store membership is unavailable.',
+          statusCode: store ? decision.status : 403, preserveCookie: true };
+        store = null;
+      } else await scopeUserToStore(user, store, session);
     }
 
     const rememberMe = Boolean(decoded.rememberMe);
     stored.sessionId ||= stored._id.toString();
-    const tokens = generateTokens(user, { rememberMe, sessionId: stored.sessionId, storeId: store?._id });
+    const tokens = generateTokens(user, { rememberMe, sessionId: stored.sessionId, storeId: store?._id ?? null });
     stored.isRevoked = true;
     stored.rotatedAt = now;
     stored.replacedByTokenHash = hashToken(tokens.refreshToken);
@@ -266,6 +266,45 @@ export const selectStore = asyncHandler(async (req, res, next) => {
     sessionId: claims.sessionId,
   });
   sendSuccess(res, { user: sanitizeUser(user), store: authStore(store), accessToken });
+});
+
+export const getOwnerStores = asyncHandler(async (req, res, next) => {
+  if (req.user.role !== 'store_owner') return next(new AppError('Store owner access required.', 403));
+  const memberships = await StoreMembership.find({ userId: req.user._id, role: 'store_owner', isActive: true })
+    .select('storeId organizationId').lean();
+  const organizations = await Organization.find({ _id: { $in: memberships.map((entry) => entry.organizationId) },
+    ownerUserId: req.user._id }).select('name status maxStores mayRequestStores').lean();
+  const owned = new Map(organizations.map((organization) => [String(organization._id), organization]));
+  const stores = await Store.find({ _id: { $in: [...memberships.map((entry) => entry.storeId), req.user.tenantId] } })
+    .select('name slug branding organizationId ownerId isActive administrativeStatus subscription').lean();
+  const authorized = stores.filter((store) => store.organizationId
+    ? owned.has(String(store.organizationId)) && memberships.some((entry) =>
+      String(entry.storeId) === String(store._id) && String(entry.organizationId) === String(store.organizationId))
+    : String(store._id) === String(req.user.tenantId) && String(store.ownerId) === String(req.user._id));
+  const now = Date.now();
+  const items = authorized.map((store) => {
+    const organization = owned.get(String(store.organizationId));
+    const subscriptionValid = store.subscription?.isActive === true &&
+      ((store.subscription.lifetimeFree === true && store.subscription.plan === 'lifetime_free' &&
+        store.subscription.expiresAt == null) ||
+        (store.subscription.expiresAt && new Date(store.subscription.expiresAt).getTime() > now));
+    const status = (store.administrativeStatus ?? 'active') === 'archived' ? 'archived'
+      : (organization?.status ?? 'active') !== 'active' || !store.isActive ||
+      (store.administrativeStatus ?? 'active') !== 'active' ? 'suspended'
+      : subscriptionValid ? 'active' : 'expired';
+    return { _id: store._id, name: store.name, slug: store.slug, branding: store.branding,
+      publicUrl: `/s/${store.slug}`, status, subscription: {
+        plan: store.subscription?.plan, expiresAt: store.subscription?.expiresAt,
+        lifetimeFree: store.subscription?.lifetimeFree === true, valid: Boolean(subscriptionValid),
+      }, organization: { name: organization?.name ?? store.name, status: organization?.status ?? 'active' } };
+  });
+  const quotas = await Promise.all(organizations.map(async (organization) => ({ organizationId: organization._id,
+    name: organization.name, maxStores: organization.maxStores, mayRequestStores: organization.mayRequestStores,
+    used: await Store.countDocuments({ organizationId: organization._id }) })));
+  for (const store of authorized.filter((entry) => !entry.organizationId)) {
+    quotas.push({ organizationId: null, name: store.name, maxStores: 1, used: 1 });
+  }
+  sendSuccess(res, { stores: items, quota: quotas });
 });
 
 export const updatePassword = asyncHandler(async (req, res, next) => {

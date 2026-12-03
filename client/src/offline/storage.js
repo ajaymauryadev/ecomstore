@@ -95,6 +95,7 @@ export function accountScope(auth) {
 
 export function canSaveQuery(query, auth) {
   if (query.data === undefined || !query.fulfilledTimeStamp || ['getMe', 'getSyncRevision'].includes(query.endpointName)) return false;
+  if (query.endpointName === 'getSupportAccessLogs') return false;
   // Guest tracking is authorized by a tab-scoped secret; never persist it as public catalog data.
   if (!auth.user && !['getStorefrontInfo', 'getPublicProducts', 'getPublicProduct', 'getPublicCategories', 'getCartProducts'].includes(query.endpointName)) return false;
   const status = query.error?.status;
@@ -107,9 +108,28 @@ const snapshotEntries = new WeakMap();
 function snapshotEntry(query) {
   let entry = snapshotEntries.get(query);
   if (!entry) {
+    const supportEvent = (record) => /^Support /.test(record?.description || '');
+    const withoutSupportAccess = (store) => {
+      if (!store || typeof store !== 'object') return store;
+      const { supportAccess: _supportAccess, ...safeStore } = store;
+      void _supportAccess;
+      return safeStore;
+    };
+    const data = query.endpointName === 'getStoreDetail'
+      ? { ...query.data, data: { ...query.data.data,
+        store: withoutSupportAccess(query.data.data?.store),
+        recentAudit: (query.data.data?.recentAudit || []).filter((record) => !supportEvent(record)) } }
+      : query.endpointName === 'getSAAuditLogs'
+        ? { ...query.data, data: (query.data.data || []).filter((record) => !supportEvent(record)) }
+        : query.endpointName === 'getSAStores'
+          ? { ...query.data, data: (query.data.data || []).map(withoutSupportAccess) }
+          : query.endpointName === 'getSystemStats'
+            ? { ...query.data, data: { ...query.data.data,
+              recentStores: (query.data.data?.recentStores || []).map(withoutSupportAccess) } }
+        : query.data;
     const saved = {
       endpointName: query.endpointName, originalArgs: query.originalArgs,
-      data: query.data, fulfilledTimeStamp: query.fulfilledTimeStamp,
+      data, fulfilledTimeStamp: query.fulfilledTimeStamp,
       requestId: query.requestId, status: 'fulfilled',
     };
     entry = { saved, size: JSON.stringify(saved).length * 2 };
@@ -140,5 +160,5 @@ export function businessSnapshot(state) {
     if (provided.keys) for (const key of Object.keys(provided.keys)) if (!queries[key]) delete provided.keys[key];
   }
   const omitted = Object.values(state.api.queries).filter((query) => canSaveQuery(query, state.auth)).length - Object.keys(queries).length;
-  return { schema: SNAPSHOT_SCHEMA, queries, provided, mutations: {}, omitted };
+  return { schema: SNAPSHOT_SCHEMA, queries, provided, mutations: {}, omitted, supportSanitized: true };
 }

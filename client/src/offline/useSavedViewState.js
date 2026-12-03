@@ -5,6 +5,12 @@ import { accountScope, savedStorage } from './storage';
 import { viewMemory } from './savedData';
 import { savedDataStatus } from './savedDataSlice';
 
+const pendingDraftSaves = new Set();
+export async function flushSavedDrafts() {
+  const results = await Promise.allSettled([...pendingDraftSaves]);
+  return results.every((result) => result.status === 'fulfilled');
+}
+
 // Explicit keys save view choices/drafts, never dialog visibility, request state or effects.
 export function useSavedViewState(name, initialValue) {
   const redux = useContext(ReactReduxContext);
@@ -31,7 +37,10 @@ export function useSavedViewState(name, initialValue) {
     if (enabled) viewMemory.set(scope, saved);
     setState({ scope, key, value: next });
     if (enabled) {
-      void savedStorage.put('drafts', scope, saved).catch(() => store.dispatch(savedDataStatus({ storageError: 'Your latest view or draft could not be saved on this device.' })));
+      const save = savedStorage.put('drafts', scope, saved);
+      pendingDraftSaves.add(save);
+      void save.catch(() => store.dispatch(savedDataStatus({ storageError: 'Your latest view or draft could not be saved on this device.' })))
+        .finally(() => pendingDraftSaves.delete(save));
     }
   }, [enabled, key, scope, store]);
   useEffect(() => {

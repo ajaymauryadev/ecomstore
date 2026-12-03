@@ -7,12 +7,13 @@ export const NOTIFICATION_TYPES = [
   'order_accepted', 'payment_verified', 'packing_started',
   'ready_for_pickup', 'out_for_delivery', 'delivered', 'payment_rejected',
   'packing_completed', 'packing_verified', 'packing_rejected',
+  'store_request_submitted', 'store_request_approved', 'store_request_rejected',
 ];
 
 const notificationSchema = new mongoose.Schema({
   tenantId: { type: mongoose.Schema.Types.ObjectId, ref: 'Store', required: true, index: true },
   userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', index: true },
-  role: { type: String, enum: ['admin', 'staff', 'customer'], required: true },
+  role: { type: String, enum: ['admin', 'staff', 'customer', 'super_admin'], required: true },
   type: { type: String, enum: NOTIFICATION_TYPES, required: true },
   title: { type: String, required: true },
   body: { type: String, default: '' },

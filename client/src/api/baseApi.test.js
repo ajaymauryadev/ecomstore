@@ -244,6 +244,26 @@ test('password rotation installs its replacement token without changing the sele
   expect(store.getState().auth.store._id).toBe('beta');
 });
 
+test('refresh sends the tab selection when a password change invalidates its access token', async () => {
+  vi.stubGlobal('sessionStorage', { getItem: (key) => key === 'smart-kirana-selected-store' ? 'beta' : null });
+  createStore('owner');
+  const fetch = vi.fn(async (request) => {
+    if (request.url.endsWith('/auth/refresh')) {
+      expect(request.headers.get('x-selected-store-id')).toBe('beta');
+      return reply(200, { data: { user: { _id: 'owner', role: 'store_owner' },
+        store: { _id: 'beta' }, accessToken: 'renewed' } });
+    }
+    return request.headers.get('Authorization') === 'Bearer renewed'
+      ? reply(200, { data: 'sibling data' }) : reply(401, {});
+  });
+  vi.stubGlobal('fetch', fetch);
+  // Switching from the primary to the selected store invalidates the old
+  // request's scope; the next query reads under the new scope.
+  await read('queue');
+  expect(fetch.mock.calls.some(([request]) => request.url.endsWith('/auth/refresh'))).toBe(true);
+  expect(store.getState().auth.store._id).toBe('beta');
+});
+
 test('two expired reads share one refresh and keep same-tenant cached data', async () => {
   createStore('owner');
   const fetch = vi.fn(async (request) => {

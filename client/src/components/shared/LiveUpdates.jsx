@@ -70,6 +70,8 @@ export default function LiveUpdates() {
       invalidate(types.map((type) => ({ type })));
     }));
     cleanups.push(on('notification:new', (payload) => {
+      if (payload?.notification?.role === 'super_admin') invalidate([{ type: 'SuperAdmin', id: 'REQUESTS' },
+        { type: 'SuperAdmin', id: 'REQUEST_NOTIFICATIONS' }]);
       notificationUpdates = notificationUpdates.then(() => {
         if (!disposed && selectSessionEpoch(store.getState()) === epoch) return applyNotificationEvent(store, payload?.notification, seenNotifications);
       }).catch(() => { /* The inbox refresh below recovers the persisted event. */ });

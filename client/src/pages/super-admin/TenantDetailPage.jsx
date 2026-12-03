@@ -1,7 +1,7 @@
 import { useSavedViewState } from '../../offline/useSavedViewState';
 import { useClientPagination } from '../../hooks/usePagination';
 import Pagination from '../../components/ui/Pagination';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
   ArrowLeft, Power, Package, ShoppingBag, Users, Check, Shield, Clock
@@ -10,13 +10,15 @@ import toast from 'react-hot-toast';
 import {
   useGetStoreDetailQuery, useUpdateSubscriptionMutation,
   useToggleStoreStatusMutation, useUpdateModulesMutation,
-  useUpdateLimitsMutation, useLogSupportAccessMutation, useGetSupportAccessLogsQuery,
+  useUpdateLimitsMutation, useGetSupportAccessLogsQuery, useUpdateStorePolicyMutation,
+  useCreateSupportGrantMutation, useRevokeSupportGrantMutation,
 } from '../../features/superAdmin/superAdminApi';
 import { useGetPlansQuery } from '../../features/plans/planApi';
 import { formatDate, formatDateTime } from '../../utils/formatters';
 import Badge from '../../components/ui/Badge';
 import { SkeletonCard } from '../../components/ui/Skeleton';
 import { cn } from '../../utils/cn';
+import { useAuth } from '../../hooks/useAuth';
 
 const ALL_MODULES = ['pos', 'inventory', 'purchases', 'suppliers', 'packing', 'returns', 'daily_closing', 'accounting', 'reports', 'storefront', 'coupons', 'offers'];
 
@@ -26,6 +28,21 @@ export default function TenantDetailPage() {
   const { id } = useParams();
   const [activeTab, setActiveTab] = useSavedViewState('TenantDetailPage:TenantDetailPage:activeTab', 'overview');
   const [accessReason, setAccessReason] = useState('');
+  const [grant, setGrant] = useState(null);
+  const [writeOperation, setWriteOperation] = useState('');
+  const [reauthPassword, setReauthPassword] = useState('');
+  const [supportKind, setSupportKind] = useState('products');
+  const [supportPage, setSupportPage] = useState(1);
+  const [historyPage, setHistoryPage] = useState(1);
+  const [supportData, setSupportData] = useState(null);
+  const { accessToken } = useAuth();
+  useEffect(() => {
+    const clearOfflineData = () => setSupportData(null);
+    window.addEventListener('offline', clearOfflineData);
+    const delay = grant ? Math.max(0, new Date(grant.expiresAt).getTime() - Date.now()) : null;
+    const timer = delay == null ? null : window.setTimeout(() => { setGrant(null); setSupportData(null); }, delay);
+    return () => { window.removeEventListener('offline', clearOfflineData); if (timer != null) window.clearTimeout(timer); };
+  }, [grant]);
 
   const { data, isLoading } = useGetStoreDetailQuery(id);
   const { data: plansData } = useGetPlansQuery();
@@ -33,14 +50,17 @@ export default function TenantDetailPage() {
   const [toggleStatus] = useToggleStoreStatusMutation();
   const [updateModules, { isLoading: isUpdatingModules }] = useUpdateModulesMutation();
   const [updateLimits, { isLoading: isUpdatingLimits }] = useUpdateLimitsMutation();
-  const [logAccess] = useLogSupportAccessMutation();
-  const { data: accessLogs } = useGetSupportAccessLogsQuery(id);
+  const [updatePolicy] = useUpdateStorePolicyMutation();
+  const [createGrant] = useCreateSupportGrantMutation();
+  const [revokeGrant] = useRevokeSupportGrantMutation();
+  const { data: accessLogs, refetch: refetchAccessLogs } = useGetSupportAccessLogsQuery({ id, page: historyPage });
 
   const store = data?.data?.store;
   const stats = data?.data?.stats;
   const recentAudit = data?.data?.recentAudit ?? [];
   const plans = plansData?.data?.plans ?? [];
   const supportLogs = accessLogs?.data?.logs ?? [];
+  const grantHistory = accessLogs?.data?.grantHistory ?? [];
   const auditPaging = useClientPagination(recentAudit, id);
   const supportPaging = useClientPagination([...supportLogs].reverse(), id);
 
@@ -89,12 +109,38 @@ export default function TenantDetailPage() {
     } catch { toast.error('Failed'); }
   };
 
-  const handleLogAccess = async () => {
+  const enterSupport = async () => {
     try {
-      await logAccess({ id, reason: accessReason || 'Support access' }).unwrap();
-      toast.success('Access logged');
-      setAccessReason('');
-    } catch { toast.error('Failed'); }
+      const response = await createGrant({ id, reason: accessReason,
+        operations: writeOperation ? [writeOperation] : [], ...(writeOperation ? { password: reauthPassword } : {}) }).unwrap();
+      setGrant(response.data.grant);
+      setReauthPassword('');
+      setSupportData(null);
+      toast.success('Support mode active');
+    } catch (error) { toast.error(error?.data?.message || 'Unable to enter support mode'); }
+  };
+
+  const exitSupport = async () => {
+    if (grant) {
+      try { await revokeGrant({ id, grantId: grant._id }).unwrap(); }
+      catch (error) { toast.error(error?.data?.message || 'Unable to revoke grant'); return; }
+    }
+    setGrant(null);
+    setSupportData(null);
+    toast.success('Support mode ended');
+  };
+
+  const loadSupportData = async (kind = supportKind, page = supportPage) => {
+    if (!grant || !accessToken || navigator.onLine === false) return toast.error('Online support session required');
+    try {
+      const url = `${import.meta.env.VITE_API_URL || '/api/v1'}/super-admin/stores/${id}/support-grants/${grant._id}/data?kind=${kind}&page=${page}&limit=10`;
+      const response = await fetch(url, { headers: { authorization: `Bearer ${accessToken}` }, cache: 'no-store' });
+      if (!response.ok) throw new Error('Support grant expired or data unavailable');
+      setSupportData(await response.json());
+      setSupportKind(kind);
+      setSupportPage(page);
+      refetchAccessLogs();
+    } catch (error) { setSupportData(null); toast.error(error.message); }
   };
 
   const TABS = ['overview', 'subscription', 'modules', 'limits', 'audit', 'support'];
@@ -117,6 +163,7 @@ export default function TenantDetailPage() {
               {expired && <Badge variant="danger">Expired</Badge>}
             </div>
             <p className="text-slate-500 text-sm">/{store.slug} · {store.ownerId?.phone}</p>
+            <a className="text-xs text-purple-300" href={`/s/${store.slug}`} target="_blank" rel="noreferrer">Public URL: {window.location.origin}/s/{store.slug}</a>
           </div>
         </div>
         <div className="ml-auto">
@@ -171,6 +218,27 @@ export default function TenantDetailPage() {
           </div>
 
           <div className="card p-5 space-y-3">
+            <h3 className="font-semibold text-slate-200">Independent store controls</h3>
+            <p className="text-sm text-slate-400">Status: {store.administrativeStatus || 'active'}. Archived stores remain in the organization quota.</p>
+            <button className="btn-secondary" onClick={async () => {
+              const administrativeStatus = store.administrativeStatus === 'archived' ? 'active' : 'archived';
+              try { await updatePolicy({ id, administrativeStatus }).unwrap();
+                toast.success(administrativeStatus === 'archived' ? 'Store archived' : 'Store restored'); }
+              catch (error) { toast.error(error?.data?.message || 'Unable to change store status'); }
+            }}>{store.administrativeStatus === 'archived' ? 'Restore store' : 'Archive store'}</button>
+            {[
+              ['Public storefront', 'publicStorefrontEnabled'],
+              ['Online ordering', 'onlineOrderingEnabled'],
+            ].map(([label, key]) => <label key={key} className="flex items-center gap-2 text-sm text-slate-300">
+              <input type="checkbox" checked={store[key] !== false} onChange={async (event) => {
+                try { await updatePolicy({ id, [key]: event.target.checked }).unwrap(); toast.success(`${label} updated`); }
+                catch (error) { toast.error(error?.data?.message || 'Unable to update store'); }
+              }} /> {label}
+            </label>)}
+            <p className="text-xs text-slate-500">These switches affect this store only.</p>
+          </div>
+
+          <div className="card p-5 space-y-3">
             <h3 className="font-semibold text-slate-200">Recent Activity</h3>
             {recentAudit.length === 0 ? <p className="text-slate-500 text-sm">No activity yet</p> : (
               <div className="space-y-2">
@@ -212,7 +280,9 @@ export default function TenantDetailPage() {
             <div>
               <label className="label">Change Plan</label>
               <select className="input" value={subForm?.plan ?? store.subscription?.plan ?? 'trial'} onChange={(e) => setSubForm((f) => ({ ...(f || {}), plan: e.target.value }))}>
-                {plans.map((p) => <option key={p.name} value={p.name}>{p.displayName}</option>)}
+                {[...new Set([...plans.map((plan) => plan.name), 'trial', 'basic', 'premium', 'enterprise',
+                  'monthly', 'yearly', 'custom', 'temporary_free', 'lifetime_free'])].map((plan) =>
+                  <option key={plan} value={plan}>{plans.find((p) => p.name === plan)?.displayName || plan.replaceAll('_', ' ')}</option>)}
               </select>
             </div>
             <div>
@@ -220,6 +290,8 @@ export default function TenantDetailPage() {
               <input className="input" type="date" value={subForm?.expiresAt ?? (store.subscription?.expiresAt ? store.subscription.expiresAt.slice(0, 10) : '')} onChange={(e) => setSubForm((f) => ({ ...(f || {}), expiresAt: e.target.value }))} />
             </div>
           </div>
+
+          <div><label className="label">Price (INR)</label><input className="input" type="number" min="0" step="0.01" value={subForm?.price ?? store.subscription?.price ?? ''} onChange={(event) => setSubForm((form) => ({ ...(form || {}), price: event.target.value === '' ? null : Number(event.target.value) }))} /></div>
 
           <div>
             <label className="label">Payment Reference</label>
@@ -322,20 +394,40 @@ export default function TenantDetailPage() {
       {activeTab === 'support' && (
         <div className="space-y-4">
           <div className="card p-5 space-y-3">
-            <h3 className="font-semibold text-slate-200">Log Support Access</h3>
-            <p className="text-xs text-slate-500">Log your access to this tenant for audit purposes.</p>
-            <div className="flex gap-3">
-              <input className="input flex-1" placeholder="Reason for access (e.g. billing issue)" value={accessReason} onChange={(e) => setAccessReason(e.target.value)} />
-              <button className="btn-primary whitespace-nowrap" onClick={handleLogAccess}>Log Access</button>
-            </div>
+            <h3 className="font-semibold text-slate-200">Exact-store support mode</h3>
+            <p className="text-xs text-slate-500">Read-only by default. Grant expires in 15 minutes; a specific write operation expires in 5 minutes and requires your password.</p>
+            {grant ? <div className="space-y-3 rounded-xl border border-purple-500/40 bg-purple-500/10 p-4" role="status">
+              <p className="text-purple-200 font-semibold">Support mode · {store.name} · {grant.operations?.join(', ') || 'Read-only'}</p>
+              <p className="text-xs text-slate-400">Reason: {grant.reason} · Expires: {formatDateTime(grant.expiresAt)}</p>
+              <button className="btn-danger" onClick={exitSupport}>Exit support mode and revoke grant</button>
+              <div className="flex gap-2"><button className="btn-secondary" onClick={() => loadSupportData('products', 1)}>View products</button>
+                <button className="btn-secondary" onClick={() => loadSupportData('orders', 1)}>View orders</button></div>
+              {supportData && <div className="space-y-2">{supportData.data.map((record) => <div key={record._id} className="border-b border-navy-700 py-2 text-sm text-slate-200">
+                {supportKind === 'products' ? `${record.name} · ${record.sku || 'No SKU'} · ₹${record.price}` : `${record.orderNumber || record._id} · ${record.status} · ₹${record.total ?? '—'}`}
+              </div>)}<Pagination meta={supportData.meta} page={supportPage} onPageChange={(page) => loadSupportData(supportKind, page)} label={supportKind} /></div>}
+            </div> : <div className="space-y-3">
+              <input className="input" placeholder="Required support reason" value={accessReason} onChange={(event) => setAccessReason(event.target.value)} />
+              <select className="input" aria-label="Support write operation" value={writeOperation} onChange={(event) => setWriteOperation(event.target.value)}>
+                <option value="">Read-only</option><option value="products.create">Create product</option>
+                <option value="products.edit">Edit product</option><option value="categories.manage">Edit category</option>
+                <option value="settings.manage">Edit store settings</option>
+              </select>
+              {writeOperation && <input className="input" type="password" autoComplete="current-password" placeholder="Reenter your password" value={reauthPassword} onChange={(event) => setReauthPassword(event.target.value)} />}
+              <button className="btn-primary" disabled={!accessReason.trim() || (writeOperation && !reauthPassword)} onClick={enterSupport}>Enter support mode</button>
+            </div>}
           </div>
 
           <div className="card overflow-hidden p-0">
             <div className="px-5 py-4 border-b border-navy-700/60">
-              <h3 className="font-semibold text-slate-200">Access History</h3>
+              <h3 className="font-semibold text-slate-200">Grant and access history</h3>
             </div>
+            {grantHistory.map((entry) => <div key={entry._id} className="border-b border-navy-700 px-5 py-3 text-sm">
+              <p className="text-slate-200">{entry.description}</p>
+              <p className="text-xs text-slate-500">{entry.performedBy?.name} · {formatDateTime(entry.createdAt)}</p>
+            </div>)}
+            <Pagination meta={accessLogs?.data?.meta} page={historyPage} onPageChange={setHistoryPage} label="support events" />
             {supportLogs.length === 0 ? (
-              <div className="py-12 text-center text-slate-500 text-sm">No support access logged</div>
+              <div className="py-4 px-5 text-slate-500 text-sm">No legacy support entries</div>
             ) : (
               <div className="divide-y divide-navy-700/30">
                 {supportPaging.items.map((log, i) => (

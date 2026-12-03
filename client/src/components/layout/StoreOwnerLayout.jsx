@@ -4,6 +4,7 @@ import {
   Activity, CalendarDays, ArrowLeftRight, BookOpen, Receipt, TrendingUp, Wallet,
   Tag, Gift, Bell, HardDrive, ScrollText,
 } from 'lucide-react';
+import { Link, Outlet } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { useGetPaymentQueueQuery } from '../../features/orders/orderApi';
 import { useGetPackingQueueQuery } from '../../features/packing/packingApi';
@@ -11,10 +12,12 @@ import { ROUTES, dashboardRouteForRole } from '../../constants/routes';
 import { hasPermission, PERMISSIONS } from '../../constants/permissions';
 import NotificationBell from './NotificationBell';
 import WorkspaceFrame from './WorkspaceFrame';
+import MyStores from '../../pages/store-owner/MyStores';
 
 export const OWNER_NAV_SECTIONS = [
   { label: 'Overview', icon: LayoutDashboard, items: [
     { label: 'Dashboard', icon: LayoutDashboard, to: ROUTES.STORE.DASHBOARD, permission: PERMISSIONS.DASHBOARD_VIEW },
+    { label: 'My Stores', icon: ArrowLeftRight, to: ROUTES.STORE.MY_STORES },
   ] },
   { label: 'Sales', icon: ShoppingBag, items: [
     { label: 'POS', icon: ShoppingCart, to: ROUTES.STORE.POS, permission: PERMISSIONS.POS_ACCESS },
@@ -66,11 +69,11 @@ export default function StoreOwnerLayout() {
   const { user, store, logout, isLoggingOut } = useAuth();
   const visibleSections = OWNER_NAV_SECTIONS.map((section) => ({
     ...section,
-    items: section.items.filter((item) => hasPermission(user, item.permission)).map((item) =>
+    items: section.items.filter((item) => !item.permission ? user?.role === 'store_owner' : hasPermission(user, item.permission)).map((item) =>
       item.to === ROUTES.STORE.DASHBOARD ? { ...item, to: dashboardRouteForRole(user.role) } : item),
   })).filter((section) => section.items.length > 0);
 
-  const mobileRoutes = [ROUTES.STORE.POS, ROUTES.STORE.DASHBOARD, ROUTES.STORE.UDHAR, ROUTES.STORE.PRODUCTS];
+  const mobileRoutes = [ROUTES.STORE.POS, ROUTES.STORE.DASHBOARD, ROUTES.STORE.MY_STORES, ROUTES.STORE.PRODUCTS];
   const visibleItems = visibleSections.flatMap(({ items }) => items);
   const mobileItems = mobileRoutes.map((to) => visibleItems.find((item) => item.to === to)).filter(Boolean);
 
@@ -80,13 +83,25 @@ export default function StoreOwnerLayout() {
   );
   const { data: packing } = useGetPackingQueueQuery(
     { limit: 1 },
-    { skip: !hasPermission(user, PERMISSIONS.PACKING_VERIFY), pollingInterval: 0, skipPollingIfUnfocused: true }
+    { skip: !store?._id || !hasPermission(user, PERMISSIONS.PACKING_VERIFY), pollingInterval: 0, skipPollingIfUnfocused: true }
   );
   return (
     <WorkspaceFrame
-      sections={visibleSections} accordionNavigation mobileItems={mobileItems} user={user} store={store} logout={logout} isLoggingOut={isLoggingOut}
+      sections={store ? visibleSections : visibleSections.map((section) => ({ ...section,
+        items: section.items.filter((item) => item.to === ROUTES.STORE.MY_STORES) })).filter((section) => section.items.length)}
+      accordionNavigation mobileItems={mobileItems} user={user} store={store} logout={logout} isLoggingOut={isLoggingOut}
       badges={{ paymentQueue: payments?.meta?.total ?? 0, packingQueue: packing?.meta?.total ?? 0 }}
-      notifications={hasPermission(user, PERMISSIONS.NOTIFICATIONS_VIEW) && <NotificationBell />}
+      notifications={Boolean(store?._id) && hasPermission(user, PERMISSIONS.NOTIFICATIONS_VIEW) && <NotificationBell />}
+      headerActions={user?.role === 'store_owner' && <Link to={ROUTES.STORE.MY_STORES}
+        className="btn-secondary min-w-0 max-w-32 truncate text-xs sm:max-w-48" aria-label={`Active store: ${store?.name || 'none'}. Open My Stores`}>
+        {store?.name || 'Choose store'} <ArrowLeftRight size={14} aria-hidden="true" />
+      </Link>}
+      content={!store ? user?.role === 'store_owner' ? <MyStores />
+        : <div className="workspace-feedback" role="alert">This store is unavailable. Reconnect to verify your access.</div>
+        : <>{store?.subscription?.isActive === false ||
+          (store?.subscription?.expiresAt && new Date(store.subscription.expiresAt) <= new Date() && !store.subscription.lifetimeFree)
+        ? <div className="workspace-feedback mb-5" role="status">This store’s subscription has expired. Existing records remain available, but new sales and other paid operations are paused.</div>
+        : null}<Outlet /></>}
     />
   );
 }

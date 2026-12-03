@@ -1,5 +1,7 @@
 import Store from '../models/Store.js';
 import Organization from '../models/Organization.js';
+import SupportGrant from '../models/SupportGrant.js';
+import { SUPPORT_WRITE_OPERATIONS, validSupportGrant } from '../services/supportGrant.service.js';
 import StoreMembership from '../models/StoreMembership.js';
 import { evaluateStoredPolicy } from '../services/storePolicy.service.js';
 import User from '../models/User.js';
@@ -14,6 +16,7 @@ import { logAudit } from '../services/audit.service.js';
 import { runInTransaction } from '../utils/transaction.js';
 import { escapeRegex, parsePagination } from '../utils/query.js';
 import { disconnectTenantSockets } from '../config/socket.js';
+import { provisionStore } from '../services/storeProvisioning.service.js';
 
 export const getSystemStats = asyncHandler(async (req, res) => {
   const [
@@ -60,6 +63,118 @@ export const getStores = asyncHandler(async (req, res) => {
   sendPaginated(res, stores, total, page, limit);
 });
 
+export const getOrganizations = asyncHandler(async (req, res) => {
+  const { page, limit, skip } = parsePagination(req.query, { defaultLimit: 20, maxLimit: 100 });
+  const search = String(req.query.search || '').trim().slice(0, 80);
+  const ownerIds = search ? await User.find({ $or: [
+    { name: new RegExp(escapeRegex(search), 'i') },
+    { email: new RegExp(escapeRegex(search), 'i') },
+  ] }).select('_id').limit(200).lean() : [];
+  const filter = search ? { $or: [
+    { name: new RegExp(escapeRegex(search), 'i') },
+    { ownerUserId: { $in: ownerIds.map((owner) => owner._id) } },
+  ] } : {};
+  const [organizations, total] = await Promise.all([
+    Organization.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit)
+      .populate('ownerUserId', 'name email phone').lean(),
+    Organization.countDocuments(filter),
+  ]);
+  sendPaginated(res, organizations, total, page, limit);
+});
+
+export const getOrganizationDetail = asyncHandler(async (req, res, next) => {
+  const organization = await Organization.findById(req.params.id)
+    .populate('ownerUserId', 'name email phone').lean();
+  if (!organization) return next(new AppError('Organization not found.', 404));
+  const { page, limit, skip } = parsePagination(req.query, { defaultLimit: 20, maxLimit: 100 });
+  const filter = { organizationId: organization._id };
+  const [stores, total] = await Promise.all([
+    Store.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit)
+      .select('name slug isActive administrativeStatus publicStorefrontEnabled onlineOrderingEnabled subscription').lean(),
+    Store.countDocuments(filter),
+  ]);
+  sendSuccess(res, { organization, stores, meta: { page, limit, total, totalPages: Math.ceil(total / limit) } });
+});
+
+export const updateOrganizationQuota = asyncHandler(async (req, res, next) => {
+  const organization = await Organization.findById(req.params.id);
+  if (!organization) return next(new AppError('Organization not found.', 404));
+  if (Object.hasOwn(req.body, 'maxStores')) organization.maxStores = req.body.maxStores;
+  if (Object.hasOwn(req.body, 'mayRequestStores')) organization.mayRequestStores = req.body.mayRequestStores;
+  await organization.save();
+  await logAudit({ action: 'store_updated', user: req.user, req,
+    description: `Organization ${organization._id} quota=${organization.maxStores ?? 'unlimited'} requests=${organization.mayRequestStores}` });
+  sendSuccess(res, { organization });
+});
+
+export const createSupportGrant = asyncHandler(async (req, res, next) => {
+  const store = await Store.findById(req.params.id);
+  if (!store) return next(new AppError('Store not found.', 404));
+  const policy = await evaluateStoredPolicy(store, { activity: 'read' });
+  if (!policy.allowed) return next(new AppError(policy.reason, policy.status));
+  const operations = req.body.operations || [];
+  if (!Array.isArray(operations) || operations.length > 4 ||
+      !operations.every((operation) => Object.hasOwn(SUPPORT_WRITE_OPERATIONS, operation)) ||
+      new Set(operations).size !== operations.length) {
+    return next(new AppError('Invalid support write operations.', 400));
+  }
+  if (operations.length) {
+    const admin = await User.findById(req.user._id).select('+password');
+    if (!req.body.password || !await admin.comparePassword(req.body.password)) {
+      return next(new AppError('Recent reauthentication is required for support writes.', 403));
+    }
+  }
+  const grant = await runInTransaction(async (session) => {
+    const [issued] = await SupportGrant.create([{ adminId: req.user._id, storeId: store._id,
+      organizationId: store.organizationId, reason: req.body.reason, operations,
+      expiresAt: new Date(Date.now() + (operations.length ? 5 : 15) * 60 * 1000) }], { session });
+    await logAudit({ tenantId: store._id, action: 'admin_login', user: req.user, req, session,
+      description: `Support grant ${issued._id} issued; operations=${operations.join(',') || 'read'}; reason=${issued.reason}; expires=${issued.expiresAt.toISOString()}` });
+    return issued;
+  });
+  sendSuccess(res, { grant }, 201);
+});
+
+export const revokeSupportGrant = asyncHandler(async (req, res, next) => {
+  const grant = await runInTransaction(async (session) => {
+    const revoked = await SupportGrant.findOneAndUpdate({ _id: req.params.grantId, storeId: req.params.id,
+      adminId: req.user._id, revokedAt: null }, { $set: { revokedAt: new Date() } }, { new: true, session });
+    if (revoked) await logAudit({ tenantId: revoked.storeId, action: 'admin_login', user: req.user, req, session,
+      description: `Support grant ${revoked._id} revoked; reason=${revoked.reason}` });
+    return revoked;
+  });
+  if (!grant) return next(new AppError('Support grant not found.', 404));
+  sendSuccess(res, { grant });
+});
+
+export const getSupportGrant = asyncHandler(async (req, res, next) => {
+  const context = await validSupportGrant(req.user._id, req.params.grantId);
+  if (!context || String(context.store._id) !== req.params.id) {
+    return next(new AppError('Support grant is expired, revoked, or unavailable.', 403));
+  }
+  sendSuccess(res, { grant: context.grant, store: { _id: context.store._id, name: context.store.name } });
+});
+
+export const getSupportData = asyncHandler(async (req, res, next) => {
+  res.set('Cache-Control', 'private, no-store');
+  const context = await validSupportGrant(req.user._id, req.params.grantId);
+  if (!context || String(context.store._id) !== req.params.id) {
+    return next(new AppError('Support grant is expired, revoked, or unavailable.', 403));
+  }
+  const kind = req.query.kind === 'orders' ? 'orders' : 'products';
+  const Model = kind === 'orders' ? Order : Product;
+  const { page, limit, skip } = parsePagination(req.query, { defaultLimit: 10, maxLimit: 50 });
+  const filter = { tenantId: context.store._id };
+  const [records, total] = await Promise.all([
+    Model.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit)
+      .select(kind === 'orders' ? 'orderNumber status total createdAt' : 'name sku price isActive createdAt').lean(),
+    Model.countDocuments(filter),
+  ]);
+  await logAudit({ tenantId: context.store._id, action: 'admin_login', user: req.user, req, required: true,
+    description: `Support read ${kind} grant=${context.grant._id} reason=${context.grant.reason}` });
+  sendPaginated(res, records, total, page, limit);
+});
+
 export const getStoreDetail = asyncHandler(async (req, res, next) => {
   const store = await Store.findById(req.params.id).populate('ownerId', 'name email phone role').lean();
   if (!store) return next(new AppError('Store not found.', 404));
@@ -75,7 +190,22 @@ export const getStoreDetail = asyncHandler(async (req, res, next) => {
 });
 
 export const createStore = asyncHandler(async (req, res, next) => {
-  const { ownerName, ownerPhone, ownerEmail, ownerPassword, storeName, storeSlug, plan = 'trial' } = req.body;
+  const { ownerName, ownerPhone, ownerEmail, ownerPassword, storeName, storeSlug, plan = 'trial', organizationId } = req.body;
+
+  if (organizationId) {
+    const organization = await Organization.findById(organizationId);
+    if (!organization) return next(new AppError('Organization not found.', 404));
+    try {
+      const result = await provisionStore({ organizationId, ownerUserId: organization.ownerUserId,
+        storeName, storeSlug, address: req.body.address, contact: req.body.contact, plan,
+        enabledModules: req.body.enabledModules, publicStorefrontEnabled: req.body.publicStorefrontEnabled,
+        onlineOrderingEnabled: req.body.onlineOrderingEnabled, actor: req.user, req });
+      return sendSuccess(res, { store: result.store, owner: await User.findById(organization.ownerUserId) }, 201);
+    } catch (error) {
+      if (error.code === 11000) return next(new AppError('Store slug is already in use.', 409));
+      throw error;
+    }
+  }
 
   if (!ownerPhone || !ownerEmail || !ownerPassword || !storeName || !storeSlug) {
     return next(new AppError('Owner phone, email, password, store name, and slug are required.', 400));
@@ -93,6 +223,10 @@ export const createStore = asyncHandler(async (req, res, next) => {
     const [store] = await Store.create([{
       name: String(storeName).trim(),
       slug: String(storeSlug).trim().toLowerCase(),
+      address: req.body.address,
+      contact: req.body.contact,
+      publicStorefrontEnabled: req.body.publicStorefrontEnabled ?? true,
+      onlineOrderingEnabled: req.body.onlineOrderingEnabled ?? true,
       subscription: {
         plan,
         planId: planDoc?._id,
@@ -100,7 +234,7 @@ export const createStore = asyncHandler(async (req, res, next) => {
         isActive: true,
       },
       moduleSettings: {
-        enabledModules: planDoc?.modules || ['pos', 'inventory', 'storefront'],
+        enabledModules: req.body.enabledModules ?? planDoc?.modules ?? ['pos', 'inventory', 'storefront'],
       },
       ...(planDoc?.limits ? { limits: planDoc.limits } : {}),
     }], { session });
@@ -269,5 +403,13 @@ export const logSupportAccess = asyncHandler(async (req, res, next) => {
 export const getSupportAccessLogs = asyncHandler(async (req, res, next) => {
   const store = await Store.findById(req.params.id).select('supportAccess name slug');
   if (!store) return next(new AppError('Store not found.', 404));
-  sendSuccess(res, { store, logs: store.supportAccess });
+  const { page, limit, skip } = parsePagination(req.query, { defaultLimit: 20, maxLimit: 100 });
+  const filter = { tenantId: store._id, action: 'admin_login', description: /^Support / };
+  const [grantHistory, total] = await Promise.all([
+    AuditLog.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit)
+      .select('description performedBy createdAt').lean(),
+    AuditLog.countDocuments(filter),
+  ]);
+  sendSuccess(res, { store, logs: store.supportAccess, grantHistory,
+    meta: { page, limit, total, totalPages: Math.ceil(total / limit) } });
 });

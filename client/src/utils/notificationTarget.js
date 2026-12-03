@@ -2,6 +2,7 @@ import { hasPermission, PERMISSIONS } from '../constants/permissions';
 
 export function notificationTarget(user, notification) {
   const owner = user?.role === 'store_owner';
+  if (owner && ['store_request_approved', 'store_request_rejected'].includes(notification.type)) return '/store/my-stores';
   if (notification.type === 'low_stock' && hasPermission(user, PERMISSIONS.INVENTORY_VIEW)) return '/store/inventory/low-stock';
   const id = notification.data?.orderId;
   if (!id) return null;

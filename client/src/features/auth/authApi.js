@@ -78,6 +78,23 @@ export const authApi = baseApi.injectEndpoints({
       },
     }),
 
+    getOwnerStores: builder.query({
+      query: () => '/auth/my-stores',
+      providesTags: ['CurrentUser'],
+    }),
+    getOwnerStoreRequests: builder.query({
+      query: () => '/auth/store-requests',
+      providesTags: ['CurrentUser'],
+    }),
+    createOwnerStoreRequest: builder.mutation({
+      query: (body) => ({ url: '/auth/store-requests', method: 'POST', body }),
+      invalidatesTags: ['CurrentUser'],
+    }),
+    cancelOwnerStoreRequest: builder.mutation({
+      query: (id) => ({ url: `/auth/store-requests/${id}`, method: 'DELETE' }),
+      invalidatesTags: ['CurrentUser'],
+    }),
+
     getMe: builder.query({
       query: () => '/auth/me',
       providesTags: ['CurrentUser'],
@@ -111,6 +128,10 @@ export const {
   useLogoutMutation,
   useRefreshTokenMutation,
   useSelectStoreMutation,
+  useGetOwnerStoresQuery,
+  useGetOwnerStoreRequestsQuery,
+  useCreateOwnerStoreRequestMutation,
+  useCancelOwnerStoreRequestMutation,
   useGetMeQuery,
   useUpdatePasswordMutation,
 } = authApi;

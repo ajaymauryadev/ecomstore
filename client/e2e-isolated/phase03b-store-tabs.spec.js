@@ -59,3 +59,73 @@ test('authorized tabs select different stores without sharing products or select
     await expect(page.getByText('Primary rice')).toBeVisible();
   } finally { await other.close(); }
 });
+
+test('owner switches the existing workspace through My Stores and restores each store on direct navigation', async ({ page, storefront }) => {
+  test.setTimeout(90000);
+  const credentials = { email: 'workspace-owner@example.com', password: 'WorkspaceOwner123!' };
+  const primary = await storefront.seedStore('workspace-primary', credentials);
+  const sibling = await storefront.seedStore('workspace-sibling');
+  const { default: Organization } = await import('../../server/src/models/Organization.js');
+  const { default: StoreMembership } = await import('../../server/src/models/StoreMembership.js');
+  const { default: Store } = await import('../../server/src/models/Store.js');
+  const organization = await Organization.create({ name: 'Workspace organization', ownerUserId: primary.store.ownerId,
+    primaryStoreId: primary.store._id, maxStores: 2 });
+  await Store.updateMany({ _id: { $in: [primary.store._id, sibling.store._id] } },
+    { $set: { organizationId: organization._id, ownerId: primary.store.ownerId } });
+  await Store.updateOne({ _id: primary.store._id }, { name: 'Workspace primary' });
+  await Store.updateOne({ _id: sibling.store._id }, { name: 'Workspace sibling' });
+  await StoreMembership.create([primary.store, sibling.store].map((store) => ({
+    userId: primary.store.ownerId, storeId: store._id, organizationId: organization._id, role: 'store_owner',
+  })));
+  await storefront.Product.updateOne({ _id: primary.product._id }, { name: 'Workspace primary rice' });
+  await storefront.Product.updateOne({ _id: sibling.product._id }, { name: 'Workspace sibling rice' });
+
+  const login = await page.request.post(`${storefront.apiOrigin}/api/v1/auth/login`, { data: credentials });
+  expect(login.status()).toBe(200);
+  await page.goto(`${storefront.origin}/store/my-stores`);
+  await expect(page.getByRole('heading', { name: 'My Stores' })).toBeVisible();
+  await expect(page.getByText('2 of 2 store slots used')).toBeVisible();
+  await page.locator('article').filter({ hasText: 'workspace-sibling' }).getByRole('button', { name: 'Open workspace' }).click();
+  await page.getByRole('button', { name: 'Switch store' }).click();
+  await expect(page).toHaveURL(/\/store\/dashboard$/);
+  await expect(page.getByRole('link', { name: /Active store: Workspace sibling/ })).toBeVisible();
+  await page.goto(`${storefront.origin}/store/products`);
+  await expect(page.getByText('Workspace sibling rice')).toBeVisible();
+  await expect(page.getByText('Workspace primary rice')).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByText('Workspace sibling rice')).toBeVisible();
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await expect.poll(() => page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('smart-kirana-saved-data', 2);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      return await new Promise((resolve, reject) => {
+        const request = db.transaction('snapshots', 'readonly').objectStore('snapshots').getAll();
+        request.onsuccess = () => resolve(request.result.some((snapshot) =>
+          JSON.stringify(snapshot).includes('Workspace sibling rice')));
+        request.onerror = () => reject(request.error);
+      });
+    } finally { db.close(); }
+  })).toBe(true);
+  await page.context().setOffline(true);
+  await page.reload();
+  await expect(page.getByText('Workspace sibling rice')).toBeVisible();
+  await expect(page.getByText('Workspace primary rice')).toHaveCount(0);
+  await page.context().setOffline(false);
+  await expect(page.getByText('Workspace sibling rice')).toBeVisible();
+  await Store.updateOne({ _id: sibling.store._id }, { $set: { 'subscription.expiresAt': new Date(Date.now() - 60000) } });
+  await page.reload();
+  await expect(page.getByText(/subscription has expired/i)).toBeVisible();
+
+  await page.goto(`${storefront.origin}/store/my-stores`);
+  await expect(page.locator('article').filter({ hasText: 'workspace-sibling' }).getByText(/^expired$/i)).toBeVisible();
+  await page.locator('article').filter({ hasText: 'workspace-primary' }).getByRole('button', { name: 'Open workspace' }).click();
+  await page.getByRole('button', { name: 'Switch store' }).click();
+  await expect(page.getByRole('link', { name: /Active store: Workspace primary/ })).toBeVisible();
+  await page.goto(`${storefront.origin}/store/products`);
+  await expect(page.getByText('Workspace primary rice')).toBeVisible();
+  await expect(page.getByText('Workspace sibling rice')).toHaveCount(0);
+});

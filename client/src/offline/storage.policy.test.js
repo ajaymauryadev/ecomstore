@@ -40,6 +40,26 @@ test('guest snapshots exclude private and authorization-rejected reads while ret
   expect(Object.keys(snapshot.queries).sort()).toEqual(['failed', 'public']);
 });
 
+test('support grants and access history never enter offline snapshots', () => {
+  const state = stateFor({
+    support: entry(1, { endpointName: 'getSupportAccessLogs', data: { data: { grantHistory: [{ description: 'Support grant issued' }] } } }),
+    detail: entry(2, { endpointName: 'getStoreDetail', data: { data: { store: { name: 'Store A', supportAccess: [{ reason: 'Private' }] }, recentAudit: [
+      { description: 'Support read products' }, { description: 'Store updated' },
+    ] } } }),
+    audit: entry(3, { endpointName: 'getSAAuditLogs', data: { data: [
+      { description: 'Support grant revoked' }, { description: 'Plan changed' },
+    ] } }),
+    stores: entry(4, { endpointName: 'getSAStores', data: { data: [{ name: 'Store A', supportAccess: [{ reason: 'Private' }] }] } }),
+  });
+  state.auth.user = { role: 'super_admin' };
+  const snapshot = businessSnapshot(state);
+  expect(snapshot.queries.support).toBeUndefined();
+  expect(snapshot.queries.detail.data.data.recentAudit).toEqual([{ description: 'Store updated' }]);
+  expect(snapshot.queries.detail.data.data.store).toEqual({ name: 'Store A' });
+  expect(snapshot.queries.audit.data.data).toEqual([{ description: 'Plan changed' }]);
+  expect(snapshot.queries.stores.data.data).toEqual([{ name: 'Store A' }]);
+});
+
 test('immutable saved entries are reused, while a changed response keeps its new data and timestamp', () => {
   const state = stateFor({ rice: entry(1) });
   const original = businessSnapshot(state).queries.rice;

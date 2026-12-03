@@ -22,7 +22,9 @@ import DailyClosing from '../src/models/DailyClosing.js';
 import AuditLog from '../src/models/AuditLog.js';
 import Notification from '../src/models/Notification.js';
 import Organization from '../src/models/Organization.js';
+import SupportGrant from '../src/models/SupportGrant.js';
 import StoreMembership from '../src/models/StoreMembership.js';
+import StoreRequest from '../src/models/StoreRequest.js';
 import { backfillOrganizations } from '../src/services/organizationBackfill.service.js';
 import { evaluateStorePolicy } from '../src/services/storePolicy.service.js';
 import { hashGuestOrderToken } from '../src/utils/orderAccessToken.js';
@@ -173,7 +175,7 @@ beforeAll(async () => {
   ({ default: Supplier } = await import('../src/models/Supplier.js'));
   ({ default: PurchaseEntry } = await import('../src/models/PurchaseEntry.js'));
   ({ generateTokens } = await import('../src/utils/jwt.js'));
-  await Promise.all([Store.syncIndexes(), User.syncIndexes(), Organization.syncIndexes(), StoreMembership.syncIndexes(), Product.syncIndexes(), Coupon.syncIndexes(), CouponUsage.syncIndexes(), Order.syncIndexes(), StockLedger.syncIndexes()]);
+  await Promise.all([Store.syncIndexes(), User.syncIndexes(), Organization.syncIndexes(), StoreMembership.syncIndexes(), StoreRequest.syncIndexes(), Product.syncIndexes(), Coupon.syncIndexes(), CouponUsage.syncIndexes(), Order.syncIndexes(), StockLedger.syncIndexes()]);
 }, 180000);
 
 beforeEach(async () => {
@@ -186,6 +188,73 @@ beforeEach(async () => {
 });
 
 describe('Phase 2 additive organization foundation', () => {
+  test('Phase 04B organization listing, quota, and sibling policy require Super Admin', async () => {
+    await backfillOrganizations({ dryRun: false });
+    const organizationId = (await Store.findById(ids.storeA)).organizationId;
+    const base = '/api/v1/super-admin/organizations';
+    await request(app).get(base).set(auth(tokens.ownerA)).expect(403);
+    const list = await request(app).get(`${base}?search=Owner%20Alpha&page=1&limit=1`)
+      .set(auth(tokens.superAdmin)).expect(200);
+    expect(list.body.meta.total).toBe(1);
+    await request(app).patch(`${base}/${organizationId}/quota`).set(auth(tokens.ownerA))
+      .send({ maxStores: null, mayRequestStores: true }).expect(403);
+    const quota = await request(app).patch(`${base}/${organizationId}/quota`).set(auth(tokens.superAdmin))
+      .send({ maxStores: null, mayRequestStores: true }).expect(200);
+    expect(quota.body.data.organization).toMatchObject({ maxStores: null, mayRequestStores: true });
+    const detail = await request(app).get(`${base}/${organizationId}?limit=1`)
+      .set(auth(tokens.superAdmin)).expect(200);
+    expect(detail.body.data.stores).toHaveLength(1);
+    await request(app).patch(`/api/v1/super-admin/stores/${ids.storeA}/policy`)
+      .set(auth(tokens.superAdmin)).send({ administrativeStatus: 'suspended' }).expect(200);
+    expect((await Store.findById(ids.storeB)).administrativeStatus).toBe('active');
+  });
+
+  test('Phase 04B exact-store support defaults to read-only and expires or revokes server-side', async () => {
+    await backfillOrganizations({ dryRun: false });
+    const { product } = await createProduct({ tenantId: ids.storeA });
+    await createProduct({ tenantId: ids.storeB, name: 'Other store product' });
+    const base = `/api/v1/super-admin/stores/${ids.storeA}/support-grants`;
+    await request(app).post(base).set(auth(tokens.ownerA)).send({ reason: 'Support case' }).expect(403);
+    const issued = await request(app).post(base).set(auth(tokens.superAdmin))
+      .send({ reason: 'Support case' }).expect(201);
+    const grantId = issued.body.data.grant._id;
+    const supportHeaders = { ...auth(tokens.superAdmin), 'x-support-grant-id': grantId };
+    const products = await request(app).get('/api/v1/products').set(supportHeaders).expect(200);
+    expect(products.headers['cache-control']).toContain('no-store');
+    expect(JSON.stringify(products.body)).toContain(String(product._id));
+    expect(JSON.stringify(products.body)).not.toContain('Other store product');
+    await request(app).post('/api/v1/products').set(supportHeaders).send({ name: 'Denied' }).expect(403);
+    await request(app).post('/api/v1/products').set(auth(tokens.superAdmin)).send({ name: 'Denied' }).expect(403);
+    await request(app).get(`/api/v1/super-admin/stores/${ids.storeB}/support-grants/${grantId}/data`)
+      .set(auth(tokens.superAdmin)).expect(403);
+    await request(app).get('/api/v1/backup/products').set(supportHeaders).expect(403);
+    await request(app).post(base).set(auth(tokens.superAdmin))
+      .send({ reason: 'Edit item', operations: ['products.edit'] }).expect(403);
+    const writeGrant = await request(app).post(base).set(auth(tokens.superAdmin))
+      .send({ reason: 'Edit item', operations: ['products.edit'], password: PASSWORD }).expect(201);
+    expect(writeGrant.body.data.grant.operations).toEqual(['products.edit']);
+    await request(app).patch('/api/v1/stores/mine')
+      .set({ ...auth(tokens.superAdmin), 'x-support-grant-id': writeGrant.body.data.grant._id })
+      .send({ name: 'Wrong scope' }).expect(403);
+    const settingsGrant = await request(app).post(base).set(auth(tokens.superAdmin))
+      .send({ reason: 'Correct store name', operations: ['settings.manage'], password: PASSWORD }).expect(201);
+    await request(app).patch('/api/v1/stores/mine')
+      .set({ ...auth(tokens.superAdmin), 'x-support-grant-id': settingsGrant.body.data.grant._id })
+      .send({ name: 'Store Alpha Corrected' }).expect(200);
+    expect((await Store.findById(ids.storeA)).name).toBe('Store Alpha Corrected');
+    expect((await Store.findById(ids.storeB)).name).toBe('Store Beta');
+    await SupportGrant.updateOne({ _id: grantId }, { expiresAt: new Date(Date.now() - 1000) });
+    await request(app).get('/api/v1/products').set(supportHeaders).expect(403);
+    const writeId = writeGrant.body.data.grant._id;
+    await request(app).delete(`${base}/${writeId}`).set(auth(tokens.superAdmin)).expect(200);
+    await request(app).get('/api/v1/products').set({ ...auth(tokens.superAdmin), 'x-support-grant-id': writeId }).expect(403);
+    const activeGrant = await request(app).post(base).set(auth(tokens.superAdmin))
+      .send({ reason: 'Check organization suspension' }).expect(201);
+    const organizationId = (await Store.findById(ids.storeA)).organizationId;
+    await request(app).patch(`/api/v1/super-admin/organizations/${organizationId}/status`)
+      .set(auth(tokens.superAdmin)).send({ status: 'suspended' }).expect(200);
+    await request(app).get(`${base}/${activeGrant.body.data.grant._id}`).set(auth(tokens.superAdmin)).expect(403);
+  });
   test('dry-run and reruns preserve store, user and business IDs with explicit memberships', async () => {
     const { product } = await createProduct();
     const beforeStore = await Store.findById(ids.storeA).lean();
@@ -292,10 +361,13 @@ describe('Phase 2 additive organization foundation', () => {
     await StoreMembership.updateOne({ userId: ids.ownerA, storeId: sibling._id }, { isActive: false });
     await request(app).get('/api/v1/auth/me').set(auth(siblingToken)).expect(403);
     await request(app).get('/api/v1/auth/me').set(auth(tokens.ownerA)).expect(200);
-    const deniedRefresh = await request(app).post('/api/v1/auth/refresh').set('Cookie', sharedCookie)
-      .set('x-selected-store-id', String(sibling._id)).expect(403);
-    expect(deniedRefresh.headers['set-cookie']).toBeUndefined();
-    await request(app).post('/api/v1/auth/refresh').set('Cookie', sharedCookie).expect(200);
+    const ownerRecovery = await request(app).post('/api/v1/auth/refresh').set('Cookie', sharedCookie)
+      .set('x-selected-store-id', String(sibling._id)).expect(200);
+    expect(ownerRecovery.body.data.store).toBeNull();
+    await request(app).get('/api/v1/products').set(auth(ownerRecovery.body.data.accessToken)).expect(403);
+    await request(app).get('/api/v1/auth/my-stores').set(auth(ownerRecovery.body.data.accessToken)).expect(200);
+    await request(app).post('/api/v1/auth/select-store').set(auth(ownerRecovery.body.data.accessToken))
+      .send({ storeId: String(ids.storeA) }).expect(200);
     const { initSocket } = await import('../src/config/socket.js');
     const server = createServer(app);
     const io = initSocket(server);
@@ -313,6 +385,79 @@ describe('Phase 2 additive organization foundation', () => {
       await new Promise((resolve) => io.close(resolve));
       await new Promise((resolve) => server.close(resolve));
     }
+  });
+
+  test('owner lists only authorized stores and suspended primary still permits sibling selection', async () => {
+    await backfillOrganizations({ dryRun: false });
+    const primary = await Store.findById(ids.storeA);
+    await Organization.updateOne({ _id: primary.organizationId }, { maxStores: 2 });
+    const sibling = await Store.create({ name: 'Owner Sibling', slug: 'owner-sibling', ownerId: ids.ownerA,
+      organizationId: primary.organizationId });
+    await StoreMembership.create({ userId: ids.ownerA, storeId: sibling._id,
+      organizationId: primary.organizationId, role: 'store_owner' });
+    const list = await request(app).get('/api/v1/auth/my-stores').set(auth(tokens.ownerA)).expect(200);
+    expect(list.body.data.stores.map((store) => store.slug).sort()).toEqual(['owner-sibling', 'store-alpha']);
+    expect(list.body.data.quota).toMatchObject([{ used: 2, maxStores: 2 }]);
+    expect(list.body.data.stores.find((store) => store.slug === 'owner-sibling').publicUrl).toBe('/s/owner-sibling');
+    const foreign = await request(app).get('/api/v1/auth/my-stores').set(auth(tokens.ownerB)).expect(200);
+    expect(foreign.body.data.stores.map((store) => store.slug)).toEqual(['store-beta']);
+    await request(app).get('/api/v1/auth/my-stores').set(auth(tokens.staff)).expect(403);
+
+    await Store.updateOne({ _id: ids.storeA }, { administrativeStatus: 'suspended' });
+    const login = await request(app).post('/api/v1/auth/login')
+      .send({ email: 'owner.alpha@example.com', password: PASSWORD }).expect(200);
+    expect(login.body.data.store).toBeNull();
+    const unselected = login.body.data.accessToken;
+    await request(app).get('/api/v1/products').set(auth(unselected)).expect(403);
+    const suspendedList = await request(app).get('/api/v1/auth/my-stores').set(auth(unselected)).expect(200);
+    expect(suspendedList.body.data.stores.find((store) => store.slug === 'store-alpha').status).toBe('suspended');
+    const selected = await request(app).post('/api/v1/auth/select-store').set(auth(unselected))
+      .send({ storeId: String(sibling._id) }).expect(200);
+    expect(selected.body.data.store._id).toBe(String(sibling._id));
+    await request(app).get('/api/v1/products').set(auth(selected.body.data.accessToken)).expect(200);
+    await request(app).post('/api/v1/auth/select-store').set(auth(selected.body.data.accessToken))
+      .send({ storeId: String(ids.storeA) }).expect(403);
+  });
+
+  test('switching owner keeps sibling stock, customers, orders and financial reports separate', async () => {
+    await backfillOrganizations({ dryRun: false });
+    const primary = await Store.findById(ids.storeA);
+    const sibling = await Store.create({ name: 'Ledger Sibling', slug: 'ledger-sibling', ownerId: ids.ownerA,
+      organizationId: primary.organizationId });
+    await StoreMembership.create({ userId: ids.ownerA, storeId: sibling._id,
+      organizationId: primary.organizationId, role: 'store_owner' });
+    const primaryProduct = await createProduct({ tenantId: ids.storeA, name: 'Primary stock', stock: 12 });
+    const siblingProduct = await createProduct({ tenantId: sibling._id, name: 'Sibling stock', stock: 34, retailPrice: 140, offerPrice: 130 });
+    const siblingToken = (await request(app).post('/api/v1/auth/select-store').set(auth(tokens.ownerA))
+      .send({ storeId: String(sibling._id) }).expect(200)).body.data.accessToken;
+    await UdharCustomer.create([{ tenantId: ids.storeA, name: 'Primary customer', balance: 15 },
+      { tenantId: sibling._id, name: 'Sibling customer', balance: 25 }]);
+    const sale = (token, fixture) => request(app).post('/api/v1/pos/order').set(auth(token))
+      .set('Idempotency-Key', randomUUID()).send({ paymentMethod: 'counter',
+        items: [{ productId: fixture.product._id, variantId: fixture.variant._id, qty: 1 }] });
+    await sale(tokens.ownerA, primaryProduct).expect(201);
+    await sale(siblingToken, siblingProduct).expect(201);
+    const read = async (token, slug) => ({
+      products: (await request(app).get('/api/v1/products').set(auth(token)).expect(200)).body.data.products,
+      customers: (await request(app).get('/api/v1/udhar').set(auth(token)).expect(200)).body.data,
+      orders: (await request(app).get(`/api/v1/storefront/${slug}/admin/orders`).set(auth(token)).expect(200)).body.data,
+      sales: (await request(app).get('/api/v1/reports/daily-sales').set(auth(token)).expect(200)).body.data,
+    });
+    const a = await read(tokens.ownerA, 'store-alpha');
+    const b = await read(siblingToken, 'ledger-sibling');
+    expect(JSON.stringify(a)).toContain('Primary stock');
+    expect(JSON.stringify(a)).toContain('Primary customer');
+    expect(JSON.stringify(a)).not.toContain('Sibling stock');
+    expect(JSON.stringify(a)).not.toContain('Sibling customer');
+    expect(JSON.stringify(b)).toContain('Sibling stock');
+    expect(JSON.stringify(b)).toContain('Sibling customer');
+    expect(JSON.stringify(b)).not.toContain('Primary stock');
+    expect(JSON.stringify(b)).not.toContain('Primary customer');
+    expect(await Order.countDocuments({ tenantId: ids.storeA })).toBe(1);
+    expect(await Order.countDocuments({ tenantId: sibling._id })).toBe(1);
+    expect((await Product.findById(primaryProduct.product._id)).variants.id(primaryProduct.variant._id).stock).toBe(11);
+    expect((await Product.findById(siblingProduct.product._id)).variants.id(siblingProduct.variant._id).stock).toBe(33);
+    expect(a.sales).not.toEqual(b.sales);
   });
 
   test('password rotation retains the selected store and revokes the old REST token', async () => {
@@ -4706,5 +4851,91 @@ describe('Phase 10 ambiguous commit and tenant denial', () => {
       await request(app).get('/api/v1' + url).set(auth(tokens.customerA)).expect(403);
       await request(app).get('/api/v1' + url).expect(401);
     }
+  });
+});
+
+describe('Phase 05 store provisioning', () => {
+  const ownerUrl = '/api/v1/auth/store-requests';
+  const adminUrl = '/api/v1/super-admin/store-requests';
+  const makeRequest = (organizationId, slug, key = randomUUID()) => request(app).post(ownerUrl)
+    .set({ ...auth(tokens.ownerA), 'Idempotency-Key': key })
+    .send({ organizationId, storeName: `Shop ${slug}`, proposedSlug: slug,
+      address: { city: 'Pune' }, contact: { phone: '9876543210' } });
+  const setup = async (maxStores = 2) => {
+    await backfillOrganizations({ dryRun: false });
+    const organizationId = (await Store.findById(ids.storeA)).organizationId;
+    await Organization.updateOne({ _id: organizationId }, { maxStores, mayRequestStores: true });
+    return String(organizationId);
+  };
+
+  test('owner request, duplicate retry, approval and independent workspace', async () => {
+    const organizationId = await setup(2);
+    const key = randomUUID();
+    const first = await makeRequest(organizationId, 'new-branch', key).expect(201);
+    const retry = await makeRequest(organizationId, 'new-branch', key).expect(200);
+    expect(retry.body.data.request._id).toBe(first.body.data.request._id);
+    const notices = await request(app).get('/api/v1/super-admin/store-request-notifications')
+      .set(auth(tokens.superAdmin)).expect(200);
+    expect(notices.body.data.notifications).toHaveLength(1);
+    await request(app).get('/api/v1/super-admin/store-request-notifications')
+      .set(auth(tokens.ownerA)).expect(403);
+    await request(app).patch(`/api/v1/super-admin/store-request-notifications/${notices.body.data.notifications[0]._id}/read`)
+      .set(auth(tokens.superAdmin)).expect(200);
+    await request(app).post(`${adminUrl}/${first.body.data.request._id}/approve`).set(auth(tokens.ownerA)).expect(403);
+    const approved = await request(app).post(`${adminUrl}/${first.body.data.request._id}/approve`)
+      .set(auth(tokens.superAdmin)).send({ plan: 'basic', enabledModules: ['inventory', 'storefront'],
+        publicStorefrontEnabled: false, onlineOrderingEnabled: false }).expect(201);
+    const store = approved.body.data.store;
+    expect(store.ownerId).toBe(String(ids.ownerA));
+    expect(store.moduleSettings.enabledModules).toEqual(['inventory', 'storefront']);
+    expect(store.branding.logo).toBeUndefined();
+    expect(store.paymentSettings?.upiId).toBeUndefined();
+    expect(await Product.countDocuments({ tenantId: store._id })).toBe(0);
+    expect(await StoreMembership.countDocuments({ userId: ids.ownerA, storeId: store._id })).toBe(1);
+    expect(await User.countDocuments({ role: 'store_owner' })).toBe(2);
+    expect(await Notification.countDocuments({ userId: ids.ownerA, type: 'store_request_approved' })).toBe(1);
+    const replay = await request(app).post(`${adminUrl}/${first.body.data.request._id}/approve`)
+      .set(auth(tokens.superAdmin)).send({ plan: 'basic' }).expect(200);
+    expect(replay.body.data.store._id).toBe(store._id);
+    expect(await Store.countDocuments({ organizationId })).toBe(2);
+    await request(app).get(`/api/v1/stores/public/${store.slug}`).expect(404);
+    await request(app).patch(`/api/v1/super-admin/stores/${store._id}/policy`).set(auth(tokens.superAdmin))
+      .send({ administrativeStatus: 'archived' }).expect(200);
+    expect(await Store.countDocuments({ organizationId })).toBe(2);
+    await request(app).patch(`/api/v1/super-admin/stores/${store._id}/policy`).set(auth(tokens.superAdmin))
+      .send({ administrativeStatus: 'active' }).expect(200);
+  });
+
+  test('parallel approvals serialize quota and unique slug', async () => {
+    const organizationId = await setup(2);
+    const a = await makeRequest(organizationId, 'branch-one').expect(201);
+    const b = await makeRequest(organizationId, 'branch-two').expect(201);
+    const outcomes = await Promise.all([a, b].map((entry) => request(app)
+      .post(`${adminUrl}/${entry.body.data.request._id}/approve`).set(auth(tokens.superAdmin)).send({})));
+    expect(outcomes.map((outcome) => outcome.status).sort()).toEqual([201, 409]);
+    expect(await Store.countDocuments({ organizationId })).toBe(2);
+    expect(await StoreRequest.countDocuments({ status: 'approved', organizationId })).toBe(1);
+    expect(await StoreMembership.countDocuments({ organizationId, role: 'store_owner' })).toBe(2);
+  });
+
+  test('rejection and cancellation cannot provision, and failed notification rolls transaction back', async () => {
+    const organizationId = await setup(3);
+    const rejected = await makeRequest(organizationId, 'rejected-shop').expect(201);
+    const rejectedId = rejected.body.data.request._id;
+    await request(app).post(`${adminUrl}/${rejectedId}/reject`).set(auth(tokens.superAdmin))
+      .send({ reason: 'Business details need correction' }).expect(200);
+    await request(app).post(`${adminUrl}/${rejectedId}/approve`).set(auth(tokens.superAdmin)).send({}).expect(409);
+    const cancelled = await makeRequest(organizationId, 'cancelled-shop').expect(201);
+    await request(app).delete(`${ownerUrl}/${cancelled.body.data.request._id}`).set(auth(tokens.ownerA)).expect(200);
+    await request(app).post(`${adminUrl}/${cancelled.body.data.request._id}/approve`).set(auth(tokens.superAdmin)).send({}).expect(409);
+    const pending = await makeRequest(organizationId, 'rollback-shop').expect(201);
+    const failure = vi.spyOn(Notification, 'create').mockRejectedValueOnce(new Error('injected notification failure'));
+    try {
+      await request(app).post(`${adminUrl}/${pending.body.data.request._id}/approve`)
+        .set(auth(tokens.superAdmin)).send({}).expect(500);
+    } finally { failure.mockRestore(); }
+    expect(await Store.findOne({ slug: 'rollback-shop' })).toBeNull();
+    expect((await StoreRequest.findById(pending.body.data.request._id)).status).toBe('pending');
+    expect(await Store.countDocuments({ organizationId })).toBe(1);
   });
 });

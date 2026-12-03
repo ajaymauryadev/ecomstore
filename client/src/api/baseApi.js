@@ -14,12 +14,12 @@ const baseQuery = fetchBaseQuery({
   prepareHeaders: (headers, { getState }) => {
     const token = getState().auth.accessToken;
     if (token) headers.set('authorization', `Bearer ${token}`);
-    if (!token) {
-      try {
-        const selected = sessionStorage.getItem('smart-kirana-selected-store');
-        if (selected) headers.set('x-selected-store-id', selected);
-      } catch { /* A blocked session store falls back to the account's primary store. */ }
-    }
+    // Refresh also needs the tab selection when password rotation invalidates
+    // the old access token's version. The refresh cookie is shared by tabs.
+    try {
+      const selected = sessionStorage.getItem('smart-kirana-selected-store');
+      if (selected) headers.set('x-selected-store-id', selected);
+    } catch { /* A blocked session store falls back to the account's primary store. */ }
     return headers;
   },
 });

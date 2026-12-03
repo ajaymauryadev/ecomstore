@@ -8,6 +8,7 @@ export const pageLoaders = {
   Login: () => import('../pages/auth/Login'),
   Register: () => import('../pages/auth/Register'),
   StoreOwnerDashboard: () => import('../pages/store-owner/Dashboard'),
+  MyStores: () => import('../pages/store-owner/MyStores'),
   StaffDashboard: () => import('../pages/staff/Dashboard'),
   StaffOrdersPage: () => import('../pages/staff/StaffOrdersPage'),
   StaffPackingPage: () => import('../pages/staff/StaffPackingPage'),
@@ -51,6 +52,7 @@ export const pageLoaders = {
   StaffManagementPage: () => import('../pages/store-owner/staff/StaffManagementPage'),
   SuperAdminDashboard: () => import('../pages/super-admin/Dashboard'),
   StoresPage: () => import('../pages/super-admin/StoresPage'),
+  OrganizationsPage: () => import('../pages/super-admin/OrganizationsPage'),
   TenantDetailPage: () => import('../pages/super-admin/TenantDetailPage'),
   PlansPage: () => import('../pages/super-admin/PlansPage'),
   SAuditLogsPage: () => import('../pages/super-admin/AuditLogsPage'),
@@ -61,6 +63,7 @@ export const pageLoaders = {
 };
 
 const routes = {
+  '/store/my-stores': pageLoaders.MyStores,
   '/store/dashboard': pageLoaders.StoreOwnerDashboard,
   '/store/pos': pageLoaders.POSPage,
   '/store/products': pageLoaders.ProductList,
@@ -100,6 +103,7 @@ const routes = {
   '/staff/deliveries': pageLoaders.DeliveryOrdersPage,
   '/super-admin/dashboard': pageLoaders.SuperAdminDashboard,
   '/super-admin/stores': pageLoaders.StoresPage,
+  '/super-admin/organizations': pageLoaders.OrganizationsPage,
   '/super-admin/plans': pageLoaders.PlansPage,
   '/super-admin/audit-logs': pageLoaders.SAuditLogsPage,
 };
@@ -110,6 +114,7 @@ function routeLoader(pathname) {
   if (/^\/store\/purchases\/[^/]+$/.test(pathname)) return pageLoaders.PurchaseForm;
   if (/^\/(?:staff\/packing|store\/packing\/work)\/[^/]+$/.test(pathname)) return pageLoaders.StaffPackingPage;
   if (/^\/super-admin\/stores\/[^/]+$/.test(pathname)) return pageLoaders.TenantDetailPage;
+  if (/^\/super-admin\/organizations\/[^/]+$/.test(pathname)) return pageLoaders.OrganizationsPage;
   if (/^\/s\/[^/]+\/orders\/[^/]+$/.test(pathname)) return pageLoaders.OrderTracking;
   if (/^\/s\/[^/]+(?:\/(?:search|categories))?$/.test(pathname)) return pageLoaders.StoreFront;
   if (/^\/s\/[^/]+\/p\/[^/]+$/.test(pathname)) return pageLoaders.ProductDetail;

@@ -21,7 +21,13 @@ beforeEach(() => {
   store = configureStore({ reducer: { auth: authReducer, api: baseApi.reducer }, middleware: (getDefault) => getDefault().concat(baseApi.middleware) });
   store.dispatch(setCredentials({ user: owner, accessToken: 'online' }));
 });
-afterEach(() => { store.dispatch(baseApi.util.resetApiState()); vi.unstubAllGlobals(); });
+afterEach(async () => {
+  store.dispatch(baseApi.util.resetApiState());
+  // RTK batches a final subscriber notification on the next animation frame.
+  // Let it run before jsdom removes its frame globals during teardown.
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  vi.unstubAllGlobals();
+});
 async function seed(args = { limit: 2 }, rows = [notification('old', { createdAt: '2026-01-01T00:00:00Z' })]) {
   await store.dispatch(baseApi.util.upsertQueryData('getNotifications', args, { data: rows, meta: { total: rows.length, page: args.page ?? 1, limit: args.limit } }));
   await store.dispatch(baseApi.util.upsertQueryData('getUnreadCount', undefined, { data: { count: 1 } }));

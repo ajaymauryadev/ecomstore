@@ -37,13 +37,19 @@ export async function restoreScope(store) {
     if (selectSessionEpoch(store.getState()) !== epoch || accountScope(store.getState().auth) !== scope) return;
     if (drafts) viewMemory.set(scope, drafts);
     if (snapshot?.schema === SNAPSHOT_SCHEMA && snapshot.queries && snapshot.provided) {
+      // Older Admin snapshots may contain legacy embedded support logs. Rewrite
+      // them before hydration so privileged support records leave the device.
+      const restored = store.getState().auth.user?.role === 'super_admin' && !snapshot.supportSanitized
+        ? businessSnapshot({ auth: store.getState().auth,
+          api: { queries: snapshot.queries, provided: snapshot.provided } }) : snapshot;
+      if (restored !== snapshot) await savedStorage.put('snapshots', scope, restored);
       // A public read may have completed while IndexedDB opened. Never replace it
       // with an older snapshot, or hydrate a snapshot after a scope change.
       const existing = store.getState().api.queries;
-      const queries = Object.fromEntries(Object.entries(snapshot.queries)
+      const queries = Object.fromEntries(Object.entries(restored.queries)
         .filter(([key]) => existing[key]?.data === undefined));
       if (Object.keys(queries).length) store.dispatch({ type: HYDRATE_SAVED_DATA,
-        payload: { ...snapshot, queries } });
+        payload: { ...restored, queries } });
     }
   } catch { storageFailure(store.dispatch); }
   finally {

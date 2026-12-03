@@ -9,6 +9,7 @@ import { accountingDate, resolveStoreTimeZone } from '../../utils/accounting';
 import { ROUTES } from '../../constants/routes';
 import { PERMISSIONS, hasPermission } from '../../constants/permissions';
 import { useGetDashboardQuery } from '../../features/dashboard/dashboardApi';
+import { MyStoresSummary } from './MyStores';
 
 function OverviewMetric({ title, value, detail, icon: Icon, tone, to }) {
   const Tag = to ? Link : 'article';
@@ -33,6 +34,8 @@ function Queue({ id, title, to, action, children }) {
         <h2 id={id} className="text-base font-bold tracking-tight">{title}</h2>
         <Link to={to} className="workspace-link">{action}<ArrowRight size={15} aria-hidden="true" /></Link>
       </header>
+
+      <MyStoresSummary />
       {children}
     </section>
   );

@@ -10,6 +10,55 @@ const superAdminApi = baseApi.injectEndpoints({
       query: (params = {}) => ({ url: '/super-admin/stores', params }),
       providesTags: [{ type: 'SuperAdmin', id: 'STORES' }],
     }),
+    getOrganizations: builder.query({
+      query: (params = {}) => ({ url: '/super-admin/organizations', params }),
+      providesTags: [{ type: 'SuperAdmin', id: 'ORGANIZATIONS' }],
+    }),
+    getStoreRequests: builder.query({
+      query: () => '/super-admin/store-requests',
+      providesTags: [{ type: 'SuperAdmin', id: 'REQUESTS' }],
+    }),
+    getStoreRequestNotifications: builder.query({
+      query: () => '/super-admin/store-request-notifications',
+      providesTags: [{ type: 'SuperAdmin', id: 'REQUEST_NOTIFICATIONS' }],
+    }),
+    readStoreRequestNotification: builder.mutation({
+      query: (id) => ({ url: `/super-admin/store-request-notifications/${id}/read`, method: 'PATCH' }),
+      invalidatesTags: [{ type: 'SuperAdmin', id: 'REQUEST_NOTIFICATIONS' }],
+    }),
+    approveStoreRequest: builder.mutation({
+      query: ({ id, ...body }) => ({ url: `/super-admin/store-requests/${id}/approve`, method: 'POST', body }),
+      invalidatesTags: [{ type: 'SuperAdmin', id: 'REQUESTS' }, { type: 'SuperAdmin', id: 'STORES' },
+        { type: 'SuperAdmin', id: 'ORGANIZATIONS' }],
+    }),
+    rejectStoreRequest: builder.mutation({
+      query: ({ id, reason }) => ({ url: `/super-admin/store-requests/${id}/reject`, method: 'POST', body: { reason } }),
+      invalidatesTags: [{ type: 'SuperAdmin', id: 'REQUESTS' }],
+    }),
+    getOrganizationDetail: builder.query({
+      query: ({ id, page = 1, limit = 20 }) => ({ url: `/super-admin/organizations/${id}`, params: { page, limit } }),
+      providesTags: (r, e, { id }) => [{ type: 'SuperAdmin', id: `ORG-${id}` }],
+    }),
+    updateOrganizationStatus: builder.mutation({
+      query: ({ id, status }) => ({ url: `/super-admin/organizations/${id}/status`, method: 'PATCH', body: { status } }),
+      invalidatesTags: (r, e, { id }) => [{ type: 'SuperAdmin', id: `ORG-${id}` }, { type: 'SuperAdmin', id: 'ORGANIZATIONS' }],
+    }),
+    updateOrganizationQuota: builder.mutation({
+      query: ({ id, ...body }) => ({ url: `/super-admin/organizations/${id}/quota`, method: 'PATCH', body }),
+      invalidatesTags: (r, e, { id }) => [{ type: 'SuperAdmin', id: `ORG-${id}` }, { type: 'SuperAdmin', id: 'ORGANIZATIONS' }],
+    }),
+    updateStorePolicy: builder.mutation({
+      query: ({ id, ...body }) => ({ url: `/super-admin/stores/${id}/policy`, method: 'PATCH', body }),
+      invalidatesTags: (r, e, { id }) => [{ type: 'SuperAdmin', id }, { type: 'SuperAdmin', id: 'STORES' }],
+    }),
+    createSupportGrant: builder.mutation({
+      query: ({ id, ...body }) => ({ url: `/super-admin/stores/${id}/support-grants`, method: 'POST', body }),
+      invalidatesTags: (r, e, { id }) => [{ type: 'SuperAdmin', id: `SUPPORT-${id}` }],
+    }),
+    revokeSupportGrant: builder.mutation({
+      query: ({ id, grantId }) => ({ url: `/super-admin/stores/${id}/support-grants/${grantId}`, method: 'DELETE' }),
+      invalidatesTags: (r, e, { id }) => [{ type: 'SuperAdmin', id: `SUPPORT-${id}` }],
+    }),
     getStoreDetail: builder.query({
       query: (id) => `/super-admin/stores/${id}`,
       providesTags: (r, e, id) => [{ type: 'SuperAdmin', id }],
@@ -38,7 +87,8 @@ const superAdminApi = baseApi.injectEndpoints({
       query: ({ id, reason }) => ({ url: `/super-admin/stores/${id}/support-access`, method: 'POST', body: { reason } }),
     }),
     getSupportAccessLogs: builder.query({
-      query: (id) => `/super-admin/stores/${id}/support-access`,
+      query: ({ id, page = 1 }) => ({ url: `/super-admin/stores/${id}/support-access`, params: { page } }),
+      providesTags: (r, e, { id }) => [{ type: 'SuperAdmin', id: `SUPPORT-${id}` }],
     }),
     getSAAuditLogs: builder.query({
       query: (params = {}) => ({ url: '/super-admin/audit-logs', params }),
@@ -50,6 +100,18 @@ const superAdminApi = baseApi.injectEndpoints({
 export const {
   useGetSystemStatsQuery,
   useGetSAStoresQuery,
+  useGetOrganizationsQuery,
+  useGetStoreRequestsQuery,
+  useGetStoreRequestNotificationsQuery,
+  useReadStoreRequestNotificationMutation,
+  useApproveStoreRequestMutation,
+  useRejectStoreRequestMutation,
+  useGetOrganizationDetailQuery,
+  useUpdateOrganizationStatusMutation,
+  useUpdateOrganizationQuotaMutation,
+  useUpdateStorePolicyMutation,
+  useCreateSupportGrantMutation,
+  useRevokeSupportGrantMutation,
   useGetStoreDetailQuery,
   useCreateStoreMutation,
   useUpdateSubscriptionMutation,

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, MoreHorizontal, LogOut, Menu, Store } from 'lucide-react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { cn } from '../../utils/cn';
+import { imageSrc } from '../../utils/imageSrc';
 import Modal from '../ui/Modal';
 import MobileNavigation from './MobileNavigation';
 import RouteContent from './RouteContent';
@@ -57,7 +58,7 @@ function Navigation({ sections, badges, compact, onNavigate, label, accordion = 
   </nav>;
 }
 
-export default function WorkspaceFrame({ sections, accordionNavigation = false, user, store, logout, isLoggingOut, badges = {}, notifications, staffTabs = false, mobileItems = [] }) {
+export default function WorkspaceFrame({ sections, accordionNavigation = false, user, store, logout, isLoggingOut, badges = {}, notifications, headerActions, content, staffTabs = false, mobileItems = [] }) {
   const prefetchHandlers = useNavigationPrefetch();
   const [compact, setCompact] = useState(false);
   const [drawer, setDrawer] = useState(false);
@@ -95,7 +96,8 @@ export default function WorkspaceFrame({ sections, accordionNavigation = false, 
         <a href="#workspace-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-2 focus:z-50 btn btn-primary">Skip to main content</a>
         <aside className={cn('workspace-sidebar hidden shrink-0 flex-col border-r lg:flex', compact ? 'w-[4.5rem]' : accordionNavigation ? 'w-[17.5rem]' : 'w-60')}>
           <div className={cn('flex gap-3 border-b border-navy-700 p-4', compact ? 'flex-col items-center' : 'items-center')}>
-            <span className="workspace-mark grid h-10 w-10 shrink-0 place-items-center rounded-xl"><Store size={20} aria-hidden="true" /></span>
+            <span className="workspace-mark grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl">{store?.branding?.logo
+              ? <img src={imageSrc(store.branding.logo)} alt="" className="h-full w-full object-cover" /> : <Store size={20} aria-hidden="true" />}</span>
             {!compact && <p className="workspace-wordmark flex-1 truncate text-sm">{name}</p>}
             <button type="button" aria-label={compact ? 'Expand navigation' : 'Collapse navigation'}
               onClick={() => setCompact((value) => !value)} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-navy-700">
@@ -119,6 +121,7 @@ export default function WorkspaceFrame({ sections, accordionNavigation = false, 
               <p className="hidden lg:flex items-center gap-2 text-slate-500"><span>{staffTabs ? 'Team workspace' : 'Store workspace'}</span><ChevronRight size={14} aria-hidden="true" /><span className="font-semibold text-slate-200">{activePage}</span></p>
             </div>
             <WorkspaceSyncStatus />
+            {headerActions}
             {notifications}
             <div className="flex shrink-0 items-center gap-2">
               <span className="grid h-9 w-9 place-items-center rounded-full bg-gold-500/10 text-sm font-bold text-gold-400" aria-hidden="true">
@@ -132,7 +135,7 @@ export default function WorkspaceFrame({ sections, accordionNavigation = false, 
             {staffTabs && <div className="lg:hidden">{logoutButton(true)}</div>}
           </header>
           <main id="workspace-content" tabIndex={-1} className="page-width workspace-main flex-1">
-            <RouteContent><Outlet /></RouteContent>
+            <RouteContent>{content ?? <Outlet />}</RouteContent>
           </main>
         </div>
 

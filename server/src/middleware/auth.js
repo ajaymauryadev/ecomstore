@@ -6,6 +6,7 @@ import Store from '../models/Store.js';
 import RefreshToken from '../models/RefreshToken.js';
 import { hasCurrentStoreAccess, scopeUserToStore } from '../services/storeMembership.service.js';
 import { evaluateStoredPolicy } from '../services/storePolicy.service.js';
+import { validSupportGrant } from '../services/supportGrant.service.js';
 
 const accessVerification = Symbol('accessVerification');
 
@@ -44,7 +45,18 @@ export const protect = asyncHandler(async (req, res, next) => {
     sessionId: decoded.sessionId, isRevoked: false, expiresAt: { $gt: new Date() } })) {
     return next(new AppError('Session is no longer valid. Please log in again.', 401));
   }
-  if (decoded.tenantId) {
+  const supportGrantId = req.get('x-support-grant-id');
+  if (supportGrantId) {
+    if (user.role !== 'super_admin' || decoded.tenantId) {
+      return next(new AppError('Support grant requires a platform administrator session.', 403));
+    }
+    const context = await validSupportGrant(user._id, supportGrantId);
+    if (!context) return next(new AppError('Support grant is expired, revoked, or unavailable.', 403));
+    req.supportGrant = context.grant;
+    req.store = context.store;
+    res.set('Cache-Control', 'private, no-store');
+  }
+  if (decoded.tenantId && !req.allowStoreMetadataOnly) {
     const store = await Store.findById(decoded.tenantId);
     if (user.role === 'customer'
       ? String(user.tenantId || '') !== String(store?._id || '')

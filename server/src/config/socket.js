@@ -152,6 +152,10 @@ export const emitToUser = (userId, event, data, tenantId) => {
   getIO().to(`user:${userId}:tenant:${tenantId}`).emit(event, data);
 };
 
+export const emitToPlatformUser = (userId, event, data) => {
+  getIO().to(`user:${userId}`).emit(event, data);
+};
+
 export const emitToAll = (event, data) => {
   getIO().emit(event, data);
 };

@@ -6,12 +6,14 @@ export const ROUTES = {
   SUPER_ADMIN: {
     DASHBOARD: '/super-admin/dashboard',
     STORES: '/super-admin/stores',
+    ORGANIZATIONS: '/super-admin/organizations',
     PLANS: '/super-admin/plans',
     AUDIT_LOGS: '/super-admin/audit-logs',
   },
 
   STORE: {
     DASHBOARD: '/store/dashboard',
+    MY_STORES: '/store/my-stores',
     POS: '/store/pos',
     PRODUCTS: '/store/products',
     CATEGORIES: '/store/categories',

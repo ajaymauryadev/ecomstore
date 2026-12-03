@@ -321,6 +321,25 @@ test('restores exact saved queries from IndexedDB before any network access, wit
   expect(baseApi.endpoints.savedReadProbe.select({ date: '2026-11-26', page: 2 })(store.getState()).data).toBeUndefined();
 });
 
+test('rewrites a legacy Admin snapshot before restoring any support history', async () => {
+  const store = emptyStore();
+  store.dispatch(setCredentials({ user: { _id: crypto.randomUUID(), role: 'super_admin', permissions: [] },
+    accessToken: 'admin-test-token' }));
+  await waitFor(() => expect(store.getState().savedData.restoring).toBe(false));
+  const scope = accountScope(store.getState().auth);
+  const legacy = { schema: 1, queries: { support: {
+    endpointName: 'getSupportAccessLogs', originalArgs: { id: 'shop' },
+    data: { data: { logs: [{ reason: 'Private support case' }] } },
+    fulfilledTimeStamp: 1000, requestId: 'legacy', status: 'fulfilled',
+  } }, provided: { tags: {}, keys: {} }, mutations: {}, omitted: 0 };
+  await savedStorage.put('snapshots', scope, legacy);
+  await restoreScope(store);
+  const rewritten = await savedStorage.get('snapshots', scope);
+  expect(rewritten.supportSanitized).toBe(true);
+  expect(rewritten.queries).toEqual({});
+  expect(JSON.stringify(store.getState().api.queries)).not.toContain('Private support case');
+});
+
 test('a mutation leaves a closed page saved and refreshes it behind the same UI only when opened', async () => {
   const store = await makeStore();
   let version = 1;

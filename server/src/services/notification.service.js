@@ -1,6 +1,6 @@
 import Notification from '../models/Notification.js';
 import { logger } from '../config/logger.js';
-import { emitToTenantRoles, emitToUser } from '../config/socket.js';
+import { emitToTenantRoles, emitToUser, emitToPlatformUser } from '../config/socket.js';
 import User from '../models/User.js';
 import { hasPermission, PERMISSIONS } from '../constants/permissions.js';
 import { afterCommitEffects } from '../utils/transactionEffects.js';
@@ -9,7 +9,8 @@ export function publishNotification(notification) {
   const { tenantId, userId, role } = notification;
   const payload = { notification };
   try {
-    if (userId) emitToUser(userId.toString(), 'notification:new', payload, tenantId);
+    if (role === 'super_admin' && userId) emitToPlatformUser(userId.toString(), 'notification:new', payload);
+    else if (userId) emitToUser(userId.toString(), 'notification:new', payload, tenantId);
     else {
       const roles = role === 'admin' ? ['store_owner'] : role === 'staff' ? ['staff', 'packer', 'delivery'] : ['customer'];
       emitToTenantRoles(tenantId.toString(), roles, 'notification:new', payload);

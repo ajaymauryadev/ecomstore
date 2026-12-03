@@ -5,7 +5,8 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus, Search, Store, Power, ArrowUpRight } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { useGetSAStoresQuery, useCreateStoreMutation, useToggleStoreStatusMutation } from '../../features/superAdmin/superAdminApi';
+import { useGetSAStoresQuery, useGetOrganizationsQuery, useCreateStoreMutation,
+  useToggleStoreStatusMutation } from '../../features/superAdmin/superAdminApi';
 import { useGetPlansQuery } from '../../features/plans/planApi';
 import { formatDate } from '../../utils/formatters';
 import Badge from '../../components/ui/Badge';
@@ -17,7 +18,9 @@ import Input from '../../components/ui/Input';
 
 const PLAN_VARIANTS = { trial: 'default', basic: 'info', premium: 'gold', enterprise: 'purple' };
 
-const EMPTY_NEW = { ownerName: '', ownerPhone: '', ownerEmail: '', ownerPassword: '', storeName: '', storeSlug: '', plan: 'trial' };
+const EMPTY_NEW = { organizationId: '', ownerName: '', ownerPhone: '', ownerEmail: '', ownerPassword: '',
+  storeName: '', storeSlug: '', plan: 'trial', publicStorefrontEnabled: true, onlineOrderingEnabled: true,
+  street: '', city: '', state: '', pincode: '', contactPhone: '', contactEmail: '' };
 
 export default function StoresPage() {
   const [search, setSearch] = useSavedViewState('StoresPage:StoresPage:search', '');
@@ -33,6 +36,7 @@ export default function StoresPage() {
 
   const { data, isFetching, isLoading } = useGetSAStoresQuery(params);
   const { data: plansData } = useGetPlansQuery();
+  const { data: organizationsData } = useGetOrganizationsQuery({ limit: 100 });
   const [createStore, { isLoading: isCreating }] = useCreateStoreMutation();
   const [toggleStatus] = useToggleStoreStatusMutation();
 
@@ -43,7 +47,10 @@ export default function StoresPage() {
   const handleCreate = async (e) => {
     e.preventDefault();
     try {
-      await createStore(newForm).unwrap();
+      const { street, city, state, pincode, contactPhone, contactEmail, ...fields } = newForm;
+      await createStore({ ...fields, organizationId: fields.organizationId || undefined,
+        address: { street, city, state, pincode },
+        contact: { phone: contactPhone, email: contactEmail } }).unwrap();
       toast.success('Store created!');
       setShowCreate(false);
       setNewForm(EMPTY_NEW);
@@ -159,14 +166,27 @@ export default function StoresPage() {
 
       <Modal isOpen={showCreate} onClose={() => setShowCreate(false)} title="Create New Store" size="lg">
             <form onSubmit={handleCreate} className="space-y-4">
+              <label className="block text-sm">Organization<select className="input mt-1" value={newForm.organizationId}
+                onChange={(e) => setNewForm((f) => ({ ...f, organizationId: e.target.value }))}>
+                <option value="">Create a new organization and owner</option>
+                {(organizationsData?.data || []).map((organization) => <option key={organization._id} value={organization._id}>
+                  {organization.name} · {organization.ownerUserId?.email}</option>)}</select></label>
               <div className="grid grid-cols-2 gap-3">
                 <Input label="Store Name" name="storeName" placeholder="Sharma Kirana" value={newForm.storeName} onChange={(e) => setNewForm((f) => ({ ...f, storeName: e.target.value }))} required />
                 <Input label="Store Slug" name="storeSlug" placeholder="sharma-kirana" value={newForm.storeSlug} onChange={(e) => setNewForm((f) => ({ ...f, storeSlug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-') }))} required />
               </div>
-              <Input label="Owner Phone" name="ownerPhone" type="tel" inputMode="numeric" autoComplete="tel" placeholder="9876543210" value={newForm.ownerPhone} onChange={(e) => setNewForm((f) => ({ ...f, ownerPhone: e.target.value.replace(/\D/g, '').slice(0, 10) }))} required />
+              {!newForm.organizationId && <><Input label="Owner Phone" name="ownerPhone" type="tel" inputMode="numeric" autoComplete="tel" placeholder="9876543210" value={newForm.ownerPhone} onChange={(e) => setNewForm((f) => ({ ...f, ownerPhone: e.target.value.replace(/\D/g, '').slice(0, 10) }))} required />
               <Input label="Owner Name" name="ownerName" autoComplete="name" placeholder="Ramesh Sharma" value={newForm.ownerName} onChange={(e) => setNewForm((f) => ({ ...f, ownerName: e.target.value }))} required />
               <Input label="Owner Email" name="ownerEmail" type="email" autoComplete="off" placeholder="owner@example.com" value={newForm.ownerEmail} onChange={(e) => setNewForm((f) => ({ ...f, ownerEmail: e.target.value }))} required />
-              <Input label="Temporary Password" name="ownerPassword" type="password" autoComplete="new-password" minLength={10} maxLength={128} hint="10–128 characters. Share through a secure channel." value={newForm.ownerPassword} onChange={(e) => setNewForm((f) => ({ ...f, ownerPassword: e.target.value }))} required />
+              <Input label="Temporary Password" name="ownerPassword" type="password" autoComplete="new-password" minLength={10} maxLength={128} hint="10–128 characters. Share through a secure channel." value={newForm.ownerPassword} onChange={(e) => setNewForm((f) => ({ ...f, ownerPassword: e.target.value }))} required /></>}
+              <div className="grid grid-cols-2 gap-3">{[['street', 'Street'], ['city', 'City'], ['state', 'State'], ['pincode', 'PIN code'],
+                ['contactPhone', 'Contact phone'], ['contactEmail', 'Contact email']].map(([key, label]) =>
+                <Input key={key} label={label} name={key} value={newForm[key]}
+                  onChange={(e) => setNewForm((f) => ({ ...f, [key]: e.target.value }))} />)}</div>
+              <label className="block text-sm"><input type="checkbox" checked={newForm.publicStorefrontEnabled}
+                onChange={(e) => setNewForm((f) => ({ ...f, publicStorefrontEnabled: e.target.checked }))} /> Public storefront</label>
+              <label className="block text-sm"><input type="checkbox" checked={newForm.onlineOrderingEnabled}
+                onChange={(e) => setNewForm((f) => ({ ...f, onlineOrderingEnabled: e.target.checked }))} /> Online ordering</label>
               <div>
                 <label className="label" htmlFor="new-store-plan">Plan</label>
                 <select id="new-store-plan" name="plan" className="input" value={newForm.plan} onChange={(e) => setNewForm((f) => ({ ...f, plan: e.target.value }))}>

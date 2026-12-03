@@ -24,6 +24,7 @@ const CustomerLayout = lazy(pageLoaders.CustomerLayout);
 const Login = lazy(pageLoaders.Login);
 const Register = lazy(pageLoaders.Register);
 const StoreOwnerDashboard = lazy(pageLoaders.StoreOwnerDashboard);
+const MyStores = lazy(pageLoaders.MyStores);
 const StaffDashboard = lazy(pageLoaders.StaffDashboard);
 const OperationalOrdersPage = lazy(pageLoaders.OperationalOrdersPage);
 const StaffOrdersPage = lazy(pageLoaders.StaffOrdersPage);
@@ -72,6 +73,8 @@ const StaffManagementPage = lazy(pageLoaders.StaffManagementPage);
 const SuperAdminDashboard = lazy(pageLoaders.SuperAdminDashboard);
 const StoresPage = lazy(pageLoaders.StoresPage);
 const TenantDetailPage = lazy(pageLoaders.TenantDetailPage);
+const OrganizationsPage = lazy(pageLoaders.OrganizationsPage);
+const OrganizationDetailPage = lazy(() => import('./pages/super-admin/OrganizationsPage').then((module) => ({ default: module.OrganizationDetailPage })));
 const PlansPage = lazy(pageLoaders.PlansPage);
 const SAuditLogsPage = lazy(pageLoaders.SAuditLogsPage);
 
@@ -115,12 +118,15 @@ export default function App() {
               <Route path="dashboard" element={<SuperAdminDashboard />} />
               <Route path="stores" element={<StoresPage />} />
               <Route path="stores/:id" element={<TenantDetailPage />} />
+              <Route path="organizations" element={<OrganizationsPage />} />
+              <Route path="organizations/:id" element={<OrganizationDetailPage />} />
               <Route path="plans" element={<PlansPage />} />
               <Route path="audit-logs" element={<SAuditLogsPage />} />
               <Route index element={<Navigate to="dashboard" replace />} />
             </Route>
 
             <Route path="/store" element={<Access roles={storeRoles}><StoreOwnerLayout /></Access>}>
+              <Route path="my-stores" element={<Access roles={[ROLES.STORE_OWNER]}><MyStores /></Access>} />
               <Route path="dashboard" element={<Access roles={[ROLES.STORE_OWNER]}><StoreOwnerDashboard /></Access>} />
               <Route path="pos" element={<Access permission={PERMISSIONS.POS_ACCESS}><POSPage /></Access>} />
               <Route path="products" element={<Access permission={PERMISSIONS.PRODUCTS_VIEW}><ProductList /></Access>} />

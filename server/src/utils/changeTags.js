@@ -6,6 +6,7 @@ const accounting = ['Reports', 'Dashboard', 'DailyClosing', 'AuditLog'];
 
 export function changeTags(pathname) {
   const path = pathname.replace(/^\/api\/v1\//, '');
+  if (path.startsWith('auth/store-requests')) return ['CurrentUser', 'SuperAdmin', 'Notification', 'AuditLog'];
   if (path.startsWith('notifications')) return ['Notification'];
   if (/^storefront\/[^/]+\/(?:admin\/)?orders(?:\/|$)/.test(path)) {
     return [...new Set([...orders, ...stock, ...accounting, 'Transaction', 'POS', 'Udhar', 'CustomerProfile', 'Coupon'])];
