@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { configureStore } from '@reduxjs/toolkit';
 import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest';
-import { clearCredentials, setCredentials, setStore } from '../features/auth/authSlice';
+import { clearCredentials, setCredentials } from '../features/auth/authSlice';
 
 let api;
 let store;
@@ -200,7 +200,8 @@ test('a tenant switch clears prior data immediately and discards an old in-fligh
   await expect(read('queue')).resolves.toEqual({ data: 'Alpha queue' });
   const oldRead = read('unread').catch((error) => error);
   await pending;
-  store.dispatch(setStore({ _id: 'beta' }));
+  store.dispatch(setCredentials({ user: { _id: 'owner' }, store: { _id: 'beta' }, accessToken: 'beta' }));
+  expect(fetch.mock.calls[1][0].signal.aborted).toBe(true);
   expect(api.endpoints.queue.select()(store.getState()).data).toBeUndefined();
   await expect(read('unread')).resolves.toEqual({ data: 'Beta queue' });
   release(reply(200, { data: 'Alpha unread' }));
@@ -209,6 +210,38 @@ test('a tenant switch clears prior data immediately and discards an old in-fligh
   store.dispatch(clearCredentials());
   expect(Object.keys(store.getState().api.queries)).toHaveLength(0);
   expect(store.getState().auth.store).toBeNull();
+});
+
+test('two tab stores keep independent selections and cached responses', async () => {
+  const first = createStore('owner');
+  const second = configureStore({ reducer: sessionReducer,
+    middleware: (middleware) => middleware().concat(sessionCacheMiddleware, api.middleware) });
+  second.dispatch(setCredentials({ user: { _id: 'owner', role: 'store_owner' },
+    store: { _id: 'beta' }, accessToken: 'beta-token' }));
+  const fetch = vi.fn(async (request) => reply(200, { data: request.headers.get('Authorization') }));
+  vi.stubGlobal('fetch', fetch);
+  await first.dispatch(api.endpoints.queue.initiate(undefined, { forceRefetch: true })).unwrap();
+  await second.dispatch(api.endpoints.queue.initiate(undefined, { forceRefetch: true })).unwrap();
+  expect(api.endpoints.queue.select()(first.getState()).data.data).toBe('Bearer original');
+  expect(api.endpoints.queue.select()(second.getState()).data.data).toBe('Bearer beta-token');
+  second.dispatch(setCredentials({ user: { _id: 'owner', role: 'store_owner' },
+    store: { _id: 'gamma' }, accessToken: 'gamma-token' }));
+  expect(api.endpoints.queue.select()(second.getState()).data).toBeUndefined();
+  expect(api.endpoints.queue.select()(first.getState()).data.data).toBe('Bearer original');
+  second.dispatch(api.util.resetApiState());
+});
+
+test('password rotation installs its replacement token without changing the selected store', async () => {
+  createStore('owner');
+  store.dispatch(setCredentials({ user: { _id: 'owner', role: 'store_owner', tenantId: 'alpha' },
+    store: { _id: 'beta' }, accessToken: 'selected-token' }));
+  vi.stubGlobal('fetch', vi.fn(async () => reply(200, { data: {
+    user: { _id: 'owner', role: 'store_owner', tenantId: 'alpha' },
+    store: { _id: 'beta' }, accessToken: 'rotated-token',
+  } })));
+  await store.dispatch(api.endpoints.updatePassword.initiate({ currentPassword: 'old', newPassword: 'new' })).unwrap();
+  expect(store.getState().auth.accessToken).toBe('rotated-token');
+  expect(store.getState().auth.store._id).toBe('beta');
 });
 
 test('two expired reads share one refresh and keep same-tenant cached data', async () => {

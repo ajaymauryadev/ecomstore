@@ -25,7 +25,7 @@ const authSlice = createSlice({
       const { user, store, accessToken } = action.payload;
       changeScope(state, () => {
         const sameAccount = state.user?._id === user?._id &&
-          (state.user?.tenantId?._id ?? state.user?.tenantId) === (user?.tenantId?._id ?? user?.tenantId);
+          String(state.store?._id ?? '') === String(store?._id ?? state.store?._id ?? '');
         state.user = user;
         if (store !== undefined || !sameAccount) state.store = store ?? null;
       });
@@ -50,6 +50,7 @@ const authSlice = createSlice({
       state.sessionEpoch = (state.sessionEpoch ?? 0) + 1;
     },
     setStore: (state, action) => {
+      if (String(state.store?._id ?? '') !== String(action.payload?._id ?? '')) return;
       changeScope(state, () => { state.store = action.payload; });
     },
     setInitialized: (state) => {

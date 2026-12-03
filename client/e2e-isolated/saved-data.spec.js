@@ -212,6 +212,13 @@ for (const [role, paths] of Object.entries(routes)) {
     // A fresh document has no in-memory Redux state or access token.
     await page.context().setOffline(true);
     await page.reload();
+    if (role === 'super_admin') {
+      await expect(page.locator('.startup-shell')).toBeVisible();
+      await expect(page.locator('.saved-data-status')).toHaveCount(0);
+      await expect(page.getByText('Total stores', { exact: false })).toHaveCount(0);
+      await page.context().setOffline(false);
+      return;
+    }
     await expect(page.locator('main')).toBeVisible();
     await expect(page.locator(role === 'customer' ? '.customer-store-note' : '.saved-data-status')).toContainText('Offline');
     if (role !== 'customer') await expect(page.locator('.saved-data-status')).toContainText('Offline — showing last synced data');

@@ -83,7 +83,7 @@ export const updateStaffMember = asyncHandler(async (req, res, next) => {
       }
     }
   });
-  try { emitToUser(user._id, 'user:updated', { user: user.toJSON() }); } catch {}
+  try { emitToUser(user._id, 'user:updated', { user: user.toJSON() }, req.tenantId); } catch {}
   if (wasActive !== user.isActive || req.body.permissions !== undefined) disconnectUserSockets(user._id);
   await logAudit({ tenantId: req.tenantId, action: 'staff_action', user: req.user,
     resource: { type: 'User', id: user._id, label: user.name },

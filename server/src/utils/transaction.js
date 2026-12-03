@@ -26,10 +26,10 @@ export const runInTransaction = async (work, { req, tenantId } = {}) => {
       const pathname = req.originalUrl.split('?')[0];
       const tags = changeTags(pathname);
       if (!tags.length) return;
-      const scope = revisionScope(tenantId ?? req.tenantId ?? req.user?.tenantId);
+      const scope = revisionScope(tenantId ?? req.tenantId);
       // Inbox reads belong to this recipient, not every tenant/platform view.
       const personal = /^\/api\/v1\/notifications(?:\/|$)/.test(pathname);
-      recordedScopes = personal ? [`user:${req.user._id}`] : [...new Set([scope, 'platform'])];
+      recordedScopes = personal ? [`user:${req.user._id}:tenant:${tenantId ?? req.tenantId}`] : [...new Set([scope, 'platform'])];
       for (const target of recordedScopes) await incrementSyncRevision(target, tags, { session });
     }, TRANSACTION_OPTIONS);
     if (req && recordedScopes.length) {

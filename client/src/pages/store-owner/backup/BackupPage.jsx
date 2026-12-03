@@ -1,9 +1,9 @@
 import { useSavedViewState } from '../../../offline/useSavedViewState';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Download, Package, ShoppingBag, Users, Warehouse, BookOpen, Database, AlertTriangle } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { useSelector } from 'react-redux';
-import { selectAccessToken } from '../../../features/auth/authSlice';
+import { useSelector, useStore } from 'react-redux';
+import { selectAccessToken, selectSessionEpoch } from '../../../features/auth/authSlice';
 
 const API_URL = import.meta.env.VITE_API_URL || '/api/v1';
 
@@ -37,11 +37,21 @@ const EXPORTS = [
 
 export default function BackupPage() {
   const token = useSelector(selectAccessToken);
+  const epoch = useSelector(selectSessionEpoch);
+  const store = useStore();
+  const requests = useRef(new Set());
+  useEffect(() => () => {
+    for (const request of requests.current) request.abort();
+    requests.current.clear();
+  }, [epoch]);
   const [loading, setLoading] = useState({});
   const [dateFrom, setDateFrom] = useSavedViewState('BackupPage:BackupPage:dateFrom', '');
   const [dateTo, setDateTo] = useSavedViewState('BackupPage:BackupPage:dateTo', '');
 
   const downloadExport = async (exportItem) => {
+    const controller = new AbortController();
+    const selectedEpoch = epoch;
+    requests.current.add(controller);
     setLoading((l) => ({ ...l, [exportItem.id]: true }));
     try {
       let url = `${API_URL}${exportItem.endpoint}`;
@@ -55,6 +65,7 @@ export default function BackupPage() {
       const res = await fetch(url, {
         headers: { Authorization: `Bearer ${token}` },
         credentials: 'include',
+        signal: controller.signal,
       });
 
       if (!res.ok) {
@@ -63,6 +74,7 @@ export default function BackupPage() {
       }
 
       const blob = await res.blob();
+      if (controller.signal.aborted || selectSessionEpoch(store.getState()) !== selectedEpoch) return;
       const disposition = res.headers.get('content-disposition') || '';
       const filename = disposition.match(/filename="(.+)"/)?.[1] || `export-${exportItem.id}-${Date.now()}.json`;
 
@@ -74,8 +86,9 @@ export default function BackupPage() {
 
       toast.success(`${exportItem.label} exported!`);
     } catch (err) {
-      toast.error('Export failed: ' + err.message);
+      if (!controller.signal.aborted) toast.error('Export failed: ' + err.message);
     } finally {
+      requests.current.delete(controller);
       setLoading((l) => ({ ...l, [exportItem.id]: false }));
     }
   };

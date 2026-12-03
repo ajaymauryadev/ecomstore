@@ -6,7 +6,7 @@ import { selectSessionEpoch } from '../auth/authSlice';
 // still reconciles totals, pagination and changes made on another device.
 export async function applyNotificationEvent(store, notification, seen) {
   const state = store.getState();
-  if (!notificationBelongsTo(state.auth.user, notification) || seen.has(notification._id)) return;
+  if (!notificationBelongsTo(state.auth.user, notification, state.auth.store?._id) || seen.has(notification._id)) return;
   seen.add(notification._id);
   if (seen.size > 1000) seen.delete(seen.values().next().value);
   const epoch = selectSessionEpoch(state);

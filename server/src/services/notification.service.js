@@ -9,7 +9,7 @@ export function publishNotification(notification) {
   const { tenantId, userId, role } = notification;
   const payload = { notification };
   try {
-    if (userId) emitToUser(userId.toString(), 'notification:new', payload);
+    if (userId) emitToUser(userId.toString(), 'notification:new', payload, tenantId);
     else {
       const roles = role === 'admin' ? ['store_owner'] : role === 'staff' ? ['staff', 'packer', 'delivery'] : ['customer'];
       emitToTenantRoles(tenantId.toString(), roles, 'notification:new', payload);

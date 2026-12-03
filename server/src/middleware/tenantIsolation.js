@@ -5,9 +5,7 @@ import { resolveStoreTimeZone } from '../utils/accountingDay.js';
 import { businessRequestPolicy, evaluateStoredPolicy } from '../services/storePolicy.service.js';
 
 export const tenantIsolation = asyncHandler(async (req, res, next) => {
-  if (req.user?.role === 'super_admin') return next();
-
-  const tenantId = req.tenantId || req.user?.tenantId;
+  const tenantId = req.tenantId;
 
   if (!tenantId) return next(new AppError('Tenant context required.', 403));
 

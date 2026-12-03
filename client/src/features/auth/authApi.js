@@ -68,6 +68,16 @@ export const authApi = baseApi.injectEndpoints({
       query: () => ({ url: '/auth/refresh', method: 'POST' }),
     }),
 
+    selectStore: builder.mutation({
+      query: (storeId) => ({ url: '/auth/select-store', method: 'POST', body: { storeId } }),
+      async onQueryStarted(_, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(setCredentials(data.data));
+        } catch { /* The previous selection remains active. */ }
+      },
+    }),
+
     getMe: builder.query({
       query: () => '/auth/me',
       providesTags: ['CurrentUser'],
@@ -84,6 +94,12 @@ export const authApi = baseApi.injectEndpoints({
 
     updatePassword: builder.mutation({
       query: (body) => ({ url: '/auth/update-password', method: 'PATCH', body }),
+      async onQueryStarted(_, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(setCredentials(data.data));
+        } catch { /* The mutation result carries the API error to the caller. */ }
+      },
     }),
   }),
   overrideExisting: false,
@@ -94,6 +110,7 @@ export const {
   useRegisterMutation,
   useLogoutMutation,
   useRefreshTokenMutation,
+  useSelectStoreMutation,
   useGetMeQuery,
   useUpdatePasswordMutation,
 } = authApi;

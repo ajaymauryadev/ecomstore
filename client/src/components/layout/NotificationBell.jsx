@@ -23,6 +23,7 @@ export default function NotificationBell() {
   const mountedAt = useRef(Date.now());
   const popupIds = useRef([]);
   const user = useSelector(selectCurrentUser);
+  const selectedStoreId = useSelector((state) => state.auth.store?._id);
   const navigate = useNavigate();
   const { on, connected } = useSocket();
   const { currentData: countData } = useGetUnreadCountQuery(undefined, refreshOptions);
@@ -42,7 +43,7 @@ export default function NotificationBell() {
 
   const alertNotification = useCallback((notification) => {
     // Guard the client inbox against stale or misrouted events as well.
-    if (!notificationBelongsTo(user, notification) || seen.current.has(notification._id)) return;
+    if (!notificationBelongsTo(user, notification, selectedStoreId) || seen.current.has(notification._id)) return;
     seen.current.add(notification._id);
     if (seen.current.size > 1000) seen.current.delete(seen.current.values().next().value);
     if (notification.isRead || open) return;
@@ -60,7 +61,7 @@ export default function NotificationBell() {
         <button type="button" aria-label="Dismiss notification" className="min-h-9 min-w-9 grid place-items-center shrink-0" onClick={() => toast.dismiss(instance.id)}><X size={16} /></button>
       </div>
     ), { id: popupId, duration: 6000, style: { maxWidth: 'calc(100vw - 2rem)', width: '24rem', overflowWrap: 'anywhere' } });
-  }, [user, viewNotification, open]);
+  }, [user, selectedStoreId, viewNotification, open]);
 
   useEffect(() => {
     popupIds.current.forEach((id) => toast.dismiss(id));
@@ -68,7 +69,7 @@ export default function NotificationBell() {
     seen.current = new Set();
     initialized.current = false;
     mountedAt.current = Date.now();
-  }, [user?._id]);
+  }, [user?._id, selectedStoreId]);
 
   useEffect(() => on('notification:new', ({ notification }) => alertNotification(notification)), [on, alertNotification]);
   useEffect(() => {

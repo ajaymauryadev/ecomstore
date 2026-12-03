@@ -48,8 +48,8 @@ import { evaluateStoredPolicy } from '../services/storePolicy.service.js';
 const safeEmitTenant = (tenantId, permission, event, data) => {
   try { emitToTenantPermission(tenantId, permission, event, data); } catch {}
 };
-const safeEmitUser = (userId, event, data) => {
-  try { emitToUser(userId, event, data); } catch {}
+const safeEmitUser = (userId, event, data, tenantId) => {
+  try { emitToUser(userId, event, data, tenantId); } catch {}
 };
 const refreshWorkers = (order) => {
   try { emitToWorkers(order.tenantId, 'order:updated', { orderId: order._id, status: order.status }); } catch {}
@@ -888,7 +888,7 @@ export const verifyPayment = asyncHandler(async (req, res, next) => {
       orderId: order._id,
       orderNumber: order.orderNumber,
       ...(approved ? { status: 'verified' } : { reason: cleanReason }),
-    });
+    }, req.tenantId);
 
   }
 
@@ -939,7 +939,7 @@ export const updateOrderStatus = asyncHandler(async (req, res, next) => {
       orderNumber: order.orderNumber,
       status,
       message: message || `Your order is now ${status}`,
-    });
+    }, req.tenantId);
   }
   refreshWorkers(order);
 
@@ -980,7 +980,7 @@ export const adminCancelOrder = asyncHandler(async (req, res, next) => {
   }, { req });
   if (order.customerId) safeEmitUser(order.customerId, 'order:cancelled', {
     orderId: order._id, orderNumber: order.orderNumber, reason,
-  });
+  }, req.tenantId);
   refreshWorkers(order);
   sendSuccess(res, { order });
 });
@@ -1019,7 +1019,7 @@ export const rejectOrder = asyncHandler(async (req, res, next) => {
   }, { req });
   if (order.customerId) safeEmitUser(order.customerId, 'order:rejected', {
     orderId: order._id, orderNumber: order.orderNumber, reason,
-  });
+  }, req.tenantId);
   refreshWorkers(order);
   sendSuccess(res, { order });
 });
@@ -1094,7 +1094,7 @@ export const partialFulfillOrder = asyncHandler(async (req, res, next) => {
   }, { req });
   if (order.customerId) safeEmitUser(order.customerId, 'order:status_updated', {
     orderId: order._id, orderNumber: order.orderNumber, status: order.status,
-  });
+  }, req.tenantId);
   refreshWorkers(order);
   sendSuccess(res, { order });
 });
@@ -1149,10 +1149,10 @@ const assignmentResponse = async (req, res, kind, targetId) => {
   const { order, previous, changed, target } = await assignOrderWork(req, kind, targetId);
   const event = kind === 'packing' ? 'order' : 'delivery';
   if (changed && target) {
-    safeEmitUser(target._id, `${event}:assigned`, { orderId: order._id, orderNumber: order.orderNumber });
+    safeEmitUser(target._id, `${event}:assigned`, { orderId: order._id, orderNumber: order.orderNumber }, req.tenantId);
 
   }
-  if (changed && previous) safeEmitUser(previous, `${event}:unassigned`, { orderId: order._id });
+  if (changed && previous) safeEmitUser(previous, `${event}:unassigned`, { orderId: order._id }, req.tenantId);
   refreshWorkers(order);
   sendSuccess(res, { order });
 };

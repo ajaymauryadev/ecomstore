@@ -63,8 +63,7 @@ export default function LiveUpdates() {
     cleanups.push(on('data:changed', (payload) => {
       const auth = store.getState().auth;
       if (payload?.userId && String(payload.userId) !== String(auth.user?._id)) return;
-      if (payload?.tenantId && auth.user?.role !== 'super_admin' &&
-          String(payload.tenantId) !== String(auth.user?.tenantId)) return;
+      if (payload?.tenantId && String(payload.tenantId) !== String(auth.store?._id)) return;
       const provided = Object.keys(store.getState().api.provided.tags);
       const types = Array.isArray(payload?.tags) && !payload.tags.includes('All')
         ? provided.filter((type) => payload.tags.includes(type)) : provided;

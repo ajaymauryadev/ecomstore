@@ -243,7 +243,7 @@ describe('Phase 2 additive organization foundation', () => {
     expect(await StoreMembership.exists({ userId: ids.ownerA, storeId: ids.storeB })).toBeNull();
   });
 
-  test('one owner may hold a second membership without enabling store switching', async () => {
+  test('selected sibling store is isolated from primary and unrelated organizations', async () => {
     await backfillOrganizations({ dryRun: false });
     const primary = await Store.findById(ids.storeA);
     const sibling = await Store.create({
@@ -257,9 +257,83 @@ describe('Phase 2 additive organization foundation', () => {
     expect(await StoreMembership.countDocuments({ userId: ids.ownerA })).toBe(2);
     const owner = await User.findById(ids.ownerA).select('+tokenVersion');
     expect(String(owner.tenantId)).toBe(String(ids.storeA));
-    const forged = generateTokens({ ...owner.toObject(), tenantId: sibling._id }).accessToken;
-    await request(app).get('/api/v1/auth/me').set(auth(forged)).expect(401);
+    const selected = await request(app).post('/api/v1/auth/select-store')
+      .set(auth(tokens.ownerA)).send({ storeId: String(sibling._id) }).expect(200);
+    const siblingToken = selected.body.data.accessToken;
+    expect(selected.body.data.store._id).toBe(String(sibling._id));
+    const signedIn = await request(app).post('/api/v1/auth/login')
+      .send({ email: 'owner.alpha@example.com', password: PASSWORD }).expect(200);
+    const sharedCookie = getCookie(signedIn);
+    const siblingProduct = await createProduct({ tenantId: sibling._id });
+    const primaryProduct = await createProduct({ tenantId: ids.storeA });
+    await request(app).get(`/api/v1/products/${siblingProduct.product._id}`).set(auth(siblingToken)).expect(200);
+    await request(app).get(`/api/v1/products/${primaryProduct.product._id}`).set(auth(siblingToken)).expect(404);
+    await request(app).get(`/api/v1/products/${siblingProduct.product._id}`).set(auth(tokens.ownerA)).expect(404);
+    const backup = await request(app).get('/api/v1/backup/products').set(auth(siblingToken)).expect(200);
+    expect(backup.body.products.map((product) => String(product._id))).toEqual([String(siblingProduct.product._id)]);
+    await request(app).get('/api/v1/backup/products').set(auth(tokens.superAdmin)).expect(403);
+    await request(app).post('/api/v1/auth/select-store').set(auth(tokens.ownerA))
+      .send({ storeId: String(ids.storeB) }).expect(403);
+    await request(app).post('/api/v1/auth/select-store').set(auth(tokens.superAdmin))
+      .send({ storeId: String(ids.storeA) }).expect(403);
+    await User.updateOne({ _id: ids.staff }, { permissions: ['reports.sensitive'] });
+    await StoreMembership.create({ userId: ids.staff, storeId: sibling._id,
+      organizationId: primary.organizationId, role: 'staff' });
+    await request(app).get('/api/v1/reports/daily-sales').set(auth(tokens.staff)).expect(200);
+    const staffSibling = await request(app).post('/api/v1/auth/select-store').set(auth(tokens.staff))
+      .send({ storeId: String(sibling._id) }).expect(200);
+    expect(staffSibling.body.data.user.permissions).toEqual([]);
+    await request(app).get('/api/v1/reports/daily-sales')
+      .set(auth(staffSibling.body.data.accessToken)).expect(403);
+    await StoreMembership.updateOne({ userId: ids.staff, storeId: sibling._id },
+      { $set: { permissions: ['reports.sensitive'] } });
+    await request(app).get('/api/v1/reports/daily-sales')
+      .set(auth(staffSibling.body.data.accessToken)).expect(200);
+    await StoreMembership.updateOne({ userId: ids.ownerA, storeId: sibling._id }, { isActive: false });
+    await request(app).get('/api/v1/auth/me').set(auth(siblingToken)).expect(403);
     await request(app).get('/api/v1/auth/me').set(auth(tokens.ownerA)).expect(200);
+    const deniedRefresh = await request(app).post('/api/v1/auth/refresh').set('Cookie', sharedCookie)
+      .set('x-selected-store-id', String(sibling._id)).expect(403);
+    expect(deniedRefresh.headers['set-cookie']).toBeUndefined();
+    await request(app).post('/api/v1/auth/refresh').set('Cookie', sharedCookie).expect(200);
+    const { initSocket } = await import('../src/config/socket.js');
+    const server = createServer(app);
+    const io = initSocket(server);
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const socket = connectSocket(`http://127.0.0.1:${server.address().port}`, {
+      auth: { token: siblingToken }, transports: ['websocket'], autoConnect: false, reconnection: false,
+    });
+    try {
+      const denied = once(socket, 'connect_error', { signal: AbortSignal.timeout(3000) });
+      socket.connect();
+      expect((await denied)[0].message).toBe('Invalid or expired token');
+    } finally {
+      socket.disconnect();
+      await new Promise((resolve) => io.close(resolve));
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+
+  test('password rotation retains the selected store and revokes the old REST token', async () => {
+    await backfillOrganizations({ dryRun: false });
+    const primary = await Store.findById(ids.storeA);
+    const sibling = await Store.create({ name: 'Password Sibling', slug: 'password-sibling',
+      ownerId: ids.ownerA, organizationId: primary.organizationId });
+    await StoreMembership.create({ userId: ids.ownerA, storeId: sibling._id,
+      organizationId: primary.organizationId, role: 'store_owner' });
+    const login = await request(app).post('/api/v1/auth/login')
+      .send({ email: 'owner.alpha@example.com', password: PASSWORD }).expect(200);
+    const selected = await request(app).post('/api/v1/auth/select-store')
+      .set(auth(login.body.data.accessToken)).send({ storeId: String(sibling._id) }).expect(200);
+    const oldToken = selected.body.data.accessToken;
+    const changed = await request(app).patch('/api/v1/auth/update-password')
+      .set(auth(oldToken)).send({ currentPassword: PASSWORD, newPassword: NEW_PASSWORD }).expect(200);
+    expect(jwt.decode(changed.body.data.accessToken).tenantId).toBe(String(sibling._id));
+    expect(changed.body.data.store._id).toBe(String(sibling._id));
+    await request(app).get('/api/v1/auth/me').set(auth(oldToken)).expect(401);
+    await request(app).get('/api/v1/auth/me').set(auth(changed.body.data.accessToken))
+      .expect(200).expect((response) => expect(response.body.data.store._id).toBe(String(sibling._id)));
   });
 
   test('new registration creates an organization and membership without changing login response', async () => {
@@ -3733,7 +3807,13 @@ describe('encrypted tenant backup and isolated restore', () => {
         const proofUrl = origin + '/api/v1/storefront/store-alpha/admin/orders/' + process.env.SMK_RESTORE_ORDER + '/payment/proof/file';
         const forbidden = await fetch(proofUrl);
         await forbidden.body.cancel();
-        const privateFile = await fetch(proofUrl, { headers: { Authorization: 'Bearer ' + process.env.SMK_RESTORE_ACCESS } });
+        const login = await fetch(origin + '/api/v1/auth/login', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: 'owner.alpha@example.com', password: process.env.SMK_RESTORE_PASSWORD }),
+        });
+        const credentials = await login.json();
+        if (!login.ok) throw new Error('Restored owner login failed: ' + login.status);
+        const privateFile = await fetch(proofUrl, { headers: { Authorization: 'Bearer ' + credentials.data.accessToken } });
         const legacy = await fetch(origin + '/uploads/legacy-proof.png');
         await legacy.body.cancel();
         console.log(JSON.stringify({
@@ -3751,7 +3831,7 @@ describe('encrypted tenant backup and isolated restore', () => {
         ...process.env,
         MONGODB_URI: replSet.getUri(), SMART_KIRANA_UPLOADS_ROOT: uploadsDirectory,
         SMK_RESTORE_DATABASE: databaseName, SMK_RESTORE_ORDER: String(order._id),
-        SMK_RESTORE_IMAGE: image, SMK_RESTORE_ACCESS: tokens.ownerA,
+        SMK_RESTORE_IMAGE: image, SMK_RESTORE_PASSWORD: PASSWORD,
       },
     });
     expect(JSON.parse(stdout)).toEqual({
@@ -4172,7 +4252,7 @@ describe('Phase 4 durable catalog and personal inbox revisions', () => {
     expect((await Notification.findById(notice._id)).isRead).toBe(true);
     const rows = await revisions();
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ _id: 'user:' + ids.ownerA, revision: 1, versions: { Notification: 1 } });
+    expect(rows[0]).toMatchObject({ _id: `user:${ids.ownerA}:tenant:${ids.storeA}`, revision: 1, versions: { Notification: 1 } });
     expect((await request(app).get('/api/v1/sync/revision').set(auth(tokens.staff)).expect(200)).body.data).toEqual({ revision: 0, versions: {} });
   });
 
@@ -4518,7 +4598,6 @@ describe('Phase 10 restart and recovered receipt gates', () => {
     const post = token => request(app).post('/api/v1/inventory/adjust').set(auth(token)).set('Idempotency-Key', key).send(body);
     await post(tokens.staff).expect(200);
     await settleRevisionWrites();
-    const before = await financialSnapshot();
     await post(tokens.discountStaff).expect(409);
     await User.updateOne({ _id: ids.staff }, { $set: { permissions: [] } });
     await post(tokens.staff).expect(403);
@@ -4526,8 +4605,10 @@ describe('Phase 10 restart and recovered receipt gates', () => {
     await post(tokens.staff).expect(401);
     await User.updateOne({ _id: ids.staff }, { $set: { isActive: true }, $inc: { tokenVersion: 1 } });
     await post(tokens.staff).expect(401);
-    const current = await User.findById(ids.staff).select('+tokenVersion');
-    await post(generateTokens(current).accessToken).expect(200);
+    const currentLogin = await request(app).post('/api/v1/auth/login')
+      .send({ email: 'staff@example.com', password: PASSWORD }).expect(200);
+    const before = await financialSnapshot();
+    await post(currentLogin.body.data.accessToken).expect(200);
     expect(await financialSnapshot()).toEqual(before);
   });
 
@@ -4550,14 +4631,19 @@ describe('Phase 10 restart and recovered receipt gates', () => {
     expect(restored.reconciliation.after).toEqual(restored.reconciliation.before);
     const db = mongoose.connection.getClient().db(databaseName);
     await assertRestoreReady(db, uploadsDirectory);
-    const sourceBefore = await financialSnapshot(), recoveredBefore = await financialSnapshot(db);
+    const sourceBefore = await financialSnapshot();
+    let recoveredBeforeReplay;
     await withApi({ MONGODB_URI: replSet.getUri(databaseName), SMART_KIRANA_UPLOADS_ROOT: uploadsDirectory }, async api => {
-      const replay = await api.post('/api/v1/purchases').set(auth(tokens.ownerA)).set('Idempotency-Key', key).send(body).expect(200);
+      const restoredLogin = await api.post('/api/v1/auth/login')
+        .send({ email: 'owner.alpha@example.com', password: PASSWORD }).expect(200);
+      const recoveredToken = restoredLogin.body.data.accessToken;
+      recoveredBeforeReplay = await financialSnapshot(db);
+      const replay = await api.post('/api/v1/purchases').set(auth(recoveredToken)).set('Idempotency-Key', key).send(body).expect(200);
       expect(replay.body.data.purchase._id).toBe(original.body.data.purchase._id);
       expect(replay.body.data.purchase).not.toHaveProperty('mutationSubmission');
-      await api.post('/api/v1/purchases').set(auth(tokens.ownerA)).set('Idempotency-Key', key).send({ ...body, paidAmount: 30 }).expect(409);
+      await api.post('/api/v1/purchases').set(auth(recoveredToken)).set('Idempotency-Key', key).send({ ...body, paidAmount: 30 }).expect(409);
     });
-    expect(await financialSnapshot(db)).toEqual(recoveredBefore);
+    expect(await financialSnapshot(db)).toEqual(recoveredBeforeReplay);
     expect(await financialSnapshot()).toEqual(sourceBefore);
     expect(await db.collection(PurchaseEntry.collection.name).countDocuments()).toBe(1);
     expect(await db.collection(StockLedger.collection.name).countDocuments()).toBe(1);

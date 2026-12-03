@@ -7,6 +7,7 @@ import {
   logout,
   getMe,
   updatePassword,
+  selectStore,
 } from '../controllers/auth.controller.js';
 import { protect } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
@@ -46,6 +47,8 @@ router.post('/login', requireTrustedOrigin, authLimiter, loginRules, login);
 router.post('/refresh', requireTrustedOrigin, refreshLimiter, refreshToken);
 router.post('/logout', requireTrustedOrigin, logout);
 router.get('/me', protect, getMe);
+router.post('/select-store', requireTrustedOrigin, protect,
+  body('storeId').isMongoId().withMessage('Valid Store ID required'), validate, selectStore);
 router.patch('/update-password', requireTrustedOrigin, protect, passwordChangeLimiter, updatePasswordRules, updatePassword);
 
 export default router;

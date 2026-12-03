@@ -63,7 +63,9 @@ export default function AuthInit({ children }) {
           // Confirming an existing guest is not a session change: resetting the
           // cache here would interrupt public reads and hide saved storefronts.
           const auth = store.getState().auth;
-          if (auth.user || auth.accessToken) dispatch(clearCredentials());
+          if (auth.user || auth.accessToken) dispatch(error.status === 403
+            ? { ...clearCredentials(), meta: { localStoreDenied: true } }
+            : clearCredentials());
           dispatch(setInitialized());
         } else {
           // A failed server/network request does not establish that the user is signed out.

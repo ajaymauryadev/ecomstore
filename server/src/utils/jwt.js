@@ -8,17 +8,17 @@ export const generateAccessToken = (payload) =>
 export const generateRefreshToken = (payload) =>
   jwt.sign(payload, env.JWT_REFRESH_SECRET, { expiresIn: env.JWT_REFRESH_EXPIRES_IN });
 
-export const verifyAccessToken = (token) =>
-  jwt.verify(token, env.JWT_ACCESS_SECRET);
+export const verifyAccessToken = (token, options) =>
+  jwt.verify(token, env.JWT_ACCESS_SECRET, options);
 
 export const verifyRefreshToken = (token) =>
   jwt.verify(token, env.JWT_REFRESH_SECRET);
 
-export const generateTokens = (user, { rememberMe = false, sessionId = crypto.randomUUID() } = {}) => {
+export const generateTokens = (user, { rememberMe = false, sessionId = crypto.randomUUID(), storeId = user.tenantId } = {}) => {
   const payload = {
     userId: user._id.toString(),
     role: user.role,
-    tenantId: user.tenantId?.toString() || null,
+    tenantId: storeId?.toString() || null,
     tokenVersion: Number(user.tokenVersion || 0),
     tokenId: crypto.randomUUID(),
     sessionId,

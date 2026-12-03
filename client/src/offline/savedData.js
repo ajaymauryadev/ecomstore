@@ -64,9 +64,15 @@ export async function initializeSavedData(store) {
       store.dispatch(savedDataStatus({ logoutPending: true }));
       store.dispatch({ ...clearCredentials(), meta: { savedBoot: true } });
     } else {
-      const identity = await savedStorage.get('identity', 'active');
+      let selected;
+      try { selected = sessionStorage.getItem('smart-kirana-selected-store'); } catch { /* ignore */ }
+      const identity = selected
+        ? await savedStorage.get('identity', `active:${selected}`)
+        : await savedStorage.get('identity', 'active');
       if (selectSessionEpoch(store.getState()) !== bootEpoch) return;
-      if (identity?.user && identity.verifiedAt <= Date.now() && Date.now() - identity.verifiedAt < OFFLINE_ACCESS_MS && identity.user.isActive !== false) {
+      if (identity?.user && identity.user.role !== 'super_admin' &&
+          (!selected || String(identity.store?._id) === selected) &&
+          identity.verifiedAt <= Date.now() && Date.now() - identity.verifiedAt < OFFLINE_ACCESS_MS && identity.user.isActive !== false) {
         // An online browser may hold another account's cookie. Keep public
         // routes usable, but wait for refresh to establish the sensitive scope.
         if (!online()) store.dispatch({ ...restoreOfflineIdentity(identity), meta: { savedBoot: true } });
@@ -230,13 +236,18 @@ export const savedDataMiddleware = (store) => {
       refreshTimer = undefined;
       invalidated.clear();
       requestVersions.clear();
-      if (!action.meta?.remoteSession && !action.meta?.savedBoot) sessionChannel?.postMessage({ previousScope: accountScope(previous.auth), scope: accountScope(state.auth), logout: action.type === clearCredentials.type });
+      if (!action.meta?.remoteSession && !action.meta?.savedBoot && !action.meta?.localStoreDenied &&
+          (action.type === clearCredentials.type || previous.auth.user?._id !== state.auth.user?._id)) {
+        sessionChannel?.postMessage({ previousUserId: previous.auth.user?._id, userId: state.auth.user?._id,
+          logout: action.type === clearCredentials.type });
+      }
       // Credentials never enter IndexedDB. Only a time-limited identity unlocks
       // this device's snapshots, and it cannot authorize server-side writes.
       if (action.type === clearCredentials.type) {
         const oldScope = accountScope(previous.auth);
         chain = chain.then(() => !action.meta?.remoteSession && savedStorage.delete('identity', 'active'))
           .then(() => previous.auth.user && savedStorage.delete('snapshots', oldScope))
+          .then(() => previous.auth.store?._id && savedStorage.delete('identity', `active:${previous.auth.store._id}`))
           .catch(() => storageFailure(store.dispatch));
       }
       if (!action.meta?.savedBoot) void restoreScope(store);
@@ -250,7 +261,10 @@ export const savedDataMiddleware = (store) => {
         if (selectSessionEpoch(store.getState()) !== identityEpoch) return;
         const active = await savedStorage.get('identity', 'active');
         if (action.type !== 'auth/setCredentials' && active?.user?._id && active.user._id !== identity.user._id) return;
-        if (selectSessionEpoch(store.getState()) === identityEpoch) await savedStorage.put('identity', 'active', identity);
+        if (selectSessionEpoch(store.getState()) === identityEpoch) {
+          await savedStorage.put('identity', 'active', identity);
+          if (identity.store?._id) await savedStorage.put('identity', `active:${identity.store._id}`, identity);
+        }
       }).catch(() => storageFailure(store.dispatch));
     }
     const businessRead = action.meta?.arg?.endpointName && !['getMe', 'getSyncRevision'].includes(action.meta.arg.endpointName);
@@ -280,7 +294,8 @@ export function startSavedDataSync(store) {
     sessionChannel = new BroadcastChannel('smart-kirana-session');
     sessionChannel.onmessage = ({ data }) => {
       const auth = store.getState().auth;
-      if (auth.user && (data.scope !== accountScope(auth) || (data.logout && data.previousScope === accountScope(auth)))) {
+      if (auth.user && ((data.logout && data.previousUserId === auth.user._id) ||
+          (data.userId && data.userId !== auth.user._id))) {
         store.dispatch({ ...clearCredentials(), meta: { remoteSession: true } });
       }
     };

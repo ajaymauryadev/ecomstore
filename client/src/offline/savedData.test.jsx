@@ -149,6 +149,22 @@ test('a delayed snapshot from tenant A cannot hydrate after switching to tenant 
   expect(accountScope(store.getState().auth)).not.toBe(scopeA);
 });
 
+test('one owner cannot hydrate a prior Store snapshot after selecting a sibling', async () => {
+  const store = await makeStore('multi-owner');
+  const firstScope = accountScope(store.getState().auth);
+  let release;
+  vi.spyOn(savedStorage, 'get').mockImplementation((table, key) => table === 'snapshots' && key === firstScope
+    ? new Promise((resolve) => { release = resolve; }) : Promise.resolve(null));
+  const restoring = restoreScope(store);
+  store.dispatch(setCredentials({ user: { _id: 'multi-owner', role: 'store_owner', tenantId: 'shop', permissions: ['products.view'] },
+    store: { _id: 'sibling' }, accessToken: 'sibling-token' }));
+  release({ schema: 1, queries: { stale: { endpointName: 'savedReadProbe', data: { data: ['Shop private'] } } },
+    provided: { tags: {}, keys: {} }, mutations: {} });
+  await restoring;
+  expect(store.getState().api.queries.stale).toBeUndefined();
+  expect(accountScope(store.getState().auth)).not.toBe(firstScope);
+});
+
 test('deduplicates reads and keeps visited data across repeated navigation without time expiry', async () => {
   const store = await makeStore();
   const fetch = vi.fn(async () => response({ data: ['Rice'] })); vi.stubGlobal('fetch', fetch);

@@ -1,7 +1,7 @@
 import { combineReducers, configureStore } from '@reduxjs/toolkit';
 import { setupListeners } from '@reduxjs/toolkit/query';
-import { baseApi } from '../api/baseApi';
-import authReducer, { selectSessionEpoch } from '../features/auth/authSlice';
+import { baseApi, cancelPendingRequests } from '../api/baseApi';
+import authReducer, { selectSessionEpoch, setCredentials, clearCredentials } from '../features/auth/authSlice';
 import cartReducer from '../features/cart/cartSlice';
 import { cartDraftMiddleware } from '../features/cart/cartDraftMiddleware';
 import savedDataReducer from '../offline/savedDataSlice';
@@ -17,13 +17,25 @@ const reducers = combineReducers({
 export function sessionReducer(state, action) {
   const next = reducers(state, action);
   if (!state || selectSessionEpoch(state) === selectSessionEpoch(next)) return next;
-  return { ...next, [baseApi.reducerPath]: baseApi.reducer(undefined, baseApi.util.resetApiState()) };
+  return { ...next,
+    cart: cartReducer(undefined, { type: '@@scope/reset-cart' }),
+    [baseApi.reducerPath]: baseApi.reducer(undefined, baseApi.util.resetApiState()) };
 }
 
 export const sessionCacheMiddleware = ({ dispatch, getState }) => (next) => (action) => {
   const epoch = selectSessionEpoch(getState());
   const result = next(action);
-  if (selectSessionEpoch(getState()) !== epoch) dispatch(baseApi.util.resetApiState());
+  if (action.type === setCredentials.type || action.type === clearCredentials.type) {
+    try {
+      const selected = action.type === setCredentials.type ? action.payload.store?._id : null;
+      if (selected) sessionStorage.setItem('smart-kirana-selected-store', String(selected));
+      else sessionStorage.removeItem('smart-kirana-selected-store');
+    } catch { /* The tab still holds its verified in-memory context. */ }
+  }
+  if (selectSessionEpoch(getState()) !== epoch) {
+    cancelPendingRequests();
+    dispatch(baseApi.util.resetApiState());
+  }
   return result;
 };
 

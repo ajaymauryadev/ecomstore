@@ -14,22 +14,42 @@ const baseQuery = fetchBaseQuery({
   prepareHeaders: (headers, { getState }) => {
     const token = getState().auth.accessToken;
     if (token) headers.set('authorization', `Bearer ${token}`);
+    if (!token) {
+      try {
+        const selected = sessionStorage.getItem('smart-kirana-selected-store');
+        if (selected) headers.set('x-selected-store-id', selected);
+      } catch { /* A blocked session store falls back to the account's primary store. */ }
+    }
     return headers;
   },
 });
 
+const pending = new Set();
+export const cancelPendingRequests = () => {
+  for (const controller of pending) controller.abort();
+  pending.clear();
+};
+
 const measuredBaseQuery = async (args, api, extraOptions) => {
-  if (!diagnosticsEnabled()) return baseQuery(args, api, extraOptions);
-  const started = performance.now();
-  try { return await baseQuery(args, api, extraOptions); }
-  finally { recordDuration(`api.${api.endpoint}`, performance.now() - started); }
+  const controller = new AbortController();
+  pending.add(controller);
+  const abort = () => controller.abort();
+  if (api.signal?.aborted) abort();
+  api.signal?.addEventListener('abort', abort, { once: true });
+  const started = diagnosticsEnabled() ? performance.now() : null;
+  try { return await baseQuery(args, { ...api, signal: controller.signal }, extraOptions); }
+  finally {
+    pending.delete(controller);
+    api.signal?.removeEventListener('abort', abort);
+    if (started !== null) recordDuration(`api.${api.endpoint}`, performance.now() - started);
+  }
 };
 
 const sessions = new WeakMap();
 const staleSession = () => ({ error: { status: 'CUSTOM_ERROR', data: { message: 'The session changed. Reopen this view.' } } });
 
 const requestUrl = (args) => typeof args === 'string' ? args : args?.url;
-const isSessionEndpoint = (args) => /^\/auth\/(login|register|refresh|logout)$/.test(requestUrl(args) || '');
+const isSessionEndpoint = (args) => /^\/auth\/(login|register|refresh|logout|select-store)$/.test(requestUrl(args) || '');
 const isBusinessLiveRead = (args, role) => ['super_admin', 'store_owner', 'staff', 'packer', 'delivery'].includes(role) &&
   (typeof args === 'string' || ['GET', 'HEAD'].includes(args?.method ?? 'GET')) &&
   /^\/(?:auth\/me|sync\/revision|notifications(?:\/unread-count)?)(?:\?|\/?$)/.test(requestUrl(args) || '');
@@ -145,7 +165,9 @@ const baseQueryWithReauth = async (args, api, extraOptions) => {
         } else if (response?.error?.status === 429) {
           session.refreshCooldown = { token: accessToken, result: response };
         } else if ([401, 403].includes(response?.error?.status)) {
-          api.dispatch(clearCredentials());
+          api.dispatch(response.error.status === 403
+            ? { ...clearCredentials(), meta: { localStoreDenied: true } }
+            : clearCredentials());
         }
         return response;
       })().finally(() => { session.refreshPromise = null; });

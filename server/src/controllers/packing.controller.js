@@ -31,8 +31,8 @@ const refreshPacking = (req) => {
 const safeEmitTenant = (tenantId, permission, event, data) => {
   try { emitToTenantPermission(tenantId, permission, event, data); } catch {}
 };
-const safeEmitUser = (userId, event, data) => {
-  try { emitToUser(userId, event, data); } catch {}
+const safeEmitUser = (userId, event, data, tenantId) => {
+  try { emitToUser(userId, event, data, tenantId); } catch {}
 };
 
 /* ─────────────────────────────────────────────────
@@ -105,7 +105,7 @@ export const acceptPackingOrder = asyncHandler(async (req, res) => {
     try { emitToWorkers(req.tenantId, 'order:updated', { orderId: order._id, status: 'accepted' }); } catch {}
     if (order.customerId) safeEmitUser(order.customerId, 'order:status_updated', {
       orderId: order._id, orderNumber: order.orderNumber, status: 'accepted', message: 'Your order has been accepted.',
-    });
+    }, req.tenantId);
 
   }
   sendSuccess(res, { order: { _id: result.order._id, orderNumber: result.order.orderNumber, status: result.order.status } });
@@ -615,7 +615,7 @@ export const verifyPackingSession = asyncHandler(async (req, res, next) => {
     orderNumber: result.order.orderNumber,
     status: action === 'approve' ? 'approved' : 'rejected',
     ...(action === 'reject' ? { reason: result.packing.rejectionReason } : {}),
-  });
+  }, req.tenantId);
   try { emitToWorkers(req.tenantId, 'order:updated', { orderId: result.packing.orderId }); } catch {}
 
   sendSuccess(res, { session: result.packing, order: result.order });

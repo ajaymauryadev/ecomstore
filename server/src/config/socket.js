@@ -6,7 +6,7 @@ import User from '../models/User.js';
 import Store from '../models/Store.js';
 import RefreshToken from '../models/RefreshToken.js';
 import { getEffectivePermissions } from '../constants/permissions.js';
-import { hasCurrentStoreAccess } from '../services/storeMembership.service.js';
+import { hasCurrentStoreAccess, scopeUserToStore } from '../services/storeMembership.service.js';
 import { evaluateStoredPolicy, permissionModule } from '../services/storePolicy.service.js';
 
 let io;
@@ -26,14 +26,16 @@ async function currentSocketUser(claims) {
       isRevoked: false, expiresAt: { $gt: new Date() } }),
   ]);
   if (!activeSession || !user?.isActive || user.role !== claims.role ||
-      String(user.tenantId || '') !== String(claims.tenantId || '') ||
       Number(user.tokenVersion || 0) !== Number(claims.tokenVersion || 0) ||
       user.changedPasswordAfter(claims.iat)) return null;
-  if (user.tenantId) {
-    const store = await Store.findById(user.tenantId);
-    if ((user.role !== 'customer' && !await hasCurrentStoreAccess(user, store)) ||
+  if (claims.tenantId) {
+    const store = await Store.findById(claims.tenantId);
+    if ((user.role === 'customer' ? String(user.tenantId || '') !== String(store?._id || '')
+      : !await hasCurrentStoreAccess(user, store)) ||
         !(await evaluateStoredPolicy(store, { activity: 'socket' })).allowed) return null;
     user.allowedStoreModules = store.moduleSettings?.enabledModules ?? [];
+    await scopeUserToStore(user, store);
+    user.tenantId = store._id;
   }
   return user;
 }
@@ -82,6 +84,7 @@ export const initSocket = (server) => {
 
     if (socket.user?.userId) {
       socket.join(`user:${socket.user.userId}`);
+      if (socket.user.tenantId) socket.join(`user:${socket.user.userId}:tenant:${socket.user.tenantId}`);
       socket.join(`session:${socket.user.userId}:${socket.user.sessionId}`);
     }
 
@@ -144,8 +147,9 @@ export const disconnectTenantSockets = (tenantId) => {
   io?.in(`tenant:${tenantId}`).disconnectSockets(true);
 };
 
-export const emitToUser = (userId, event, data) => {
-  getIO().to(`user:${userId}`).emit(event, data);
+export const emitToUser = (userId, event, data, tenantId) => {
+  if (!tenantId) throw new Error('Store ID required for user event');
+  getIO().to(`user:${userId}:tenant:${tenantId}`).emit(event, data);
 };
 
 export const emitToAll = (event, data) => {

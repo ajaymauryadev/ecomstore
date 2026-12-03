@@ -1,15 +1,16 @@
 import Organization from '../models/Organization.js';
 import StoreMembership from '../models/StoreMembership.js';
+import Store from '../models/Store.js';
 
 const OPERATOR_ROLES = new Set(['store_owner', 'staff', 'packer', 'delivery']);
 
-// Phase 2 keeps the authenticated store fixed to User.tenantId. Memberships
-// authorize that store only; they do not enable selection of sibling stores.
 export async function hasCurrentStoreAccess(user, store, session) {
-  if (!user?.tenantId || !store?._id || String(user.tenantId) !== String(store._id)) return false;
-  if (!OPERATOR_ROLES.has(user.role)) return true;
+  if (!user || !store?._id || !OPERATOR_ROLES.has(user.role)) return false;
   if (!store.organizationId) {
-    return user.role !== 'store_owner' || !store.ownerId || String(store.ownerId) === String(user._id);
+    // Legacy stores without an organization cannot be selected through a
+    // sibling relationship. Keep their original account binding only.
+    return String(user.tenantId || '') === String(store._id) &&
+      (user.role !== 'store_owner' || !store.ownerId || String(store.ownerId) === String(user._id));
   }
   const [organization, membership] = await Promise.all([
     Organization.findOne({ _id: store.organizationId, status: 'active' }).session(session),
@@ -19,4 +20,20 @@ export async function hasCurrentStoreAccess(user, store, session) {
     }).session(session),
   ]);
   return Boolean(organization && membership);
+}
+
+export async function authorizedStore(user, storeId, session) {
+  if (!storeId || !OPERATOR_ROLES.has(user?.role)) return null;
+  const store = await Store.findById(storeId).session(session);
+  return await hasCurrentStoreAccess(user, store, session) ? store : null;
+}
+
+export async function scopeUserToStore(user, store, session) {
+  if (!store || String(user.tenantId || '') === String(store._id) ||
+      user.role === 'store_owner' || user.role === 'customer') return user;
+  const membership = await StoreMembership.findOne({ userId: user._id, storeId: store._id,
+    organizationId: store.organizationId, role: user.role, isActive: true })
+    .select('permissions').session(session);
+  user.permissions = membership?.permissions ?? [];
+  return user;
 }

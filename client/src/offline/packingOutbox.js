@@ -7,6 +7,13 @@ import { outboxMemory, outboxKey, saveIntent, removeIntent } from './outbox';
 const running = new WeakSet();
 const legacyItemConflict = (intent) => intent.error === 'This item changed while you were offline. Review your saved checklist.';
 const itemConflict = (intent) => intent.errorCode === 'PACKING_ITEM_CHANGED' || legacyItemConflict(intent);
+const originalStoreId = (intent) => {
+  if (intent.storeId) return String(intent.storeId);
+  try {
+    const scope = JSON.parse(intent.account);
+    return String(scope[3] || scope[2] || '');
+  } catch { return ''; }
+};
 export const packingIntents = (account, orderId) => [...outboxMemory.values()]
   .filter((entry) => entry.account === account && entry.kind === 'packing' && (!orderId || entry.payload.orderId === orderId))
   .sort((a, b) => a.sequence - b.sequence);
@@ -19,6 +26,7 @@ function packingRequest(store, orderId, item, action, reason) {
   const scope = `packing:${orderId}:${operationId}`;
   return {
     id: outboxKey(account, scope), scope, account, kind: 'packing', status: 'pending',
+    storeId: store.getState().auth.store?._id ?? store.getState().auth.user?.tenantId ?? null,
     key: operationId, createdAt: Date.now(), sequence: Math.max(Date.now(), (existing.at(-1)?.sequence ?? 0) + 1), attempts: 0,
     payload: { orderId, itemId: item._id, action, ...(reason && { missingReason: reason }), operationId, recordedAt, expectedStatus: item.status },
   };
@@ -119,6 +127,7 @@ export async function syncPackingOutbox(store) {
         // A user may have cleared this item while a different item was syncing.
         const intent = outboxMemory.get(entry.id);
         if (!intent) continue;
+        if (originalStoreId(intent) !== String(store.getState().auth.store?._id ?? store.getState().auth.user?.tenantId ?? '')) continue;
         const orderId = intent.payload.orderId;
         const itemKey = JSON.stringify([orderId, intent.payload.itemId]);
         if (outboxMemory.has(blockedOrders.get(orderId)) || outboxMemory.has(blockedItems.get(itemKey))) continue;

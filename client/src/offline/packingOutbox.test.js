@@ -38,6 +38,29 @@ function makeStore() {
   return store;
 }
 const queue = (store) => packingIntents(accountScope(store.getState().auth), 'order');
+
+test('a queued write retains its Store ID and cannot replay in a sibling store', async () => {
+  const store = makeStore();
+  store.dispatch(setCredentials({ user: { _id: 'packer', tenantId: 'shop', role: 'packer' },
+    store: { _id: 'shop' }, accessToken: 'shop-token' }));
+  await enqueuePacking(store, 'order', item(), 'pick');
+  const [saved] = queue(store);
+  expect(saved.storeId).toBe('shop');
+  store.dispatch(setCredentials({ user: { _id: 'packer', tenantId: 'shop', role: 'packer' },
+    store: { _id: 'sibling' }, accessToken: 'sibling-token' }));
+  const fetch = vi.fn();
+  vi.stubGlobal('fetch', fetch);
+  await syncPackingOutbox(store);
+  expect(fetch).not.toHaveBeenCalled();
+  expect(outboxMemory.has(saved.id)).toBe(true);
+  outboxMemory.set(saved.id, { ...saved, storeId: undefined }); // pre-03B record
+  store.dispatch(setCredentials({ user: { _id: 'packer', tenantId: 'shop', role: 'packer' },
+    store: { _id: 'shop' }, accessToken: 'shop-token' }));
+  fetch.mockResolvedValue(response({ data: { session: session(item('one', 'picked')) } }));
+  await syncPackingOutbox(store);
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(outboxMemory.has(saved.id)).toBe(false);
+});
 async function seed(store, saved = session(item())) {
   await import('../features/packing/packingApi');
   await store.dispatch(baseApi.util.upsertQueryData('getPackingSession', { orderId: 'order' }, { data: { session: saved, order: { _id: 'order' } } }));

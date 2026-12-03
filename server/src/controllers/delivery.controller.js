@@ -16,8 +16,8 @@ import StaffActivityLog from '../models/StaffActivityLog.js';
 const deliveryScope = (req) => hasPermission(req.user, PERMISSIONS.DELIVERY_MANAGE)
   ? {} : { deliveryAssignedTo: req.user._id };
 
-const safeEmitUser = (userId, event, payload) => {
-  try { emitToUser(userId, event, payload); } catch {}
+const safeEmitUser = (userId, event, payload, tenantId) => {
+  try { emitToUser(userId, event, payload, tenantId); } catch {}
 };
 
 export const getDeliveryOrders = asyncHandler(async (req, res) => {
@@ -92,7 +92,7 @@ export const updateDeliveryStatus = asyncHandler(async (req, res, next) => {
     try { emitToWorkers(req.tenantId, 'order:updated', { orderId: updated._id, status: updated.status }); } catch {}
     if (updated.customerId) safeEmitUser(updated.customerId, 'order:status_updated', {
       orderId: updated._id, orderNumber: updated.orderNumber, status: updated.status,
-    });
+    }, req.tenantId);
 
   }
   sendSuccess(res, { order: updated });

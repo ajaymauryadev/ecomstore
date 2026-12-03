@@ -6,11 +6,7 @@ import { parsePagination } from '../utils/query.js';
 export const getAuditLogs = asyncHandler(async (req, res) => {
   const { action, userId, from, to } = req.query;
   const { page, limit, skip } = parsePagination(req.query, { defaultLimit: 50, maxLimit: 100 });
-  const filter = {};
-
-  // Every store workspace, including delegated employees, stays within its tenant.
-  if (req.user.role !== 'super_admin') filter.tenantId = req.tenantId;
-  if (req.user.role === 'super_admin' && req.query.tenantId) filter.tenantId = req.query.tenantId;
+  const filter = { tenantId: req.tenantId };
 
   if (action) filter.action = action;
   if (userId) filter['performedBy.userId'] = userId;
@@ -29,7 +25,7 @@ export const getAuditLogs = asyncHandler(async (req, res) => {
 });
 
 export const getAuditStats = asyncHandler(async (req, res) => {
-  const filter = req.user.role !== 'super_admin' ? { tenantId: req.tenantId } : {};
+  const filter = { tenantId: req.tenantId };
   const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
 
   const [total, recent, byAction] = await Promise.all([

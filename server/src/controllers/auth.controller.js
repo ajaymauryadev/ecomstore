@@ -1,8 +1,9 @@
 import User from '../models/User.js';
+import crypto from 'crypto';
 import Store from '../models/Store.js';
 import Organization from '../models/Organization.js';
 import StoreMembership from '../models/StoreMembership.js';
-import { hasCurrentStoreAccess } from '../services/storeMembership.service.js';
+import { hasCurrentStoreAccess, authorizedStore, scopeUserToStore } from '../services/storeMembership.service.js';
 import { evaluateStoredPolicy } from '../services/storePolicy.service.js';
 import RefreshToken from '../models/RefreshToken.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -10,6 +11,8 @@ import { AppError } from '../utils/AppError.js';
 import { sendSuccess } from '../utils/response.js';
 import {
   generateTokens,
+  generateAccessToken,
+  verifyAccessToken,
   verifyRefreshToken,
   hashToken,
   setRefreshCookie,
@@ -167,23 +170,43 @@ export const refreshToken = asyncHandler(async (req, res, next) => {
       return { failure: 'Session is no longer valid. Please log in again.', statusCode: 401, revokedUserId: decoded.userId };
     }
 
+    // The refresh cookie is shared by browser tabs. The signed access claim
+    // carries each tab's selection, including when the access token expired.
+    const requestedStoreId = req.get('x-selected-store-id');
+    if (requestedStoreId && !/^[a-f\d]{24}$/i.test(requestedStoreId)) {
+      return { failure: 'Store membership is unavailable.', statusCode: 403, preserveCookie: true };
+    }
+    let selectedId = requestedStoreId || user.tenantId;
+    if (user.role === 'customer' && requestedStoreId && requestedStoreId !== String(user.tenantId)) {
+      return { failure: 'Store membership is unavailable.', statusCode: 403, preserveCookie: true };
+    }
+    const access = /^Bearer ([^\s]+)$/i.exec(req.get('authorization') ?? '');
+    if (access && access[1].length <= 4096) {
+      try {
+        const claims = verifyAccessToken(access[1], { ignoreExpiration: true });
+        if (claims.userId === String(user._id) && claims.sessionId === stored.sessionId &&
+            claims.role === user.role && Number(claims.tokenVersion || 0) === Number(user.tokenVersion || 0)) {
+          selectedId = claims.tenantId;
+        }
+      } catch { /* The cookie still identifies the session's original store. */ }
+    }
     let store = null;
-    if (user.tenantId) {
-      store = await Store.findById(user.tenantId).session(session);
+    if (selectedId) {
+      store = user.role === 'customer' ? await Store.findById(user.tenantId).session(session)
+        : await authorizedStore(user, selectedId, session);
+      if (!store) {
+        return { failure: 'Store membership is unavailable.', statusCode: 403, preserveCookie: true };
+      }
       const decision = await evaluateStoredPolicy(store, { activity: 'read' });
       if (!decision.allowed) {
-        await RefreshToken.updateMany({ userId: user._id }, { isRevoked: true }, { session });
-        return { failure: decision.reason, statusCode: decision.status, revokedUserId: decoded.userId };
+        return { failure: decision.reason, statusCode: decision.status, preserveCookie: true };
       }
-      if (user.role !== 'customer' && !await hasCurrentStoreAccess(user, store, session)) {
-        await RefreshToken.updateMany({ userId: user._id }, { isRevoked: true }, { session });
-        return { failure: 'Store membership is unavailable.', statusCode: 403, revokedUserId: decoded.userId };
-      }
+      await scopeUserToStore(user, store, session);
     }
 
     const rememberMe = Boolean(decoded.rememberMe);
     stored.sessionId ||= stored._id.toString();
-    const tokens = generateTokens(user, { rememberMe, sessionId: stored.sessionId });
+    const tokens = generateTokens(user, { rememberMe, sessionId: stored.sessionId, storeId: store?._id });
     stored.isRevoked = true;
     stored.rotatedAt = now;
     stored.replacedByTokenHash = hashToken(tokens.refreshToken);
@@ -219,10 +242,30 @@ export const logout = asyncHandler(async (req, res) => {
 export const getMe = asyncHandler(async (req, res) => {
   const user = await User.findById(req.user._id);
   let store = null;
-  if (user.tenantId) {
-    store = await Store.findById(user.tenantId).select('name slug branding settings subscription');
+  if (req.tenantId) {
+    store = await Store.findById(req.tenantId).select('name slug branding settings subscription');
   }
+  if (store) await scopeUserToStore(user, store);
   sendSuccess(res, { user, store });
+});
+
+export const selectStore = asyncHandler(async (req, res, next) => {
+  const store = await authorizedStore(req.user, req.body.storeId);
+  if (!store) return next(new AppError('Store membership is unavailable.', 403));
+  const decision = await evaluateStoredPolicy(store, { activity: 'read' });
+  if (!decision.allowed) return next(new AppError(decision.reason, decision.status));
+  const user = await User.findById(req.user._id).select('+tokenVersion');
+  await scopeUserToStore(user, store);
+  const claims = verifyAccessToken(req.get('authorization').replace(/^Bearer /i, ''));
+  const active = await RefreshToken.exists({ userId: user._id, sessionId: claims.sessionId,
+    isRevoked: false, expiresAt: { $gt: new Date() } });
+  if (!active) return next(new AppError('Session is no longer valid.', 401));
+  const accessToken = generateAccessToken({
+    userId: String(user._id), role: user.role, tenantId: String(store._id),
+    tokenVersion: Number(user.tokenVersion || 0), tokenId: crypto.randomUUID(),
+    sessionId: claims.sessionId,
+  });
+  sendSuccess(res, { user: sanitizeUser(user), store: authStore(store), accessToken });
 });
 
 export const updatePassword = asyncHandler(async (req, res, next) => {
@@ -236,7 +279,7 @@ export const updatePassword = asyncHandler(async (req, res, next) => {
   const { accessToken, refreshToken } = await runInTransaction(async (session) => {
     user.password = newPassword;
     await user.save({ session });
-    const tokens = generateTokens(user);
+    const tokens = generateTokens(user, { storeId: req.tenantId });
     await RefreshToken.updateMany({ userId: user._id }, { isRevoked: true }, { session });
     await saveRefreshToken(user._id, tokens.refreshToken, req, session);
     return tokens;
@@ -244,5 +287,6 @@ export const updatePassword = asyncHandler(async (req, res, next) => {
   setRefreshCookie(res, refreshToken);
   disconnectUserSockets(user._id);
 
-  sendSuccess(res, { user: sanitizeUser(user), accessToken });
+  if (req.store) await scopeUserToStore(user, req.store);
+  sendSuccess(res, { user: sanitizeUser(user), store: authStore(req.store), accessToken });
 });
