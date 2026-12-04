@@ -59,6 +59,13 @@ for (const width of [320, 390, 768, 1440]) {
       await page.setViewportSize({ width, height: 844 });
       await page.locator('.pos-cart-list .pos-cart-item').first().scrollIntoViewIfNeeded();
       await page.screenshot({ path: testInfo.outputPath('mobile-bill.png') });
+    } else {
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await catalog.getByRole('button').first().hover();
+      await page.mouse.wheel(0, 500);
+      await expect.poll(() => page.evaluate(() => document.scrollingElement.scrollTop)).toBeGreaterThan(100);
+      expect(await page.evaluate(() => [...document.querySelectorAll('.pos-workspace *')]
+        .some((el) => el.scrollHeight > el.clientHeight + 1 && ['auto', 'scroll'].includes(getComputedStyle(el).overflowY)))).toBe(false);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     const responsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/pos/order'));

@@ -46,7 +46,7 @@ app.use(cors({
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Order-Access-Token', 'Idempotency-Key'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Order-Access-Token', 'X-Selected-Store-ID', 'Idempotency-Key'],
   exposedHeaders: ['Content-Disposition', 'Retry-After', 'X-Request-ID'],
 }));
 

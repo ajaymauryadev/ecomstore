@@ -92,18 +92,20 @@ export default function PlansPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-slate-100">Plans & Pricing</h1>
-          <p className="text-slate-500 text-sm mt-0.5">{plans.length} plans configured</p>
+          <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.18em] text-purple-300">Subscriptions</p>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-50 sm:text-[28px]">Plans & Pricing</h1>
+          <p className="mt-1 text-sm text-slate-400">Define plans and entitlements for independent stores.</p>
+          <p className="mt-1 text-xs text-slate-400">{plans.length} plans configured</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
           {plans.length === 0 && (
-            <button className="btn-secondary text-sm" onClick={() => seedPlans()} disabled={isSeeding}>
+            <button type="button" className="btn-secondary flex-1 text-sm sm:flex-none" onClick={() => seedPlans()} disabled={isSeeding}>
               {isSeeding ? 'Seeding...' : 'Seed Defaults'}
             </button>
           )}
-          <button className="btn-primary text-sm" onClick={() => { setForm(EMPTY); setEditId(null); setShowForm(true); }}>
+          <button type="button" className="btn-primary flex-1 text-sm sm:flex-none" onClick={() => { setForm(EMPTY); setEditId(null); setShowForm(true); }}>
             <Plus size={15} /> New Plan
           </button>
         </div>
@@ -121,7 +123,7 @@ export default function PlansPage() {
             const Icon = PLAN_ICONS[p.name] || CreditCard;
             const colorCls = PLAN_COLORS[p.name] || PLAN_COLORS.basic;
             return (
-              <div key={p._id} className={cn('card p-0 min-w-0 border overflow-hidden [overflow-wrap:anywhere]', !p.isActive && 'opacity-60', colorCls.split(' ')[2])}>
+              <div key={p._id} className={cn('card p-0 min-w-0 border overflow-hidden [overflow-wrap:anywhere]', colorCls.split(' ')[2])}>
                 <div className={cn('p-4 border-b border-navy-700/60', colorCls.split(' ')[1])}>
                   <div className="flex items-start justify-between">
                     <div className={cn('w-10 h-10 rounded-xl flex items-center justify-center border', colorCls)}>
@@ -136,6 +138,7 @@ export default function PlansPage() {
                     <div className="flex flex-wrap items-center gap-2 break-words">
                       <h3 className="font-bold text-slate-100">{p.displayName}</h3>
                       {p.badge && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-navy-800 text-gold-400 border border-gold-500/20">{p.badge}</span>}
+                      {!p.isActive && <span className="rounded-full border border-navy-600 px-2 py-0.5 text-[10px] font-semibold text-slate-300">Inactive</span>}
                     </div>
                     <p className="text-2xl font-bold text-slate-100 mt-2">
                       {p.price === 0 ? 'Free' : formatCurrency(p.price)}
@@ -181,8 +184,8 @@ export default function PlansPage() {
             <form onSubmit={handleSubmit} className="space-y-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="label">Plan Key</label>
-                  <select className="input" value={form.name} onChange={(e) => set('name', e.target.value)} disabled={!!editId}>
+                  <label className="label" htmlFor="sa-plan-key">Plan Key</label>
+                  <select id="sa-plan-key" className="input" value={form.name} onChange={(e) => set('name', e.target.value)} disabled={!!editId}>
                     <option value="trial">trial</option>
                     <option value="basic">basic</option>
                     <option value="premium">premium</option>
@@ -190,34 +193,34 @@ export default function PlansPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="label">Display Name</label>
-                  <input className="input" value={form.displayName} onChange={(e) => set('displayName', e.target.value)} required />
+                  <label className="label" htmlFor="sa-plan-name">Display Name</label>
+                  <input id="sa-plan-name" className="input" value={form.displayName} onChange={(e) => set('displayName', e.target.value)} required />
                 </div>
                 <div>
-                  <label className="label">Price (₹)</label>
-                  <input className="input" type="number" min="0" value={form.price} onChange={(e) => set('price', e.target.value)} />
+                  <label className="label" htmlFor="sa-plan-price">Price (₹)</label>
+                  <input id="sa-plan-price" className="input" type="number" min="0" value={form.price} onChange={(e) => set('price', e.target.value)} />
                 </div>
                 <div>
-                  <label className="label">Billing Cycle</label>
-                  <select className="input" value={form.billingCycle} onChange={(e) => set('billingCycle', e.target.value)}>
+                  <label className="label" htmlFor="sa-plan-cycle">Billing Cycle</label>
+                  <select id="sa-plan-cycle" className="input" value={form.billingCycle} onChange={(e) => set('billingCycle', e.target.value)}>
                     <option value="monthly">Monthly</option>
                     <option value="yearly">Yearly</option>
                     <option value="lifetime">Lifetime</option>
                   </select>
                 </div>
                 <div>
-                  <label className="label">Duration (days)</label>
-                  <input className="input" type="number" min="1" value={form.durationDays} onChange={(e) => set('durationDays', e.target.value)} />
+                  <label className="label" htmlFor="sa-plan-duration">Duration (days)</label>
+                  <input id="sa-plan-duration" className="input" type="number" min="1" value={form.durationDays} onChange={(e) => set('durationDays', e.target.value)} />
                 </div>
                 <div>
-                  <label className="label">Badge Text</label>
-                  <input className="input" placeholder="e.g. Popular" value={form.badge} onChange={(e) => set('badge', e.target.value)} />
+                  <label className="label" htmlFor="sa-plan-badge">Badge Text</label>
+                  <input id="sa-plan-badge" className="input" placeholder="e.g. Popular" value={form.badge} onChange={(e) => set('badge', e.target.value)} />
                 </div>
               </div>
 
               <div>
-                <label className="label">Description</label>
-                <input className="input" value={form.description} onChange={(e) => set('description', e.target.value)} />
+                <label className="label" htmlFor="sa-plan-description">Description</label>
+                <input id="sa-plan-description" className="input" value={form.description} onChange={(e) => set('description', e.target.value)} />
               </div>
 
               <div>
@@ -231,8 +234,8 @@ export default function PlansPage() {
                     { key: 'maxCustomers', label: 'Max Customers' },
                   ].map(({ key, label }) => (
                     <div key={key}>
-                      <label className="label">{label}</label>
-                      <input className="input" type="number" min="0" value={form.limits[key]} onChange={(e) => setLimit(key, e.target.value)} />
+                      <label className="label" htmlFor={`sa-plan-${key}`}>{label}</label>
+                      <input id={`sa-plan-${key}`} className="input" type="number" min="0" value={form.limits[key]} onChange={(e) => setLimit(key, e.target.value)} />
                     </div>
                   ))}
                 </div>
@@ -242,8 +245,8 @@ export default function PlansPage() {
                 <label className="label mb-2">Enabled Modules</label>
                 <div className="flex flex-wrap gap-2">
                   {ALL_MODULES.map((m) => (
-                    <button key={m} type="button" onClick={() => toggleModule(m)}
-                      className={cn('flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium border transition-all', form.modules.includes(m) ? 'bg-gold-500/20 text-gold-400 border-gold-500/30' : 'bg-navy-700 text-slate-400 border-navy-600 hover:border-navy-500')}>
+                    <button key={m} type="button" aria-pressed={form.modules.includes(m)} onClick={() => toggleModule(m)}
+                      className={cn('flex min-h-11 items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-medium transition-all', form.modules.includes(m) ? 'bg-gold-500/20 text-gold-400 border-gold-500/30' : 'bg-navy-700 text-slate-400 border-navy-600 hover:border-navy-500')}>
                       {form.modules.includes(m) && <Check size={10} />}
                       {m}
                     </button>

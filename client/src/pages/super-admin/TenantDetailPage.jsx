@@ -20,6 +20,7 @@ import { SkeletonCard } from '../../components/ui/Skeleton';
 import { cn } from '../../utils/cn';
 import { useAuth } from '../../hooks/useAuth';
 import StoreDeletionPanel from './StoreDeletionPanel';
+import { shareStoreRoot } from '../../constants/routes';
 
 const ALL_MODULES = ['pos', 'inventory', 'purchases', 'suppliers', 'packing', 'returns', 'daily_closing', 'accounting', 'reports', 'storefront', 'coupons', 'offers'];
 
@@ -73,7 +74,7 @@ export default function TenantDetailPage() {
   if (isLoading) return (
     <div className="space-y-4">
       <SkeletonCard lines={3} />
-      <div className="grid grid-cols-3 gap-4">{[0, 1, 2].map((i) => <SkeletonCard key={i} lines={2} />)}</div>
+      <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-3">{[0, 1, 2].map((i) => <SkeletonCard key={i} lines={2} />)}</div>
     </div>
   );
 
@@ -148,7 +149,7 @@ export default function TenantDetailPage() {
   const TABS = ['overview', 'subscription', 'modules', 'limits', 'audit', 'support'];
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-5 sm:space-y-6">
       {/* Header */}
       <div className="flex flex-wrap items-center gap-3">
         <Link to="/super-admin/stores" aria-label="Back to stores" className="workspace-row-action shrink-0 hover:bg-navy-700 text-slate-400 hover:text-slate-100 transition-colors">
@@ -160,23 +161,23 @@ export default function TenantDetailPage() {
           </div>
           <div className="min-w-0 break-words">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-bold text-slate-100 break-words">{store.name}</h1>
+              <h1 className="break-words text-2xl font-bold tracking-tight text-slate-50 sm:text-[28px]">{store.name}</h1>
               <Badge status={store.isActive ? 'active' : 'inactive'} dot>{store.isActive ? 'Active' : 'Inactive'}</Badge>
               {expired && <Badge variant="danger">Expired</Badge>}
             </div>
-            <p className="text-slate-500 text-sm">/{store.slug} · {store.ownerId?.phone}</p>
-            <a className="text-xs text-purple-300" href={`/s/${store.slug}`} target="_blank" rel="noreferrer">Public URL: {window.location.origin}/s/{store.slug}</a>
+            <p className="break-words text-sm text-slate-400">/{store.slug} · {store.ownerId?.phone}</p>
+            <a className="block break-all text-xs text-purple-300 hover:text-purple-200" href={shareStoreRoot(store.slug)} target="_blank" rel="noreferrer">Public URL: {window.location.origin}{shareStoreRoot(store.slug)}</a>
           </div>
         </div>
-        <div className="ml-auto">
-          <button onClick={handleToggle} className={cn('btn-sm', store.isActive ? 'btn-danger' : 'btn-primary flex items-center gap-1')}>
+        <div className="w-full sm:ml-auto sm:w-auto">
+          <button type="button" onClick={handleToggle} className={cn('w-full sm:w-auto', store.isActive ? 'btn-danger' : 'btn-primary')}>
             <Power size={14} /> {store.isActive ? 'Deactivate' : 'Activate'}
           </button>
         </div>
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-3 sm:gap-4">
         {[
           { label: 'Products', value: stats?.productCount ?? '—', icon: Package, color: 'text-blue-400 bg-blue-500/10' },
           { label: 'Orders', value: stats?.orderCount ?? '—', icon: ShoppingBag, color: 'text-gold-400 bg-gold-500/10' },
@@ -191,10 +192,10 @@ export default function TenantDetailPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 bg-navy-800 p-1 rounded-2xl border border-navy-700 overflow-x-auto scrollbar-hide">
+      <div aria-label="Store management sections" className="flex gap-1 overflow-x-auto rounded-2xl border border-navy-700 bg-navy-800 p-1 scrollbar-hide">
         {TABS.map((t) => (
-          <button key={t} onClick={() => setActiveTab(t)}
-            className={cn('px-4 py-2 rounded-xl text-sm font-medium capitalize whitespace-nowrap transition-all', activeTab === t ? 'bg-purple-500/20 text-purple-300 border border-purple-500/20' : 'text-slate-400 hover:text-slate-200')}>
+          <button key={t} type="button" aria-pressed={activeTab === t} onClick={() => setActiveTab(t)}
+            className={cn('min-h-11 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-medium capitalize transition-all', activeTab === t ? 'border border-purple-500/20 bg-purple-500/20 text-purple-300' : 'text-slate-400 hover:text-slate-200')}>
             {t}
           </button>
         ))}
@@ -212,9 +213,9 @@ export default function TenantDetailPage() {
               ['City', store.address?.city || '—'],
               ['Created', formatDate(store.createdAt)],
             ].map(([k, v]) => (
-              <div key={k} className="flex items-center justify-between text-sm py-1 border-b border-navy-700/40 last:border-0">
-                <span className="text-slate-500">{k}</span>
-                <span className="text-slate-200 font-medium">{v}</span>
+              <div key={k} className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 py-2 text-sm border-b border-navy-700/40 last:border-0">
+                <span className="text-slate-400">{k}</span>
+                <span className="min-w-0 break-all font-medium text-slate-200">{v}</span>
               </div>
             ))}
           </div>
@@ -263,7 +264,7 @@ export default function TenantDetailPage() {
       {activeTab === 'subscription' && (
         <div className="card p-5 space-y-5">
           <h3 className="font-semibold text-slate-200">Subscription Settings</h3>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="label">Current Plan</label>
               <Badge variant={PLAN_VARIANTS[store.subscription?.plan] || 'default'} className="text-sm py-1 px-3">
@@ -278,7 +279,7 @@ export default function TenantDetailPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="label">Change Plan</label>
               <select className="input" value={subForm?.plan ?? store.subscription?.plan ?? 'trial'} onChange={(e) => setSubForm((f) => ({ ...(f || {}), plan: e.target.value }))}>
@@ -322,7 +323,7 @@ export default function TenantDetailPage() {
         <div className="card p-5 space-y-4">
           <h3 className="font-semibold text-slate-200">Module Access</h3>
           <p className="text-xs text-slate-500">Toggle modules on/off for this store. Changes take effect immediately.</p>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:grid-cols-3">
             {ALL_MODULES.map((mod) => {
               const enabled = enabledModules.includes(mod);
               return (
@@ -343,7 +344,7 @@ export default function TenantDetailPage() {
       {activeTab === 'limits' && (
         <div className="card p-5 space-y-4">
           <h3 className="font-semibold text-slate-200">Usage Limits</h3>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 sm:grid-cols-3">
             {[
               { key: 'maxProducts', label: 'Max Products', current: store.limits?.maxProducts },
               { key: 'maxOrdersPerMonth', label: 'Orders/Month', current: store.limits?.maxOrdersPerMonth },
@@ -376,7 +377,7 @@ export default function TenantDetailPage() {
               <div className="py-12 text-center text-slate-500 text-sm">No audit logs yet</div>
             ) : (
               auditPaging.items.map((log) => (
-                <div key={log._id} className="flex items-start gap-4 px-5 py-3.5">
+                <div key={log._id} className="flex min-w-0 flex-wrap items-start gap-3 px-4 py-3.5 sm:flex-nowrap sm:px-5">
                   <div className="w-8 h-8 rounded-full bg-navy-700 flex items-center justify-center shrink-0">
                     <Shield size={14} className="text-purple-400" />
                   </div>
@@ -384,7 +385,7 @@ export default function TenantDetailPage() {
                     <p className="text-sm text-slate-200">{log.description || log.action}</p>
                     <p className="text-xs text-slate-500 mt-0.5">{log.performedBy?.name} ({log.performedBy?.role}) · {formatDateTime(log.createdAt)}</p>
                   </div>
-                  <span className="text-[10px] font-mono bg-navy-700 text-slate-400 px-2 py-0.5 rounded border border-navy-600">{log.action}</span>
+                  <span className="max-w-full break-all rounded border border-navy-600 bg-navy-700 px-2 py-0.5 font-mono text-[10px] text-slate-400">{log.action}</span>
                 </div>
               ))
             )}
@@ -402,7 +403,7 @@ export default function TenantDetailPage() {
               <p className="text-purple-200 font-semibold">Support mode · {store.name} · {grant.operations?.join(', ') || 'Read-only'}</p>
               <p className="text-xs text-slate-400">Reason: {grant.reason} · Expires: {formatDateTime(grant.expiresAt)}</p>
               <button className="btn-danger" onClick={exitSupport}>Exit support mode and revoke grant</button>
-              <div className="flex gap-2"><button className="btn-secondary" onClick={() => loadSupportData('products', 1)}>View products</button>
+              <div className="flex flex-wrap gap-2"><button className="btn-secondary" onClick={() => loadSupportData('products', 1)}>View products</button>
                 <button className="btn-secondary" onClick={() => loadSupportData('orders', 1)}>View orders</button></div>
               {supportData && <div className="space-y-2">{supportData.data.map((record) => <div key={record._id} className="border-b border-navy-700 py-2 text-sm text-slate-200">
                 {supportKind === 'products' ? `${record.name} · ${record.sku || 'No SKU'} · ₹${record.price}` : `${record.orderNumber || record._id} · ${record.status} · ₹${record.total ?? '—'}`}
@@ -433,7 +434,7 @@ export default function TenantDetailPage() {
             ) : (
               <div className="divide-y divide-navy-700/30">
                 {supportPaging.items.map((log, i) => (
-                  <div key={i} className="flex items-center gap-4 px-5 py-3.5">
+                  <div key={i} className="flex flex-wrap items-center gap-3 px-4 py-3.5 sm:flex-nowrap sm:px-5">
                     <div className="w-8 h-8 rounded-full bg-purple-500/10 flex items-center justify-center">
                       <Shield size={14} className="text-purple-400" />
                     </div>

@@ -2887,15 +2887,15 @@ describe('durable order submission idempotency', () => {
     expect(String(movements[0].referenceId)).toBe(orderId);
   };
 
-  test('advertises Idempotency-Key and guest order access in the browser preflight', async () => {
-    for (const endpoint of [posEndpoint, storefrontEndpoint]) {
+  test('advertises mutation and selected-store headers in the browser preflight', async () => {
+    for (const endpoint of [posEndpoint, storefrontEndpoint, '/api/v1/auth/refresh']) {
       const preflight = await request(app).options(endpoint)
         .set('Origin', 'http://localhost:5173')
         .set('Access-Control-Request-Method', 'POST')
-        .set('Access-Control-Request-Headers', 'content-type,idempotency-key,x-order-access-token');
+        .set('Access-Control-Request-Headers', 'content-type,idempotency-key,x-order-access-token,x-selected-store-id');
       expect(preflight.status).toBe(204);
       expect(preflight.headers['access-control-allow-headers'].toLowerCase().split(/,\s*/))
-        .toEqual(expect.arrayContaining(['idempotency-key', 'x-order-access-token']));
+        .toEqual(expect.arrayContaining(['idempotency-key', 'x-order-access-token', 'x-selected-store-id']));
     }
   });
 

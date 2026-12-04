@@ -20,10 +20,11 @@ export default function SuperAdminDashboard() {
   const recentStores = stats?.recentStores ?? [];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       <div>
-        <h1 className="text-xl font-bold text-slate-100">System Overview</h1>
-        <p className="text-slate-400 text-sm mt-0.5">
+        <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.18em] text-purple-300">Platform overview</p>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-50 sm:text-[28px]">System Overview</h1>
+        <p className="mt-1 text-sm leading-6 text-slate-400">
           Welcome back, {user?.name} &middot; {new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}
         </p>
       </div>
@@ -31,7 +32,7 @@ export default function SuperAdminDashboard() {
       {isError && <div role="alert" className="workspace-feedback flex items-center justify-between gap-3"><span>System statistics are unavailable.</span><button type="button" className="btn-secondary" onClick={refetch}>Try again</button></div>}
 
       {/* KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 xl:grid-cols-4 sm:gap-4">
         {isLoading ? (
           [0, 1, 2, 3].map((i) => <SkeletonKPI key={i} />)
         ) : (
@@ -45,7 +46,7 @@ export default function SuperAdminDashboard() {
       </div>
 
       {/* Recent stores + Plan distribution */}
-      <div className="grid lg:grid-cols-2 gap-5">
+      <div className="grid min-w-0 gap-5 lg:grid-cols-2">
         <div className="card p-0 overflow-hidden">
           <div className="flex items-center justify-between px-5 py-4 border-b border-navy-700/60">
             <div className="flex items-center gap-2">
@@ -73,7 +74,7 @@ export default function SuperAdminDashboard() {
               {recentStores.length === 0 ? (
                 <div className="py-10 text-center text-slate-500 text-sm">{stats ? 'No stores yet' : 'Recent stores unavailable'}</div>
               ) : recentStores.map((store) => (
-                <Link key={store._id} to={`/super-admin/stores/${store._id}`} className="flex items-center gap-4 px-5 py-3.5 hover:bg-navy-700/20 transition-colors">
+                <Link key={store._id} to={`/super-admin/stores/${store._id}`} className="flex min-w-0 flex-wrap items-center gap-3 px-4 py-3.5 transition-colors hover:bg-navy-700/20 sm:flex-nowrap sm:px-5">
                   <div className="w-9 h-9 rounded-xl bg-gradient-gold flex items-center justify-center shrink-0">
                     <span className="text-navy-950 font-bold text-sm">{store.name[0]}</span>
                   </div>
@@ -81,7 +82,7 @@ export default function SuperAdminDashboard() {
                     <p className="text-sm font-medium text-slate-200 truncate">{store.name}</p>
                     <p className="text-xs text-slate-500">/{store.slug} &middot; {formatTimeAgo(store.createdAt)}</p>
                   </div>
-                  <div className="flex flex-col items-end gap-1">
+                  <div className="ml-auto flex flex-wrap items-center gap-1 sm:flex-col sm:items-end">
                     <Badge variant={PLAN_COLORS[store.subscription?.plan] || 'default'}>{store.subscription?.plan || 'trial'}</Badge>
                     <Badge status={store.isActive ? 'active' : 'inactive'} dot>{store.isActive ? 'active' : 'inactive'}</Badge>
                   </div>

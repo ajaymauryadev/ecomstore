@@ -23,15 +23,15 @@ export default function StoreDeletionPanel({ store }) {
       refetch();
     }
   };
-  return <section className="card p-5 space-y-3" aria-label="Permanent store deletion">
+  return <section className="card space-y-4 border-red-500/25 p-4 sm:p-5" aria-label="Permanent store deletion">
     <h3 className="font-semibold text-red-300">Permanent store deletion</h3>
-    <p className="text-sm text-slate-300">Exact Store ID: <code className="select-all">{id}</code></p>
-    <p className="text-sm text-slate-400">Slug: {store.slug}. The slug, audit history and required legal records remain reserved. Shared owner, organization, customers and sibling stores are preserved.</p>
+    <p className="break-all text-sm text-slate-300">Exact Store ID: <code className="select-all">{id}</code></p>
+    <p className="break-words text-sm leading-6 text-slate-400">Slug: {store.slug}. The slug, audit history and required legal records remain reserved. Shared owner, organization, customers and sibling stores are preserved.</p>
     {isFetching && <p className="text-sm text-slate-400">Checking deletion impact…</p>}
     {preview && <>
       <p role="status" className="text-sm text-slate-300">Status: {preview.status}</p>
-      <div className="text-sm text-slate-400">{Object.entries(preview.counts || {}).map(([name, count]) =>
-        <p key={name}>{name}: {count}</p>)}</div>
+      <div className="grid gap-2 text-sm text-slate-300 sm:grid-cols-2 xl:grid-cols-3">{Object.entries(preview.counts || {}).map(([name, count]) =>
+        <p key={name} className="flex flex-wrap justify-between gap-2 rounded-lg border border-navy-700/60 p-2"><span className="break-words capitalize text-slate-400">{name.replaceAll('_', ' ')}: </span><strong>{count}</strong></p>)}</div>
       {preview.blockedBy?.map((reason) => <p key={reason} className="text-sm text-amber-300">{reason}</p>)}
     </>}
     {(preview?.eligible || retry) && <form onSubmit={submit} className="space-y-3">
@@ -41,7 +41,7 @@ export default function StoreDeletionPanel({ store }) {
       <label className="block text-sm text-slate-300">Reenter your password
         <input className="input mt-1" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
       </label>
-      <button className="btn-danger" type="submit" disabled={isLoading || typedId !== id || !password}>
+      <button className="btn-danger w-full sm:w-auto" type="submit" disabled={isLoading || typedId !== id || !password}>
         {isLoading ? 'Processing…' : retry ? 'Retry deletion' : 'Permanently delete this store'}
       </button>
     </form>}

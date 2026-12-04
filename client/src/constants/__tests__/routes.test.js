@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { OWNER_NAV_SECTIONS } from '../../components/layout/StoreOwnerLayout';
 import { STAFF_NAV } from '../../components/layout/StaffLayout';
-import { SUPER_ADMIN_NAV } from '../../components/layout/SuperAdminLayout';
+import { SUPER_ADMIN_NAV } from '../superAdminNav';
 import { dashboardRouteForRole, ROUTES, shareStoreRoot, publicProductPath, ownerStorePath } from '../routes';
 
 const appSource = readFileSync(resolve(process.cwd(), 'src/App.jsx'), 'utf8');
