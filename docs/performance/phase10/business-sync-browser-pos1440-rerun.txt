@@ -1,0 +1,53 @@
+
+Running 1 test using 1 worker
+
+(node:2176) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2176) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+18:48:34 [32minfo[39m: [32mSocket connected: TVx16PsAORr9fNeCAAAA (user: 6b116c26a88e601da41854f4)[39m
+18:48:43 [32minfo[39m: [32mSocket disconnected: TVx16PsAORr9fNeCAAAA (transport close)[39m
+  x  1 [chromium] › e2e-isolated\pos-walkin.spec.js:15:3 › direct pack billing stays usable at 1440px without customer forms (15.0s)
+
+
+  1) [chromium] › e2e-isolated\pos-walkin.spec.js:15:3 › direct pack billing stays usable at 1440px without customer forms 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeInViewport[2m()[22m failed
+
+    Locator:  getByRole('button', { name: /Collect Payment/ })
+    Expected: in viewport
+    Received: viewport ratio 0
+    Timeout:  5000ms
+
+    Call log:
+    [2m  - Expect "toBeInViewport" with timeout 5000ms[22m
+    [2m  - waiting for getByRole('button', { name: /Collect Payment/ })[22m
+    [2m    8 × locator resolved to <button class="btn-primary w-full min-h-12 text-base tabular-nums">…</button>[22m
+    [2m      - unexpected value "viewport ratio 0"[22m
+
+
+      31 |     await expect(page.getByRole('dialog')).toHaveCount(0);
+      32 |     const checkout = page.getByRole('button', { name: /Collect Payment/ });
+    > 33 |     await expect(checkout).toBeInViewport();
+         |                            ^
+      34 |     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+      35 |     await page.screenshot({ path: testInfo.outputPath('counter-' + width + '.png') });
+      36 |     const [response] = await Promise.all([
+        at D:\Backup\DESKTOP\Personal Project\ecomstore_2\client\e2e-isolated\pos-walkin.spec.js:33:28
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    .cache\test-results\storefront\pos-walkin-direct-pack-bil-1d3c7-40px-without-customer-forms-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: .cache\test-results\storefront\pos-walkin-direct-pack-bil-1d3c7-40px-without-customer-forms-chromium\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    .cache\test-results\storefront\pos-walkin-direct-pack-bil-1d3c7-40px-without-customer-forms-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace .cache\test-results\storefront\pos-walkin-direct-pack-bil-1d3c7-40px-without-customer-forms-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e-isolated\pos-walkin.spec.js:15:3 › direct pack billing stays usable at 1440px without customer forms 

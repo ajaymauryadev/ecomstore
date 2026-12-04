@@ -3,6 +3,7 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import { AppError } from '../utils/AppError.js';
 import { sendSuccess, sendPaginated } from '../utils/response.js';
 import { parsePagination } from '../utils/query.js';
+import { runInTransaction } from '../utils/transaction.js';
 
 const WRITABLE_FIELDS = Object.freeze([
   'code',
@@ -47,10 +48,10 @@ export const getCoupons = asyncHandler(async (req, res) => {
 
 export const createCoupon = asyncHandler(async (req, res, next) => {
   try {
-    const coupon = await Coupon.create({
+    const coupon = await runInTransaction(async (session) => (await Coupon.create([{
       ...sanitizeCouponInput(req.body, { creating: true }),
       tenantId: req.tenantId,
-    });
+    }], { session }))[0], { req });
     sendSuccess(res, { coupon }, 201);
   } catch (error) {
     if (error.code === 11000) return next(new AppError('Coupon code already exists.', 409));
@@ -62,11 +63,11 @@ export const updateCoupon = asyncHandler(async (req, res, next) => {
   const updates = sanitizeCouponInput(req.body);
   delete updates.usedCount;
   try {
-    const coupon = await Coupon.findOneAndUpdate(
+    const coupon = await runInTransaction((session) => Coupon.findOneAndUpdate(
       { _id: req.params.id, tenantId: req.tenantId },
       { $set: updates },
-      { new: true, runValidators: true }
-    );
+      { new: true, runValidators: true, session }
+    ), { req });
     if (!coupon) return next(new AppError('Coupon not found.', 404));
     sendSuccess(res, { coupon });
   } catch (error) {
@@ -76,11 +77,11 @@ export const updateCoupon = asyncHandler(async (req, res, next) => {
 });
 
 export const deleteCoupon = asyncHandler(async (req, res, next) => {
-  const coupon = await Coupon.findOneAndUpdate(
+  const coupon = await runInTransaction((session) => Coupon.findOneAndUpdate(
     { _id: req.params.id, tenantId: req.tenantId },
     { $set: { isActive: false } },
-    { new: true }
-  );
+    { new: true, session }
+  ), { req });
   if (!coupon) return next(new AppError('Coupon not found.', 404));
   sendSuccess(res, { coupon, message: 'Coupon deactivated.' });
 });

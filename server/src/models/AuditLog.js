@@ -15,6 +15,7 @@ export const AUDIT_ACTIONS = [
   'coupon_created', 'offer_created',
   'store_updated',
   'plan_changed',
+  'store_permanent_deletion_started', 'store_permanent_deletion_completed',
 ];
 
 const auditLogSchema = new mongoose.Schema({

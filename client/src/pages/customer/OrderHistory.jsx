@@ -1,3 +1,4 @@
+import { publicStoreRoot } from '../../constants/routes';
 import Pagination from '../../components/ui/Pagination';
 import { usePageSize, usePageState } from '../../hooks/usePagination';
 import { Link, useParams } from 'react-router-dom';
@@ -50,7 +51,7 @@ export default function OrderHistory() {
   return (
     <div className="max-w-4xl mx-auto space-y-4 pb-8">
       <div className="flex items-center gap-3">
-        <Link to={`/s/${storeSlug}/account`} aria-label="Back to account" className="workspace-row-action rounded-xl hover:bg-navy-800 text-slate-400 transition-colors">
+        <Link to={`${publicStoreRoot(storeSlug)}/account`} aria-label="Back to account" className="workspace-row-action rounded-xl hover:bg-navy-800 text-slate-400 transition-colors">
           <ArrowLeft size={18} />
         </Link>
         <div>
@@ -65,7 +66,7 @@ export default function OrderHistory() {
         <div className="flex flex-col items-center justify-center py-16 gap-4 text-slate-500">
           <ShoppingBag size={56} strokeWidth={1} />
           <p className="font-medium text-slate-400">No orders yet</p>
-          <Link to={`/s/${storeSlug}`} className="btn btn-primary btn-sm">Start Shopping</Link>
+          <Link to={`${publicStoreRoot(storeSlug)}`} className="btn btn-primary btn-sm">Start Shopping</Link>
         </div>
       ) : (
         <div className="space-y-3" aria-busy={isFetching}>
@@ -74,7 +75,7 @@ export default function OrderHistory() {
             return (
               <Link
                 key={order._id}
-                to={`/s/${storeSlug}/orders/${order._id}`}
+                to={`${publicStoreRoot(storeSlug)}/orders/${order._id}`}
                 className="card hover:border-navy-600 transition-all block"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">

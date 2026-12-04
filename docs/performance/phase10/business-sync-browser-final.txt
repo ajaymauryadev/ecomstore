@@ -1,0 +1,200 @@
+
+Running 23 tests using 1 worker
+
+(node:14452) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14452) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+18:43:37 [32minfo[39m: [32mSocket connected: eNSTkeCE_eqbiLg0AAAA (user: 6b116b01219adde5e869ef98)[39m
+18:43:39 [32minfo[39m: [32mSocket disconnected: eNSTkeCE_eqbiLg0AAAA (transport close)[39m
+18:43:39 [32minfo[39m: [32mSocket connected: CcNfehjeNh3-MSacAAAB (user: 6b116b01219adde5e869ef98)[39m
+18:43:40 [32minfo[39m: [32mSocket disconnected: CcNfehjeNh3-MSacAAAB (transport close)[39m
+18:43:40 [32minfo[39m: [32mSocket connected: RVfzcpvkST7On_PsAAAC (user: 6b116b01219adde5e869ef98)[39m
+18:43:40 [32minfo[39m: [32mSocket disconnected: RVfzcpvkST7On_PsAAAC (transport close)[39m
+18:43:41 [32minfo[39m: [32mSocket connected: _ZwxcNig_l1HfV0aAAAD (user: 6b116b01219adde5e869ef98)[39m
+  ok  1 [chromium] › e2e-isolated\bill-settlement.spec.js:27:3 › a later account receipt clears the first bill and a targeted receipt clears the next at 390px (7.0s)
+18:43:42 [32minfo[39m: [32mSocket disconnected: _ZwxcNig_l1HfV0aAAAD (transport close)[39m
+18:43:43 [32minfo[39m: [32mSocket connected: TB4n1AL1fXGrOHG_AAAE (user: 6b116b06219adde5e869f1e7)[39m
+18:43:44 [32minfo[39m: [32mSocket disconnected: TB4n1AL1fXGrOHG_AAAE (transport close)[39m
+18:43:44 [32minfo[39m: [32mSocket connected: OQU-IDORRHggvH_mAAAF (user: 6b116b06219adde5e869f1e7)[39m
+18:43:45 [32minfo[39m: [32mSocket disconnected: OQU-IDORRHggvH_mAAAF (transport close)[39m
+18:43:45 [32minfo[39m: [32mSocket connected: uX4esqwq5Vhvm-7SAAAG (user: 6b116b06219adde5e869f1e7)[39m
+18:43:46 [32minfo[39m: [32mSocket disconnected: uX4esqwq5Vhvm-7SAAAG (transport close)[39m
+18:43:46 [32minfo[39m: [32mSocket connected: k5VOdkTJvKZOYGQ9AAAH (user: 6b116b06219adde5e869f1e7)[39m
+  ok  2 [chromium] › e2e-isolated\bill-settlement.spec.js:27:3 › a later account receipt clears the first bill and a targeted receipt clears the next at 1440px (5.6s)
+18:43:47 [32minfo[39m: [32mSocket disconnected: k5VOdkTJvKZOYGQ9AAAH (transport close)[39m
+18:43:48 [32minfo[39m: [32mSocket connected: vSkSBTZ-xlET4uFWAAAI (user: 6b116b0b219adde5e869f423)[39m
+  ok  3 [chromium] › e2e-isolated\bill-settlement.spec.js:148:1 › POS exposes owner, employee and later packing assignment and opens the pending packing queue (2.1s)
+18:43:49 [32minfo[39m: [32mSocket disconnected: vSkSBTZ-xlET4uFWAAAI (transport close)[39m
+18:43:50 [32minfo[39m: [32mSocket connected: q28ewJK5cKPBFRx4AAAJ (user: 6b116b0e219adde5e869f4b4)[39m
+18:43:51 [32minfo[39m: [32mSocket disconnected: q28ewJK5cKPBFRx4AAAJ (transport close)[39m
+18:43:51 [32minfo[39m: [32mSocket connected: 4NnTyhGEy2-_SOFtAAAK (user: 6b116b0e219adde5e869f4b4)[39m
+  ok  4 [chromium] › e2e-isolated\bill-settlement.spec.js:210:1 › received payments and bill receipts load five at a time with working next and previous (2.2s)
+18:43:52 [32minfo[39m: [32mSocket disconnected: 4NnTyhGEy2-_SOFtAAAK (transport close)[39m
+18:43:52 [32minfo[39m: [32mSocket connected: AChuwUKXXvvbXKVKAAAL (user: 6b116b10219adde5e869f5dd)[39m
+18:43:53 [32minfo[39m: [32mSocket disconnected: AChuwUKXXvvbXKVKAAAL (transport close)[39m
+18:43:53 [32minfo[39m: [32mSocket connected: LlQrbY-f89Gm3hOYAAAM (user: 6b116b10219adde5e869f5dd)[39m
+  ok  5 [chromium] › e2e-isolated\bill-settlement.spec.js:296:1 › a lost payment response survives a page reload and retries the committed receipt once (2.1s)
+18:43:54 [32minfo[39m: [32mSocket disconnected: LlQrbY-f89Gm3hOYAAAM (transport close)[39m
+18:43:55 [32minfo[39m: [32mSocket connected: VstwZAaIE4PXea57AAAN (user: 6b116b12219adde5e869f703)[39m
+18:43:55 [32minfo[39m: [32mSocket disconnected: VstwZAaIE4PXea57AAAN (transport close)[39m
+18:43:55 [32minfo[39m: [32mSocket connected: AGPyHOsDEde_LmN1AAAO (user: 6b116b12219adde5e869f703)[39m
+18:43:56 [32minfo[39m: [32mSocket disconnected: AGPyHOsDEde_LmN1AAAO (transport close)[39m
+18:43:56 [32minfo[39m: [32mSocket connected: q-hqEtdiesNNLYKFAAAP (user: 6b116b12219adde5e869f703)[39m
+18:43:57 [32minfo[39m: [32mSocket connected: smYgQ_hY5KswYNWIAAAQ (user: 6b116b12219adde5e869f6fa)[39m
+18:43:58 [32minfo[39m: [32mSocket disconnected: q-hqEtdiesNNLYKFAAAP (transport close)[39m
+18:43:58 [32minfo[39m: [32mSocket connected: 99TgGXhBgcZA-bIpAAAR (user: 6b116b12219adde5e869f703)[39m
+18:44:05 [32minfo[39m: [32mSocket disconnected: smYgQ_hY5KswYNWIAAAQ (transport close)[39m
+18:44:05 [32minfo[39m: [32mSocket disconnected: 99TgGXhBgcZA-bIpAAAR (transport close)[39m
+  ok  6 [chromium] › e2e-isolated\cart-payment-regressions.spec.js:3:1 › pickup cart reaches checkout and submitted payments render in the owner queue (11.5s)
+18:44:06 [32minfo[39m: [32mSocket connected: OxH8AsdHKcwGsBc3AAAS (user: 6b116b1d219adde5e869f8ca)[39m
+  ok  7 [chromium] › e2e-isolated\daily-closing-expenses.spec.js:3:1 › records an expense from Daily Closing and shows the same record in both views (2.4s)
+18:44:08 [32minfo[39m: [32mSocket disconnected: OxH8AsdHKcwGsBc3AAAS (transport close)[39m
+18:44:09 [32minfo[39m: [32mSocket connected: 374qAjlu8rDPnXP9AAAT (user: 6b116b20219adde5e869f958)[39m
+18:44:09 [32minfo[39m: [32mSocket disconnected: 374qAjlu8rDPnXP9AAAT (client namespace disconnect)[39m
+18:44:09 [32minfo[39m: [32mSocket connected: Agi7nG0IPFiGLAnTAAAU (user: 6b116b20219adde5e869f958)[39m
+18:44:09 [32minfo[39m: [32mSocket connected: Pes_Ak_badl6bmCSAAAV (user: 6b116b20219adde5e869f958)[39m
+  ok  8 [chromium] › e2e-isolated\phase10-offer-contract.spec.js:3:1 › owner sees managed offers as drafts and cannot advertise an unpriced discount (1.9s)
+18:44:10 [32minfo[39m: [32mSocket disconnected: Pes_Ak_badl6bmCSAAAV (transport close)[39m
+18:44:10 [32minfo[39m: [32mSocket connected: wR3L42otL2VLYAmCAAAW (user: 6b116b22219adde5e869f9cd)[39m
+18:44:11 [32minfo[39m: [32mSocket disconnected: wR3L42otL2VLYAmCAAAW (transport close)[39m
+18:44:11 [32minfo[39m: [32mSocket connected: e5xURTsI6rd_iKzDAAAX (user: 6b116b22219adde5e869f9cd)[39m
+18:44:11 [32minfo[39m: [32mSocket disconnected: e5xURTsI6rd_iKzDAAAX (transport close)[39m
+18:44:12 [32minfo[39m: [32mSocket connected: usfr2NCBqEbNf1z9AAAY (user: 6b116b22219adde5e869f9cd)[39m
+18:44:13 [32minfo[39m: [32mSocket disconnected: usfr2NCBqEbNf1z9AAAY (transport close)[39m
+18:44:13 [32minfo[39m: [32mSocket connected: twItBbTQkykjsNbzAAAZ (user: 6b116b22219adde5e869f9cd)[39m
+18:44:13 [32minfo[39m: [32mSocket disconnected: twItBbTQkykjsNbzAAAZ (transport close)[39m
+18:44:14 [32minfo[39m: [32mSocket connected: ww3bb2mmTcYShZf3AAAa (user: 6b116b22219adde5e869f9cd)[39m
+  ok  9 [chromium] › e2e-isolated\phase10-reliability.spec.js:4:3 › purchase, stock adjustment and return reconcile a lost committed response at 390px (4.6s)
+18:44:14 [32minfo[39m: [32mSocket disconnected: ww3bb2mmTcYShZf3AAAa (transport close)[39m
+18:44:15 [32minfo[39m: [32mSocket connected: eomsITjFByEhbgCDAAAb (user: 6b116b26219adde5e869fb8c)[39m
+18:44:16 [32minfo[39m: [32mSocket disconnected: eomsITjFByEhbgCDAAAb (transport close)[39m
+18:44:16 [32minfo[39m: [32mSocket connected: eFuzKzS5gVvHeYIuAAAc (user: 6b116b26219adde5e869fb8c)[39m
+18:44:16 [32minfo[39m: [32mSocket disconnected: eFuzKzS5gVvHeYIuAAAc (transport close)[39m
+18:44:17 [32minfo[39m: [32mSocket connected: s79HORrt2GHPiDeLAAAd (user: 6b116b26219adde5e869fb8c)[39m
+18:44:17 [32minfo[39m: [32mSocket disconnected: s79HORrt2GHPiDeLAAAd (transport close)[39m
+18:44:17 [32minfo[39m: [32mSocket connected: l_R5pXFwkZu6-fLQAAAe (user: 6b116b26219adde5e869fb8c)[39m
+18:44:18 [32minfo[39m: [32mSocket disconnected: l_R5pXFwkZu6-fLQAAAe (transport close)[39m
+18:44:18 [32minfo[39m: [32mSocket connected: a_HQjKd9jPDVi7DaAAAf (user: 6b116b26219adde5e869fb8c)[39m
+  ok 10 [chromium] › e2e-isolated\phase10-reliability.spec.js:4:3 › purchase, stock adjustment and return reconcile a lost committed response at 1440px (4.5s)
+18:44:19 [32minfo[39m: [32mSocket disconnected: a_HQjKd9jPDVi7DaAAAf (transport close)[39m
+  ok 11 [chromium] › e2e-isolated\phase4-sync-recovery.spec.js:4:3 › missed catalog updates recover after reconnect during an older probe at 390px (2.3s)
+  ok 12 [chromium] › e2e-isolated\phase4-sync-recovery.spec.js:4:3 › missed catalog updates recover after reconnect during an older probe at 1440px (1.9s)
+18:44:24 [32minfo[39m: [32mSocket connected: Jg0pdkHzTFp4tUA1AAAg (user: 6b116b2f219adde5e869fd80)[39m
+  ok 13 [chromium] › e2e-isolated\pos-walkin.spec.js:15:3 › direct pack billing stays usable at 390px without customer forms (1.8s)
+18:44:25 [32minfo[39m: [32mSocket disconnected: Jg0pdkHzTFp4tUA1AAAg (transport close)[39m
+18:44:26 [32minfo[39m: [32mSocket connected: KB2NAc2tKKRi1AEjAAAh (user: 6b116b31219adde5e869fe01)[39m
+18:44:31 [32minfo[39m: [32mSocket disconnected: KB2NAc2tKKRi1AEjAAAh (transport close)[39m
+18:44:31 [32minfo[39m: [32mSocket disconnected: Agi7nG0IPFiGLAnTAAAU (server shutting down)[39m
+MongoNetworkError: read ECONNRESET
+    at Connection.onSocketError (D:\Backup\DESKTOP\Personal Project\ecomstore_2\server\node_modules\mongodb\src\cmap\connection.ts:308:18)
+    at Socket.emit (node:events:520:35)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+    at processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  errorLabelSet: Set(0) {},
+  beforeHandshake: false,
+  [cause]: Error: read ECONNRESET
+      at TCP.onStreamRead (node:internal/stream_base_commons:216:20) {
+    errno: -4077,
+    code: 'ECONNRESET',
+    syscall: 'read'
+  }
+}
+  x  14 [chromium] › e2e-isolated\pos-walkin.spec.js:15:3 › direct pack billing stays usable at 1440px without customer forms (6.6s)
+(node:22828) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:22828) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+18:44:41 [32minfo[39m: [32mSocket connected: Cr9AyG49BLckhYwaAAAA (user: 6b116b40a5345af2276e4ec1)[39m
+18:44:41 [32minfo[39m: [32mSocket disconnected: Cr9AyG49BLckhYwaAAAA (transport close)[39m
+18:44:41 [32minfo[39m: [32mSocket connected: jyF-xnhIqvhN5-DnAAAB (user: 6b116b40a5345af2276e4ec1)[39m
+18:44:41 [32minfo[39m: [32mSocket disconnected: jyF-xnhIqvhN5-DnAAAB (transport close)[39m
+  ok 15 [chromium] › e2e-isolated\pos-walkin.spec.js:96:1 › minimal product form saves real stock and immediately makes it available at the counter (2.2s)
+18:44:42 [32minfo[39m: [32mSocket connected: LXqtsfO7cel_Q61xAAAC (user: 6b116b41a5345af2276e4f37)[39m
+  ok 16 [chromium] › e2e-isolated\pos-walkin.spec.js:179:3 › Cash walk-in with blank phone creates one bill and one movement (1.9s)
+18:44:43 [32minfo[39m: [32mSocket disconnected: LXqtsfO7cel_Q61xAAAC (transport close)[39m
+18:44:44 [32minfo[39m: [32mSocket connected: qTfIjtcGP5ydbA46AAAD (user: 6b116b43a5345af2276e4fbd)[39m
+  ok 17 [chromium] › e2e-isolated\pos-walkin.spec.js:179:3 › UPI walk-in with blank phone creates one bill and one movement (1.7s)
+18:44:45 [32minfo[39m: [32mSocket disconnected: qTfIjtcGP5ydbA46AAAD (transport close)[39m
+18:44:46 [32minfo[39m: [32mSocket connected: hRjq-zsjdgEtQflxAAAE (user: 6b116b45a5345af2276e5043)[39m
+  ok 18 [chromium] › e2e-isolated\pos-walkin.spec.js:236:1 › invalid phone and blank-phone Udhar show field errors without billing (1.6s)
+18:44:47 [32minfo[39m: [32mSocket disconnected: hRjq-zsjdgEtQflxAAAE (transport close)[39m
+18:44:47 [32minfo[39m: [32mSocket connected: 0AWseLVsntxMKQW1AAAF (user: 6b116b47a5345af2276e5089)[39m
+18:44:49 [32minfo[39m: [32mSocket disconnected: 0AWseLVsntxMKQW1AAAF (transport close)[39m
+  ok 19 [chromium] › e2e-isolated\pos-walkin.spec.js:292:1 › POS retries a committed bill after its response is lost (2.1s)
+18:44:49 [32minfo[39m: [32mSocket connected: e12A86Czh1Nfr5eDAAAG (user: 6b116b49a5345af2276e5157)[39m
+18:44:50 [32minfo[39m: [32mSocket disconnected: e12A86Czh1Nfr5eDAAAG (transport close)[39m
+  ok 20 [chromium] › e2e-isolated\pos-walkin.spec.js:370:1 › posts a ₹100 Udhar bill to the account shown by POS (1.8s)
+18:44:51 [32minfo[39m: [32mSocket connected: qbOFoBEkqSJ5hvs3AAAH (user: 6b116b4ba5345af2276e51f9)[39m
+  ok 21 [chromium] › e2e-isolated\supplier-payments.spec.js:3:1 › supplier account retry settles the invoice once and exposes legacy mismatches (2.0s)
+18:44:52 [32minfo[39m: [32mSocket disconnected: qbOFoBEkqSJ5hvs3AAAH (transport close)[39m
+18:44:53 [32minfo[39m: [32mSocket connected: 7rAURMc43SUHFQkIAAAI (user: 6b116b4da5345af2276e526c)[39m
+18:44:54 [32minfo[39m: [32mSocket disconnected: 7rAURMc43SUHFQkIAAAI (transport close)[39m
+18:44:54 [32minfo[39m: [32mSocket connected: 5Y4UkpP2Jaeog6D6AAAJ (user: 6b116b4da5345af2276e526c)[39m
+  ok 22 [chromium] › e2e-isolated\udhar-split.spec.js:4:3 › split bill, customer search and repayments work at 390px (3.2s)
+18:44:56 [32minfo[39m: [32mSocket disconnected: 5Y4UkpP2Jaeog6D6AAAJ (transport close)[39m
+18:44:57 [32minfo[39m: [32mSocket connected: mW9pTUc0iM4z6RbFAAAK (user: 6b116b50a5345af2276e53c3)[39m
+18:44:58 [32minfo[39m: [32mSocket disconnected: mW9pTUc0iM4z6RbFAAAK (transport close)[39m
+18:44:58 [32minfo[39m: [32mSocket connected: waZfYUOVoOFBorg4AAAL (user: 6b116b50a5345af2276e53c3)[39m
+  ok 23 [chromium] › e2e-isolated\udhar-split.spec.js:4:3 › split bill, customer search and repayments work at 1440px (4.0s)
+18:45:00 [32minfo[39m: [32mSocket disconnected: waZfYUOVoOFBorg4AAAL (server shutting down)[39m
+MongoNetworkError: read ECONNRESET
+    at Connection.onSocketError (D:\Backup\DESKTOP\Personal Project\ecomstore_2\server\node_modules\mongodb\src\cmap\connection.ts:308:18)
+    at Socket.emit (node:events:520:35)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+    at processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  errorLabelSet: Set(0) {},
+  beforeHandshake: false,
+  [cause]: Error: read ECONNRESET
+      at TCP.onStreamRead (node:internal/stream_base_commons:216:20) {
+    errno: -4077,
+    code: 'ECONNRESET',
+    syscall: 'read'
+  }
+}
+
+
+  1) [chromium] › e2e-isolated\pos-walkin.spec.js:15:3 › direct pack billing stays usable at 1440px without customer forms 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeInViewport[2m()[22m failed
+
+    Locator:  getByRole('button', { name: /Collect Payment/ })
+    Expected: in viewport
+    Received: viewport ratio 0
+    Timeout:  5000ms
+
+    Call log:
+    [2m  - Expect "toBeInViewport" with timeout 5000ms[22m
+    [2m  - waiting for getByRole('button', { name: /Collect Payment/ })[22m
+    [2m    9 × locator resolved to <button class="btn-primary w-full min-h-12 text-base tabular-nums">…</button>[22m
+    [2m      - unexpected value "viewport ratio 0"[22m
+
+
+      31 |     await expect(page.getByRole('dialog')).toHaveCount(0);
+      32 |     const checkout = page.getByRole('button', { name: /Collect Payment/ });
+    > 33 |     await expect(checkout).toBeInViewport();
+         |                            ^
+      34 |     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+      35 |     await page.screenshot({ path: testInfo.outputPath('counter-' + width + '.png') });
+      36 |     const [response] = await Promise.all([
+        at D:\Backup\DESKTOP\Personal Project\ecomstore_2\client\e2e-isolated\pos-walkin.spec.js:33:28
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    .cache\test-results\storefront\pos-walkin-direct-pack-bil-1d3c7-40px-without-customer-forms-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: .cache\test-results\storefront\pos-walkin-direct-pack-bil-1d3c7-40px-without-customer-forms-chromium\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    .cache\test-results\storefront\pos-walkin-direct-pack-bil-1d3c7-40px-without-customer-forms-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace .cache\test-results\storefront\pos-walkin-direct-pack-bil-1d3c7-40px-without-customer-forms-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e-isolated\pos-walkin.spec.js:15:3 › direct pack billing stays usable at 1440px without customer forms 
+  22 passed (1.5m)

@@ -1,3 +1,4 @@
+import { publicStoreRoot, publicProductPath } from '../../constants/routes';
 import { Link, useParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { ArrowLeft, Heart } from 'lucide-react';
@@ -21,13 +22,13 @@ export default function FavoritesPage() {
       <Heart size={40} className="mx-auto mb-3" aria-hidden="true" />
       <h1 className="text-xl font-bold text-slate-100">Favourites</h1>
       <p className="mt-2">Log in to see your saved products.</p>
-      <Link to={`/s/${storeSlug}/auth`} className="btn btn-primary mt-4">Login / Register</Link>
+      <Link to={`${publicStoreRoot(storeSlug)}/auth`} className="btn btn-primary mt-4">Login / Register</Link>
     </div>
   );
 
   return (
     <div className="max-w-4xl mx-auto space-y-5 pb-8">
-      <Link to={`/s/${storeSlug}/account`} className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-gold-400">
+      <Link to={`${publicStoreRoot(storeSlug)}/account`} className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-gold-400">
         <ArrowLeft size={16} aria-hidden="true" /> My Account
       </Link>
       <div>
@@ -43,7 +44,7 @@ export default function FavoritesPage() {
         <Heart size={36} className="mx-auto text-red-400 mb-3" aria-hidden="true" />
         <p className="font-semibold text-slate-200">No favourites yet</p>
         <p className="text-sm text-slate-500 mt-1">Tap the heart on a product to save it here.</p>
-        <Link to={`/s/${storeSlug}`} className="btn btn-primary mt-4">Browse products</Link>
+        <Link to={`${publicStoreRoot(storeSlug)}`} className="btn btn-primary mt-4">Browse products</Link>
       </div>}
       {favorites.length > 0 && <div id="favorites-section" className="card" aria-busy={isFetching}>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -55,7 +56,7 @@ export default function FavoritesPage() {
               return (
                 <Link
                   key={product._id}
-                  to={`/s/${storeSlug}/p/${product._id}`}
+                  to={publicProductPath(storeSlug, product._id)}
                   className="bg-navy-800 rounded-xl border border-navy-700/60 overflow-hidden hover:border-navy-600 transition-all"
                 >
                   <div className="aspect-square bg-navy-750">

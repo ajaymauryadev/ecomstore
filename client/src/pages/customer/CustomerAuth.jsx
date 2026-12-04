@@ -1,3 +1,4 @@
+import { publicStoreRoot } from '../../constants/routes';
 import { useState } from 'react';
 import { useNavigate, useParams, useLocation, useOutletContext, Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
@@ -47,7 +48,7 @@ export default function CustomerAuth() {
       if (fromCheckout) transferGuestCart(cart, res.data.store._id, res.data.user._id);
       dispatch(setCredentials({ user: res.data.user, accessToken: res.data.accessToken, store: res.data.store }));
       toast.success(mode === 'login' ? 'Welcome back! 👋' : 'Account created! 🎉');
-      navigate(`/s/${storeSlug}${fromCheckout ? '/checkout' : ''}`, { replace: true, state: fromCheckout && state?.buyNow ? { buyNow: state.buyNow } : undefined });
+      navigate(`${publicStoreRoot(storeSlug)}${fromCheckout ? '/checkout' : ''}`, { replace: true, state: fromCheckout && state?.buyNow ? { buyNow: state.buyNow } : undefined });
     } catch (err) {
       toast.error(err?.data?.message || 'Something went wrong');
     }
@@ -60,7 +61,7 @@ export default function CustomerAuth() {
       brandName={store.name}
       brandContent={<p className="auth-brand-title">Shop your local store.</p>}
     >
-      <Link to={`/s/${storeSlug}`} className="flex items-center gap-2 mb-4 text-sm font-medium text-[var(--auth-blue)]">
+      <Link to={`${publicStoreRoot(storeSlug)}`} className="flex items-center gap-2 mb-4 text-sm font-medium text-[var(--auth-blue)]">
         <ArrowLeft size={15} aria-hidden="true" /> Back to store
       </Link>
       {/* Tabs */}

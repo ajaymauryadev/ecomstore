@@ -38,7 +38,6 @@ import Notification from '../src/models/Notification.js';
 import Coupon from '../src/models/Coupon.js';
 import AuditLog from '../src/models/AuditLog.js';
 import Plan from '../src/models/Plan.js';
-import RefreshToken from '../src/models/RefreshToken.js';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 const log = (msg) => console.log(`  ✓ ${msg}`);
@@ -372,7 +371,7 @@ async function main() {
   // ─────────────────────────────────────────────────────────
   section('Staff: packing session');
 
-  const packingSession = await PackingSession.create({
+  await PackingSession.create({
     tenantId,
     orderId: mainOrder._id,
     orderNumber: mainOrder.orderNumber,

@@ -102,7 +102,7 @@ export const createExpense = asyncHandler(async (req, res, next) => {
   sendSuccess(res, { expense }, 201);
 });
 
-export const updateExpense = asyncHandler(async (req, res, next) => {
+export const updateExpense = asyncHandler(async (req, res, _next) => {
   const expense = await runInTransaction(async (session) => {
     const expense = await Expense.findOne({
       _id: req.params.id, tenantId: req.tenantId, isActive: { $ne: false },

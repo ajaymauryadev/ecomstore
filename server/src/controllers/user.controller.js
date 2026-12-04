@@ -1,4 +1,5 @@
 import User from '../models/User.js';
+import { customerProfile, scopedCustomer } from '../services/customerProfile.service.js';
 import Store from '../models/Store.js';
 import StoreMembership from '../models/StoreMembership.js';
 import RefreshToken from '../models/RefreshToken.js';
@@ -109,7 +110,9 @@ export const deleteStaffMember = asyncHandler(async (req, res, next) => {
 });
 
 export const getProfile = asyncHandler(async (req, res) => {
-  sendSuccess(res, { user: req.user });
+  const profile = req.user.role === 'customer' && req.tenantId
+    ? await customerProfile(req.user, req.tenantId, { create: true }) : null;
+  sendSuccess(res, { user: profile ? scopedCustomer(req.user, req.tenantId, profile) : req.user });
 });
 
 export const updateProfile = asyncHandler(async (req, res) => {
@@ -118,7 +121,9 @@ export const updateProfile = asyncHandler(async (req, res) => {
     if (req.body[key] !== undefined) updates[key] = req.body[key];
   });
   const user = await User.findByIdAndUpdate(req.user._id, updates, { new: true, runValidators: true });
-  sendSuccess(res, { user });
+  const profile = user.role === 'customer' && req.tenantId
+    ? await customerProfile(user, req.tenantId, { create: true }) : null;
+  sendSuccess(res, { user: profile ? scopedCustomer(user, req.tenantId, profile) : user });
 });
 
 export const getAllUsers = asyncHandler(async (req, res) => {

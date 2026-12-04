@@ -1,3 +1,4 @@
+import { publicStoreRoot } from '../../constants/routes';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -31,7 +32,7 @@ export default function StorefrontCarousel({ store, storeSlug }) {
     });
   };
 
-  const root = `/s/${storeSlug}`;
+  const root = `${publicStoreRoot(storeSlug)}`;
   const banner = store?.branding?.banner;
   const bannerSrc = banner?.startsWith('/') ? `${API_BASE}${banner}` : banner;
   const slides = [

@@ -17,6 +17,7 @@ function renderPage(user, accessToken = user ? 'test-token' : null) {
     <Route path="/login" element={<p>Sign-in page</p>} />
     <Route path="/staff/dashboard" element={<p>Staff dashboard</p>} />
     <Route path="/store/dashboard" element={<p>Owner dashboard</p>} />
+    <Route path="/owner/stores" element={<p>Owner dashboard</p>} />
   </Routes></MemoryRouter></Provider>);
 }
 

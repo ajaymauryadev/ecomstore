@@ -1,3 +1,4 @@
+import { publicStoreRoot, publicProductPath } from '../../constants/routes';
 import { useState } from 'react';
 import { useParams, Link, useNavigate, useOutletContext } from 'react-router-dom';
 import {
@@ -76,7 +77,7 @@ function RelatedCard({ product }) {
 
   return (
     <article className="bg-navy-800 rounded-xl border border-navy-700/60 hover:border-navy-600 overflow-hidden transition-all block min-w-0">
-      <Link to={`/s/${storeSlug}/p/${product._id}`} aria-label={`View ${product.name}`} className="aspect-square bg-navy-750 relative overflow-hidden block">
+      <Link to={publicProductPath(storeSlug, product._id)} aria-label={`View ${product.name}`} className="aspect-square bg-navy-750 relative overflow-hidden block">
         {product.mainImage ? (
           <img src={imgSrc(product.mainImage)} width="240" height="240" loading="lazy" decoding="async" alt={product.name} className="w-full h-full object-cover" />
         ) : (
@@ -91,7 +92,7 @@ function RelatedCard({ product }) {
         )}
       </Link>
       <div className="p-2.5">
-        <Link to={`/s/${storeSlug}/p/${product._id}`} className="text-xs text-slate-200 leading-tight line-clamp-2">{product.name}</Link>
+        <Link to={publicProductPath(storeSlug, product._id)} className="text-xs text-slate-200 leading-tight line-clamp-2">{product.name}</Link>
         <div className="flex flex-wrap items-center justify-between gap-2 mt-1.5">
           <p className="text-xs font-bold text-slate-100">{formatCurrency(price)}</p>
           <button
@@ -134,7 +135,7 @@ export default function ProductDetail() {
 
   if (isLoading) return (
     <div className="space-y-5" role="status" aria-label="Loading saved product">
-      <Link to={`/s/${storeSlug}`} className="text-xs text-slate-500">Home</Link>
+      <Link to={`${publicStoreRoot(storeSlug)}`} className="text-xs text-slate-500">Home</Link>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6" aria-hidden="true">
         <Skeleton className="aspect-square w-full rounded-2xl" />
         <div className="space-y-5"><Skeleton className="h-8 w-3/4" /><Skeleton className="h-6 w-1/3" />
@@ -172,7 +173,7 @@ export default function ProductDetail() {
   };
 
   const handleFavorite = () => {
-    if (user?.role !== 'customer') return navigate(`/s/${storeSlug}/auth`);
+    if (user?.role !== 'customer') return navigate(`${publicStoreRoot(storeSlug)}/auth`);
     toggleFavorite({ slug: storeSlug, productId: product._id });
   };
 
@@ -180,11 +181,11 @@ export default function ProductDetail() {
     <div className="space-y-5">
       {/* Breadcrumb */}
       <div className="flex items-center gap-1.5 text-xs text-slate-500">
-        <Link to={`/s/${storeSlug}`} className="hover:text-slate-300 transition-colors">Home</Link>
+        <Link to={`${publicStoreRoot(storeSlug)}`} className="hover:text-slate-300 transition-colors">Home</Link>
         <ChevronRight size={12} />
         {product.categoryId && (
           <>
-            <Link to={`/s/${storeSlug}?cat=${product.categoryId._id}`} className="hover:text-slate-300 transition-colors">
+            <Link to={`${publicStoreRoot(storeSlug)}?cat=${product.categoryId._id}`} className="hover:text-slate-300 transition-colors">
               {product.categoryId.emoji} {product.categoryId.name}
             </Link>
             <ChevronRight size={12} />
@@ -298,7 +299,7 @@ export default function ProductDetail() {
             </div>
           )}
 
-          {variant.stock > 0 && <button type="button" disabled={!cartReady} onClick={() => navigate(`/s/${storeSlug}/checkout`, { state: { buyNow: cartItem } })} className="btn btn-primary btn-lg w-full min-w-0 gap-1.5 px-2 text-sm sm:px-6 sm:text-base whitespace-nowrap">
+          {variant.stock > 0 && <button type="button" disabled={!cartReady} onClick={() => navigate(`${publicStoreRoot(storeSlug)}/checkout`, { state: { buyNow: cartItem } })} className="btn btn-primary btn-lg w-full min-w-0 gap-1.5 px-2 text-sm sm:px-6 sm:text-base whitespace-nowrap">
             <Zap size={18} className="shrink-0" aria-hidden="true" /> Buy Now
           </button>}
           </div>

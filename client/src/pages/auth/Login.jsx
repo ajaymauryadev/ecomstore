@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useLoginMutation } from '../../features/auth/authApi';
 import Input from '../../components/ui/Input';
-import { dashboardRouteForRole, ROUTES } from '../../constants/routes';
+import { dashboardRouteForRole, ownerStorePath, ROUTES } from '../../constants/routes';
 import AuthLayout, { AuthSubmit } from './AuthLayout';
 import AuthPassword from './AuthPassword';
 import { emailPattern, focusAuthError, getAuthErrors } from './authForm';
@@ -39,7 +39,10 @@ export default function Login() {
     try {
       const result = await login(values).unwrap();
       toast.success('Welcome back!');
-      navigate(location.state?.from || dashboardRouteForRole(result?.data?.user?.role), { replace: true });
+      const user = result?.data?.user;
+      const destination = user?.role === 'store_owner' && result?.data?.store?.slug
+        ? ownerStorePath(result.data.store.slug) : dashboardRouteForRole(user?.role);
+      navigate(location.state?.from || destination, { replace: true });
     } catch (error) {
       const nextErrors = getAuthErrors(error);
       setErrors(nextErrors);

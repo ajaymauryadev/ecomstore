@@ -37,9 +37,9 @@ export function validateRecoveryArchive(archive, expectedTenantId) {
       !Number.isFinite(Date.parse(archive.exportedAt)) || !/^\d+$/.test(archive.snapshotTime) ||
       !Array.isArray(archive.mediaOrigins) || !archive.mediaOrigins.every((origin) =>
         typeof origin === 'string' && /^https?:\/\//.test(origin) && URL.canParse(origin) && new URL(origin).origin === origin) ||
-      !sameKeys(archive.data, Object.keys(collections)) ||
-      !sameKeys(archive.counts, Object.keys(collections)) ||
-      !sameKeys(archive.manifest?.collections, Object.keys(archiveModels))) {
+      ![Object.keys(collections), Object.keys(collections).filter((key) => key !== 'customerProfiles')]
+        .some((keys) => sameKeys(archive.data, keys) && sameKeys(archive.counts, keys) &&
+          sameKeys(archive.manifest?.collections, ['store', ...keys]))) {
     throw new Error('Unsupported or incomplete recovery archive.');
   }
   verifyCollection('store', archive.store, archive.manifest.collections.store, (store) => String(store._id) === expectedTenantId);
@@ -48,7 +48,9 @@ export function validateRecoveryArchive(archive, expectedTenantId) {
     const metadata = archive.manifest.collections[name];
     verifyCollection(name, rows, metadata, (doc) => name === 'plans'
       ? String(doc._id) === String(store.subscription?.planId)
-      : doc.tenantId instanceof ObjectId && String(doc.tenantId) === expectedTenantId);
+      : name === 'customerProfiles' ? doc.storeId instanceof ObjectId &&
+          String(doc.storeId) === expectedTenantId && doc.userId instanceof ObjectId
+        : doc.tenantId instanceof ObjectId && String(doc.tenantId) === expectedTenantId);
     if (archive.counts[name] !== metadata.count) throw new Error('Archive collection count mismatch: ' + name);
   }
 
@@ -91,7 +93,8 @@ async function restoreMedia(target, archive) {
 
 async function compareRestore(db, uploads, archive) {
   const restoredData = {};
-  for (const [name, model] of Object.entries(archiveModels)) {
+  for (const [name, model] of Object.entries(archiveModels).filter(([name]) =>
+    name === 'store' || Object.hasOwn(archive.data, name))) {
     const rows = await db.collection(model.collection.name).find({}, orderedBson).toArray();
     const documents = rows.map((row) => encodeDocument(row, 'recovery'));
     const payload = name === 'store' ? documents[0] : documents;
@@ -111,6 +114,10 @@ async function compareRestore(db, uploads, archive) {
 export async function restoreTenantBackup(client, {
   databaseName, uploadsDirectory, archive, expectedTenantId, sourceDatabaseName, signal,
 }) {
+  if (isTenantId(expectedTenantId) && sourceDatabaseName && await client.db(sourceDatabaseName)
+    .collection('storedeletions').findOne({ _id: new ObjectId(expectedTenantId), state: 'complete' })) {
+    throw new Error('Deleted store tombstone prevents recovery archive replay.');
+  }
   const before = validateRecoveryArchive(archive, expectedTenantId);
   if (!restoreDatabasePattern.test(databaseName) || databaseName === sourceDatabaseName) {
     throw new Error('Restore requires a separate smart_kirana_restore_* database.');
@@ -133,14 +140,16 @@ export async function restoreTenantBackup(client, {
   await restoreMedia(uploads, archive);
   signal?.throwIfAborted();
 
-  for (const model of Object.values(archiveModels)) {
+  const includedModels = Object.entries(archiveModels).filter(([name]) =>
+    name === 'store' || Object.hasOwn(archive.data, name));
+  for (const [, model] of includedModels) {
     const collection = await db.createCollection(model.collection.name);
     for (const [keys, options] of model.schema.indexes()) {
       await collection.createIndex(keys, options);
     }
   }
   await client.withSession((session) => session.withTransaction(async () => {
-    for (const [name, model] of Object.entries(archiveModels)) {
+    for (const [name, model] of includedModels) {
       const rows = name === 'store' ? [archive.store] : archive.data[name];
       const collection = db.collection(model.collection.name);
       for (let start = 0; start < rows.length; start += 500) {

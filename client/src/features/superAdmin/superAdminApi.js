@@ -63,6 +63,18 @@ const superAdminApi = baseApi.injectEndpoints({
       query: (id) => `/super-admin/stores/${id}`,
       providesTags: (r, e, id) => [{ type: 'SuperAdmin', id }],
     }),
+    getDeletionPreview: builder.query({
+      query: (id) => `/super-admin/stores/${id}/deletion-preview`,
+      providesTags: (r, e, id) => [{ type: 'SuperAdmin', id: `DELETE-${id}` }],
+    }),
+    deleteArchivedStore: builder.mutation({
+      query: ({ id, confirmStoreId, password, retry = false }) => ({
+        url: `/super-admin/stores/${id}/permanent-deletion${retry ? '/retry' : ''}`,
+        method: 'POST', body: { confirmStoreId, password },
+      }),
+      invalidatesTags: (r, e, { id }) => [{ type: 'SuperAdmin', id: `DELETE-${id}` },
+        { type: 'SuperAdmin', id: 'STORES' }, { type: 'SuperAdmin', id: 'ORGANIZATIONS' }],
+    }),
     createStore: builder.mutation({
       query: (body) => ({ url: '/super-admin/stores', method: 'POST', body }),
       invalidatesTags: [{ type: 'SuperAdmin', id: 'STORES' }, { type: 'SuperAdmin', id: 'STATS' }],
@@ -113,6 +125,8 @@ export const {
   useCreateSupportGrantMutation,
   useRevokeSupportGrantMutation,
   useGetStoreDetailQuery,
+  useGetDeletionPreviewQuery,
+  useDeleteArchivedStoreMutation,
   useCreateStoreMutation,
   useUpdateSubscriptionMutation,
   useToggleStoreStatusMutation,

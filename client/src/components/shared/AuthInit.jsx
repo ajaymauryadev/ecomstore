@@ -5,6 +5,7 @@ import { useRefreshTokenMutation, useLogoutMutation } from '../../features/auth/
 import StartupShell from '../layout/StartupShell';
 import Button from '../ui/Button';
 import { Link, useLocation } from 'react-router-dom';
+import { isCanonicalPublicStorePath } from '../../constants/routes';
 
 // The router can remount under StrictMode. Keep one refresh or pending sign-out
 // request per store/session epoch until it settles.
@@ -86,7 +87,8 @@ export default function AuthInit({ children }) {
     };
   }, [attempt, dispatch, store, isInitialized, refresh, logout, logoutPending, identityReady, identityError, signInRunning]);
 
-  const publicPage = /^\/(?:login|register|unauthorized)\/?$/.test(pathname) || pathname.startsWith('/s/');
+  const publicPage = /^\/(?:login|register|unauthorized)\/?$/.test(pathname) ||
+    pathname.startsWith('/s/') || isCanonicalPublicStorePath(pathname);
   if (publicPage || (identityReady && (isInitialized || offlineSession))) return children;
   if (identityError) return <StartupShell>
     <p role="status">Device storage could not be checked. Sign in again to verify access to this workspace.</p>

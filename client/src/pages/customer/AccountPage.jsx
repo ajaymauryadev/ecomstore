@@ -1,3 +1,4 @@
+import { publicStoreRoot } from '../../constants/routes';
 import { useClientPagination } from '../../hooks/usePagination';
 import Pagination from '../../components/ui/Pagination';
 import { useRef, useState } from 'react';
@@ -91,7 +92,7 @@ export default function AccountPage() {
     try {
       await logout({ requireServerConfirmation: true }).unwrap();
       toast.success('Logged out');
-      navigate(`/s/${storeSlug}`);
+      navigate(`${publicStoreRoot(storeSlug)}`);
     } catch (error) {
       toast.error(error?.data?.message || 'Could not sign out. Try again.');
     }
@@ -102,7 +103,7 @@ export default function AccountPage() {
       <div className="text-center py-16 text-slate-500">
         <User size={48} strokeWidth={1} className="mx-auto mb-3" />
         <p className="font-medium text-slate-400">Not logged in</p>
-        <Link to={`/s/${storeSlug}/auth`} className="btn btn-primary btn-sm mt-4 inline-block">Login / Register</Link>
+        <Link to={`${publicStoreRoot(storeSlug)}/auth`} className="btn btn-primary btn-sm mt-4 inline-block">Login / Register</Link>
       </div>
     );
   }
@@ -132,7 +133,7 @@ export default function AccountPage() {
       {/* Quick actions */}
       <div className="account-shortcuts grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Link
-          to={`/s/${storeSlug}/orders`}
+          to={`${publicStoreRoot(storeSlug)}/orders`}
           className="card hover:border-navy-600 transition-all flex items-center gap-3"
         >
           <div className="w-10 h-10 bg-blue-500/10 rounded-xl flex items-center justify-center">
@@ -145,7 +146,7 @@ export default function AccountPage() {
           <ChevronRight size={14} className="ml-auto text-slate-600" />
         </Link>
         <Link
-          to={`/s/${storeSlug}/favourites`}
+          to={`${publicStoreRoot(storeSlug)}/favourites`}
           className="card hover:border-navy-600 transition-all flex items-center gap-3 text-left"
         >
           <div className="w-10 h-10 bg-red-500/10 rounded-xl flex items-center justify-center">

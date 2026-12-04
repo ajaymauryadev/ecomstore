@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { expect } from '@playwright/test';
 import { test } from './storefront-fixture.js';
 
-test('first install preserves all chunks; a waiting update keeps two POS tabs and a draft safe', async ({ page, storefront }) => {
+test('workspace preparation preserves offline chunks; a waiting update keeps two POS tabs and a draft safe', async ({ page, storefront }) => {
   test.setTimeout(120_000);
   test.skip(process.env.STOREFRONT_PRODUCTION !== 'true');
   const credentials = { email: 'phase8-owner@example.com', password: 'Phase8Owner123!' };
@@ -26,8 +26,12 @@ test('first install preserves all chunks; a waiting update keeps two POS tabs an
   const swPath = fileURLToPath(new URL('../dist/sw.js', import.meta.url));
   const original = await readFile(swPath, 'utf8');
   const manifest = JSON.parse(original.match(/const PRECACHE = (\[[^;]+\]);/)?.[1] ?? '[]');
-  expect(new Set(initial.paths)).toEqual(new Set(manifest));
-  expect(initial.paths.some((path) => /ReportsPage-.*\.js$/.test(path))).toBe(true);
+  const workspace = JSON.parse(original.match(/const WORKSPACE_ASSETS = (\[[^;]+\]);/)?.[1] ?? '[]');
+  expect(workspace.some((path) => /ReportsPage-.*\.js$/.test(path))).toBe(true);
+  await expect.poll(() => page.evaluate(async () => {
+    const name = (await caches.keys()).find((value) => value.startsWith('kirana-shell-'));
+    return (await (await caches.open(name)).keys()).map((request) => new URL(request.url).pathname);
+  }), { timeout: 30_000 }).toEqual(expect.arrayContaining([...manifest, ...workspace]));
 
   const secondTab = await page.context().newPage();
   await secondTab.goto(`${storefront.origin}/store/products`);
@@ -41,6 +45,10 @@ test('first install preserves all chunks; a waiting update keeps two POS tabs an
     await expect.poll(() => page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration())?.waiting)),
       { timeout: 30_000 }).toBe(true);
     expect((await page.evaluate(async () => (await caches.keys()).filter((name) => name.startsWith('kirana-shell-')))).length).toBe(2);
+    await expect.poll(() => page.evaluate(async () => {
+      const cache = await caches.open('kirana-shell-phase8-upgrade-test');
+      return (await cache.keys()).map((request) => new URL(request.url).pathname);
+    }), { timeout: 30_000 }).toEqual(expect.arrayContaining([...manifest, ...workspace]));
     await expect(page.getByText('Bill Items (1)')).toBeVisible();
     await expect(secondTab.getByRole('heading', { name: 'Products', exact: true })).toBeVisible();
     await secondTab.close();

@@ -85,9 +85,9 @@ test('owner switches the existing workspace through My Stores and restores each 
   await page.goto(`${storefront.origin}/store/my-stores`);
   await expect(page.getByRole('heading', { name: 'My Stores' })).toBeVisible();
   await expect(page.getByText('2 of 2 store slots used')).toBeVisible();
-  await page.locator('article').filter({ hasText: 'workspace-sibling' }).getByRole('button', { name: 'Open workspace' }).click();
+  await page.locator('article').filter({ has: page.getByRole('heading', { name: 'Workspace sibling' }) }).getByRole('button', { name: 'Open workspace' }).click();
   await page.getByRole('button', { name: 'Switch store' }).click();
-  await expect(page).toHaveURL(/\/store\/dashboard$/);
+  await expect(page).toHaveURL(/\/owner\/stores\/workspace-sibling\/dashboard$/);
   await expect(page.getByRole('link', { name: /Active store: Workspace sibling/ })).toBeVisible();
   await page.goto(`${storefront.origin}/store/products`);
   await expect(page.getByText('Workspace sibling rice')).toBeVisible();
@@ -121,8 +121,8 @@ test('owner switches the existing workspace through My Stores and restores each 
   await expect(page.getByText(/subscription has expired/i)).toBeVisible();
 
   await page.goto(`${storefront.origin}/store/my-stores`);
-  await expect(page.locator('article').filter({ hasText: 'workspace-sibling' }).getByText(/^expired$/i)).toBeVisible();
-  await page.locator('article').filter({ hasText: 'workspace-primary' }).getByRole('button', { name: 'Open workspace' }).click();
+  await expect(page.locator('article').filter({ has: page.getByRole('heading', { name: 'Workspace sibling' }) }).getByText(/^expired$/i)).toBeVisible();
+  await page.locator('article').filter({ has: page.getByRole('heading', { name: 'Workspace primary' }) }).getByRole('button', { name: 'Open workspace' }).click();
   await page.getByRole('button', { name: 'Switch store' }).click();
   await expect(page.getByRole('link', { name: /Active store: Workspace primary/ })).toBeVisible();
   await page.goto(`${storefront.origin}/store/products`);

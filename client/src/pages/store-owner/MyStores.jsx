@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { ArrowRight, ExternalLink, RefreshCw, Store as StoreIcon } from 'lucide-react';
+import { ArrowRight, RefreshCw, Store as StoreIcon } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { useGetOwnerStoresQuery, useSelectStoreMutation, useGetOwnerStoreRequestsQuery,
   useCreateOwnerStoreRequestMutation, useCancelOwnerStoreRequestMutation } from '../../features/auth/authApi';
 import { flushSavedDrafts } from '../../offline/useSavedViewState';
 import { imageSrc } from '../../utils/imageSrc';
-import { ROUTES } from '../../constants/routes';
+import { ROUTES, ownerStorePath } from '../../constants/routes';
 import Modal from '../../components/ui/Modal';
+import StoreShareControls from '../../components/shared/StoreShareControls';
 
 const dateLabel = (date) => date ? new Date(date).toLocaleDateString('en-IN', {
   day: 'numeric', month: 'short', year: 'numeric',
@@ -22,7 +23,7 @@ export function MyStoresSummary() {
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><h2 id="my-stores-summary" className="text-lg font-bold">My Stores</h2>
         <p className="text-sm text-slate-400">Current workspace: {store?.name || 'Choose a store'}</p></div>
-      <Link to={ROUTES.STORE.MY_STORES} className="workspace-link">Manage stores <ArrowRight size={16} aria-hidden="true" /></Link>
+      <Link to={ROUTES.OWNER.STORES} className="workspace-link">Manage stores <ArrowRight size={16} aria-hidden="true" /></Link>
     </div>
     {isLoading ? <p className="mt-3 text-sm text-slate-400">Loading stores…</p>
       : <div className="mt-3 flex flex-wrap gap-2">{stores.map((item) =>
@@ -78,7 +79,7 @@ export default function MyStores() {
       await selectStore(target._id).unwrap();
       setTarget(null);
       setMessage('');
-      navigate(ROUTES.STORE.DASHBOARD, { replace: true });
+      navigate(ownerStorePath(target.slug), { replace: true });
     } catch (error) {
       setMessage(error?.data?.message || 'Store access could not be verified. Try again.');
     }
@@ -145,9 +146,7 @@ export default function MyStores() {
             <dd className="text-right">{item.subscription.lifetimeFree ? 'Lifetime' : dateLabel(item.subscription.expiresAt)}</dd></div>
         </dl>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <a href={item.publicUrl} target="_blank" rel="noopener noreferrer" className="workspace-link break-all">
-            {item.publicUrl} <ExternalLink size={14} aria-hidden="true" />
-          </a>
+          <StoreShareControls path={item.publicUrl} storeName={item.name} />
           <button type="button" className={active ? 'btn-secondary' : 'btn-primary'}
             disabled={active || item.status === 'suspended' || item.status === 'archived' || offline || switching}
             onClick={() => { setMessage(''); setTarget(item); }}>

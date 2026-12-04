@@ -1,0 +1,4755 @@
+{
+  "conditions": "20 fresh Chromium contexts; 1365x768; loopback gzip static server; immutable assets; no network/CPU throttle; empty external font CSS; local disposable API; encoded response bodies exclude headers; CPU is page only, excludes worker",
+  "summary": {
+    "headingMs": {
+      "p50": 414.84679999999935,
+      "p95": 479.4493000000002
+    },
+    "installMs": {
+      "p50": 437.4899000000005,
+      "p95": 496.6293000000005
+    },
+    "workerInstallMs": {
+      "p50": 199.40000000596046,
+      "p95": 266.59999999403954
+    },
+    "warmMs": {
+      "p50": 183.37460000000283,
+      "p95": 291.74199999999837
+    },
+    "scriptDurationMs": {
+      "p50": 137.589,
+      "p95": 142.739
+    },
+    "taskDurationMs": {
+      "p50": 320.804,
+      "p95": 330.933
+    },
+    "initialJsBytes": {
+      "p50": 556687,
+      "p95": 556687
+    },
+    "initialJsGzipBytes": {
+      "p50": 175442,
+      "p95": 175442
+    },
+    "firstBytes": {
+      "p50": 277401,
+      "p95": 277401
+    },
+    "firstRequests": {
+      "p50": 44,
+      "p95": 44
+    },
+    "warmBytes": {
+      "p50": 0,
+      "p95": 0
+    }
+  },
+  "rows": [
+    {
+      "sample": 0,
+      "headingMs": 479.4493000000002,
+      "installMs": 523.549500000001,
+      "workerInstallMs": 266.59999999403954,
+      "warmMs": 205.89370000000054,
+      "scriptDurationMs": 135.179,
+      "taskDurationMs": 326.23400000000004,
+      "initialJs": [
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 287168,
+          "gzipBytes": 90209
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 45097,
+          "gzipBytes": 16746
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 172838,
+          "gzipBytes": 56957
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 45086,
+          "gzipBytes": 8330
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 2112,
+          "gzipBytes": 1100
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 1337,
+          "gzipBytes": 673
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 1654,
+          "gzipBytes": 648
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 1395,
+          "gzipBytes": 779
+        }
+      ],
+      "initialJsBytes": 556687,
+      "initialJsGzipBytes": 175442,
+      "firstRequests": 44,
+      "firstBytes": 277401,
+      "warmRequests": 0,
+      "warmBytes": 0,
+      "offlineAssets": 40,
+      "traffic": [
+        {
+          "path": "/login",
+          "bytes": 775
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 90209
+        },
+        {
+          "path": "/assets/index-DVsFF1YQ.css",
+          "bytes": 19346
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 16746
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 8330
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 56957
+        },
+        {
+          "path": "/sw.js",
+          "bytes": 3734
+        },
+        {
+          "path": "/index.html",
+          "bytes": 775
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/manifest.json",
+          "bytes": 316
+        },
+        {
+          "path": "/icon.svg",
+          "bytes": 255
+        },
+        {
+          "path": "/icon-192.png",
+          "bytes": 3898
+        },
+        {
+          "path": "/icon-512.png",
+          "bytes": 15601
+        },
+        {
+          "path": "/assets/CustomerLayout-BRLLm_Bt.css",
+          "bytes": 3748
+        },
+        {
+          "path": "/assets/StoreFront-D3lhw2Xf.css",
+          "bytes": 1354
+        },
+        {
+          "path": "/assets/AuthLayout-DW2ekYGq.css",
+          "bytes": 1619
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 1100
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 673
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 648
+        },
+        {
+          "path": "/assets/AuthLayout-DW2ekYGq.css",
+          "bytes": 1619
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 779
+        },
+        {
+          "path": "/assets/CustomerLayout-DVjwhS8I.js",
+          "bytes": 5748
+        },
+        {
+          "path": "/assets/Register-C2NjPn4w.js",
+          "bytes": 1694
+        },
+        {
+          "path": "/assets/StoreFront-EKQKIr4F.js",
+          "bytes": 8812
+        },
+        {
+          "path": "/assets/useInfiniteProducts-fLqkqOMK.js",
+          "bytes": 1392
+        },
+        {
+          "path": "/assets/ProductDetail-DDh9Cy4A.js",
+          "bytes": 3488
+        },
+        {
+          "path": "/assets/CartPage-TuFRPrcO.js",
+          "bytes": 2729
+        },
+        {
+          "path": "/assets/Checkout-Cdd2HpfH.js",
+          "bytes": 4411
+        },
+        {
+          "path": "/assets/useCart-9bfqAGly.js",
+          "bytes": 578
+        },
+        {
+          "path": "/assets/OrderTracking-C27l1D5e.js",
+          "bytes": 5755
+        },
+        {
+          "path": "/assets/OrderHistory-CIjizpc5.js",
+          "bytes": 1833
+        },
+        {
+          "path": "/assets/AccountPage-DWaMOpbI.js",
+          "bytes": 3022
+        },
+        {
+          "path": "/assets/FavoritesPage-DfV0OazD.js",
+          "bytes": 1495
+        },
+        {
+          "path": "/assets/CustomerAuth-C6HhfGu6.js",
+          "bytes": 1764
+        },
+        {
+          "path": "/assets/NotFound-Dc2I1jhB.js",
+          "bytes": 492
+        },
+        {
+          "path": "/assets/Pagination-__vSGld0.js",
+          "bytes": 603
+        },
+        {
+          "path": "/assets/usePagination-ncG8OHGJ.js",
+          "bytes": 501
+        },
+        {
+          "path": "/assets/useDebouncedValue-CiSmTs1T.js",
+          "bytes": 178
+        },
+        {
+          "path": "/assets/formatters-BbYLNLDx.js",
+          "bytes": 380
+        },
+        {
+          "path": "/assets/useSavedSearchParams-Bz4aQEgr.js",
+          "bytes": 262
+        },
+        {
+          "path": "/assets/useIdempotentSubmission-_zChrOfK.js",
+          "bytes": 1433
+        },
+        {
+          "path": "/assets/UpiPaymentDetails-CJ9wA0Vh.js",
+          "bytes": 930
+        },
+        {
+          "path": "/assets/LoadError-XQ-q3sQX.js",
+          "bytes": 325
+        }
+      ]
+    },
+    {
+      "sample": 1,
+      "headingMs": 414.84679999999935,
+      "installMs": 441.0054,
+      "workerInstallMs": 213.09999999403954,
+      "warmMs": 197.02079999999842,
+      "scriptDurationMs": 142.739,
+      "taskDurationMs": 330.747,
+      "initialJs": [
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 287168,
+          "gzipBytes": 90209
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 45097,
+          "gzipBytes": 16746
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 172838,
+          "gzipBytes": 56957
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 45086,
+          "gzipBytes": 8330
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 2112,
+          "gzipBytes": 1100
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 1337,
+          "gzipBytes": 673
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 1654,
+          "gzipBytes": 648
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 1395,
+          "gzipBytes": 779
+        }
+      ],
+      "initialJsBytes": 556687,
+      "initialJsGzipBytes": 175442,
+      "firstRequests": 43,
+      "firstBytes": 275782,
+      "warmRequests": 0,
+      "warmBytes": 0,
+      "offlineAssets": 40,
+      "traffic": [
+        {
+          "path": "/login",
+          "bytes": 775
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 90209
+        },
+        {
+          "path": "/assets/index-DVsFF1YQ.css",
+          "bytes": 19346
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 16746
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 56957
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 8330
+        },
+        {
+          "path": "/sw.js",
+          "bytes": 3734
+        },
+        {
+          "path": "/index.html",
+          "bytes": 775
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/manifest.json",
+          "bytes": 316
+        },
+        {
+          "path": "/icon-192.png",
+          "bytes": 3898
+        },
+        {
+          "path": "/icon.svg",
+          "bytes": 255
+        },
+        {
+          "path": "/icon-512.png",
+          "bytes": 15601
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 673
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 1100
+        },
+        {
+          "path": "/assets/AuthLayout-DW2ekYGq.css",
+          "bytes": 1619
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 648
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 779
+        },
+        {
+          "path": "/assets/CustomerLayout-BRLLm_Bt.css",
+          "bytes": 3748
+        },
+        {
+          "path": "/assets/StoreFront-D3lhw2Xf.css",
+          "bytes": 1354
+        },
+        {
+          "path": "/assets/CustomerLayout-DVjwhS8I.js",
+          "bytes": 5748
+        },
+        {
+          "path": "/assets/Register-C2NjPn4w.js",
+          "bytes": 1694
+        },
+        {
+          "path": "/assets/StoreFront-EKQKIr4F.js",
+          "bytes": 8812
+        },
+        {
+          "path": "/assets/useInfiniteProducts-fLqkqOMK.js",
+          "bytes": 1392
+        },
+        {
+          "path": "/assets/ProductDetail-DDh9Cy4A.js",
+          "bytes": 3488
+        },
+        {
+          "path": "/assets/CartPage-TuFRPrcO.js",
+          "bytes": 2729
+        },
+        {
+          "path": "/assets/Checkout-Cdd2HpfH.js",
+          "bytes": 4411
+        },
+        {
+          "path": "/assets/useCart-9bfqAGly.js",
+          "bytes": 578
+        },
+        {
+          "path": "/assets/OrderTracking-C27l1D5e.js",
+          "bytes": 5755
+        },
+        {
+          "path": "/assets/OrderHistory-CIjizpc5.js",
+          "bytes": 1833
+        },
+        {
+          "path": "/assets/AccountPage-DWaMOpbI.js",
+          "bytes": 3022
+        },
+        {
+          "path": "/assets/FavoritesPage-DfV0OazD.js",
+          "bytes": 1495
+        },
+        {
+          "path": "/assets/CustomerAuth-C6HhfGu6.js",
+          "bytes": 1764
+        },
+        {
+          "path": "/assets/NotFound-Dc2I1jhB.js",
+          "bytes": 492
+        },
+        {
+          "path": "/assets/Pagination-__vSGld0.js",
+          "bytes": 603
+        },
+        {
+          "path": "/assets/usePagination-ncG8OHGJ.js",
+          "bytes": 501
+        },
+        {
+          "path": "/assets/formatters-BbYLNLDx.js",
+          "bytes": 380
+        },
+        {
+          "path": "/assets/useDebouncedValue-CiSmTs1T.js",
+          "bytes": 178
+        },
+        {
+          "path": "/assets/useSavedSearchParams-Bz4aQEgr.js",
+          "bytes": 262
+        },
+        {
+          "path": "/assets/useIdempotentSubmission-_zChrOfK.js",
+          "bytes": 1433
+        },
+        {
+          "path": "/assets/UpiPaymentDetails-CJ9wA0Vh.js",
+          "bytes": 930
+        },
+        {
+          "path": "/assets/LoadError-XQ-q3sQX.js",
+          "bytes": 325
+        }
+      ]
+    },
+    {
+      "sample": 2,
+      "headingMs": 425.73179999999957,
+      "installMs": 437.4899000000005,
+      "workerInstallMs": 199.40000000596046,
+      "warmMs": 161.04939999999988,
+      "scriptDurationMs": 132.59099999999998,
+      "taskDurationMs": 314.03700000000003,
+      "initialJs": [
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 287168,
+          "gzipBytes": 90209
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 45097,
+          "gzipBytes": 16746
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 172838,
+          "gzipBytes": 56957
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 45086,
+          "gzipBytes": 8330
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 2112,
+          "gzipBytes": 1100
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 1337,
+          "gzipBytes": 673
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 1654,
+          "gzipBytes": 648
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 1395,
+          "gzipBytes": 779
+        }
+      ],
+      "initialJsBytes": 556687,
+      "initialJsGzipBytes": 175442,
+      "firstRequests": 44,
+      "firstBytes": 277401,
+      "warmRequests": 0,
+      "warmBytes": 0,
+      "offlineAssets": 40,
+      "traffic": [
+        {
+          "path": "/login",
+          "bytes": 775
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 90209
+        },
+        {
+          "path": "/assets/index-DVsFF1YQ.css",
+          "bytes": 19346
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 16746
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 56957
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 8330
+        },
+        {
+          "path": "/sw.js",
+          "bytes": 3734
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/index.html",
+          "bytes": 775
+        },
+        {
+          "path": "/manifest.json",
+          "bytes": 316
+        },
+        {
+          "path": "/icon-192.png",
+          "bytes": 3898
+        },
+        {
+          "path": "/icon.svg",
+          "bytes": 255
+        },
+        {
+          "path": "/icon-512.png",
+          "bytes": 15601
+        },
+        {
+          "path": "/assets/CustomerLayout-BRLLm_Bt.css",
+          "bytes": 3748
+        },
+        {
+          "path": "/assets/StoreFront-D3lhw2Xf.css",
+          "bytes": 1354
+        },
+        {
+          "path": "/assets/AuthLayout-DW2ekYGq.css",
+          "bytes": 1619
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 1100
+        },
+        {
+          "path": "/assets/AuthLayout-DW2ekYGq.css",
+          "bytes": 1619
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 673
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 648
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 779
+        },
+        {
+          "path": "/assets/CustomerLayout-DVjwhS8I.js",
+          "bytes": 5748
+        },
+        {
+          "path": "/assets/Register-C2NjPn4w.js",
+          "bytes": 1694
+        },
+        {
+          "path": "/assets/StoreFront-EKQKIr4F.js",
+          "bytes": 8812
+        },
+        {
+          "path": "/assets/useInfiniteProducts-fLqkqOMK.js",
+          "bytes": 1392
+        },
+        {
+          "path": "/assets/ProductDetail-DDh9Cy4A.js",
+          "bytes": 3488
+        },
+        {
+          "path": "/assets/CartPage-TuFRPrcO.js",
+          "bytes": 2729
+        },
+        {
+          "path": "/assets/Checkout-Cdd2HpfH.js",
+          "bytes": 4411
+        },
+        {
+          "path": "/assets/useCart-9bfqAGly.js",
+          "bytes": 578
+        },
+        {
+          "path": "/assets/OrderTracking-C27l1D5e.js",
+          "bytes": 5755
+        },
+        {
+          "path": "/assets/OrderHistory-CIjizpc5.js",
+          "bytes": 1833
+        },
+        {
+          "path": "/assets/AccountPage-DWaMOpbI.js",
+          "bytes": 3022
+        },
+        {
+          "path": "/assets/FavoritesPage-DfV0OazD.js",
+          "bytes": 1495
+        },
+        {
+          "path": "/assets/CustomerAuth-C6HhfGu6.js",
+          "bytes": 1764
+        },
+        {
+          "path": "/assets/NotFound-Dc2I1jhB.js",
+          "bytes": 492
+        },
+        {
+          "path": "/assets/Pagination-__vSGld0.js",
+          "bytes": 603
+        },
+        {
+          "path": "/assets/usePagination-ncG8OHGJ.js",
+          "bytes": 501
+        },
+        {
+          "path": "/assets/useDebouncedValue-CiSmTs1T.js",
+          "bytes": 178
+        },
+        {
+          "path": "/assets/formatters-BbYLNLDx.js",
+          "bytes": 380
+        },
+        {
+          "path": "/assets/useSavedSearchParams-Bz4aQEgr.js",
+          "bytes": 262
+        },
+        {
+          "path": "/assets/useIdempotentSubmission-_zChrOfK.js",
+          "bytes": 1433
+        },
+        {
+          "path": "/assets/UpiPaymentDetails-CJ9wA0Vh.js",
+          "bytes": 930
+        },
+        {
+          "path": "/assets/LoadError-XQ-q3sQX.js",
+          "bytes": 325
+        }
+      ]
+    },
+    {
+      "sample": 3,
+      "headingMs": 401.90440000000126,
+      "installMs": 469.8003000000008,
+      "workerInstallMs": 281.3999999910593,
+      "warmMs": 180.27739999999903,
+      "scriptDurationMs": 126.74199999999999,
+      "taskDurationMs": 307.796,
+      "initialJs": [
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 287168,
+          "gzipBytes": 90209
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 45097,
+          "gzipBytes": 16746
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 172838,
+          "gzipBytes": 56957
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 45086,
+          "gzipBytes": 8330
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 2112,
+          "gzipBytes": 1100
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 1337,
+          "gzipBytes": 673
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 1654,
+          "gzipBytes": 648
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 1395,
+          "gzipBytes": 779
+        }
+      ],
+      "initialJsBytes": 556687,
+      "initialJsGzipBytes": 175442,
+      "firstRequests": 43,
+      "firstBytes": 275782,
+      "warmRequests": 0,
+      "warmBytes": 0,
+      "offlineAssets": 40,
+      "traffic": [
+        {
+          "path": "/login",
+          "bytes": 775
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 90209
+        },
+        {
+          "path": "/assets/index-DVsFF1YQ.css",
+          "bytes": 19346
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 16746
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 56957
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 8330
+        },
+        {
+          "path": "/sw.js",
+          "bytes": 3734
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/index.html",
+          "bytes": 775
+        },
+        {
+          "path": "/manifest.json",
+          "bytes": 316
+        },
+        {
+          "path": "/icon-192.png",
+          "bytes": 3898
+        },
+        {
+          "path": "/icon-512.png",
+          "bytes": 15601
+        },
+        {
+          "path": "/icon.svg",
+          "bytes": 255
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 1100
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 673
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 648
+        },
+        {
+          "path": "/assets/AuthLayout-DW2ekYGq.css",
+          "bytes": 1619
+        },
+        {
+          "path": "/assets/CustomerLayout-BRLLm_Bt.css",
+          "bytes": 3748
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 779
+        },
+        {
+          "path": "/assets/StoreFront-D3lhw2Xf.css",
+          "bytes": 1354
+        },
+        {
+          "path": "/assets/CustomerLayout-DVjwhS8I.js",
+          "bytes": 5748
+        },
+        {
+          "path": "/assets/StoreFront-EKQKIr4F.js",
+          "bytes": 8812
+        },
+        {
+          "path": "/assets/Register-C2NjPn4w.js",
+          "bytes": 1694
+        },
+        {
+          "path": "/assets/useInfiniteProducts-fLqkqOMK.js",
+          "bytes": 1392
+        },
+        {
+          "path": "/assets/ProductDetail-DDh9Cy4A.js",
+          "bytes": 3488
+        },
+        {
+          "path": "/assets/CartPage-TuFRPrcO.js",
+          "bytes": 2729
+        },
+        {
+          "path": "/assets/Checkout-Cdd2HpfH.js",
+          "bytes": 4411
+        },
+        {
+          "path": "/assets/useCart-9bfqAGly.js",
+          "bytes": 578
+        },
+        {
+          "path": "/assets/OrderTracking-C27l1D5e.js",
+          "bytes": 5755
+        },
+        {
+          "path": "/assets/OrderHistory-CIjizpc5.js",
+          "bytes": 1833
+        },
+        {
+          "path": "/assets/AccountPage-DWaMOpbI.js",
+          "bytes": 3022
+        },
+        {
+          "path": "/assets/FavoritesPage-DfV0OazD.js",
+          "bytes": 1495
+        },
+        {
+          "path": "/assets/CustomerAuth-C6HhfGu6.js",
+          "bytes": 1764
+        },
+        {
+          "path": "/assets/NotFound-Dc2I1jhB.js",
+          "bytes": 492
+        },
+        {
+          "path": "/assets/Pagination-__vSGld0.js",
+          "bytes": 603
+        },
+        {
+          "path": "/assets/usePagination-ncG8OHGJ.js",
+          "bytes": 501
+        },
+        {
+          "path": "/assets/useDebouncedValue-CiSmTs1T.js",
+          "bytes": 178
+        },
+        {
+          "path": "/assets/formatters-BbYLNLDx.js",
+          "bytes": 380
+        },
+        {
+          "path": "/assets/useSavedSearchParams-Bz4aQEgr.js",
+          "bytes": 262
+        },
+        {
+          "path": "/assets/useIdempotentSubmission-_zChrOfK.js",
+          "bytes": 1433
+        },
+        {
+          "path": "/assets/UpiPaymentDetails-CJ9wA0Vh.js",
+          "bytes": 930
+        },
+        {
+          "path": "/assets/LoadError-XQ-q3sQX.js",
+          "bytes": 325
+        }
+      ]
+    },
+    {
+      "sample": 4,
+      "headingMs": 411.0648999999994,
+      "installMs": 423.6394999999993,
+      "workerInstallMs": 204.79999999701977,
+      "warmMs": 291.74199999999837,
+      "scriptDurationMs": 129.052,
+      "taskDurationMs": 320.804,
+      "initialJs": [
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 287168,
+          "gzipBytes": 90209
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 45097,
+          "gzipBytes": 16746
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 172838,
+          "gzipBytes": 56957
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 45086,
+          "gzipBytes": 8330
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 2112,
+          "gzipBytes": 1100
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 1337,
+          "gzipBytes": 673
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 1654,
+          "gzipBytes": 648
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 1395,
+          "gzipBytes": 779
+        }
+      ],
+      "initialJsBytes": 556687,
+      "initialJsGzipBytes": 175442,
+      "firstRequests": 43,
+      "firstBytes": 275782,
+      "warmRequests": 0,
+      "warmBytes": 0,
+      "offlineAssets": 40,
+      "traffic": [
+        {
+          "path": "/login",
+          "bytes": 775
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 90209
+        },
+        {
+          "path": "/assets/index-DVsFF1YQ.css",
+          "bytes": 19346
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 16746
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 8330
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 56957
+        },
+        {
+          "path": "/sw.js",
+          "bytes": 3734
+        },
+        {
+          "path": "/index.html",
+          "bytes": 775
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/manifest.json",
+          "bytes": 316
+        },
+        {
+          "path": "/icon.svg",
+          "bytes": 255
+        },
+        {
+          "path": "/icon-192.png",
+          "bytes": 3898
+        },
+        {
+          "path": "/icon-512.png",
+          "bytes": 15601
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 1100
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 673
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 648
+        },
+        {
+          "path": "/assets/AuthLayout-DW2ekYGq.css",
+          "bytes": 1619
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 779
+        },
+        {
+          "path": "/assets/CustomerLayout-BRLLm_Bt.css",
+          "bytes": 3748
+        },
+        {
+          "path": "/assets/StoreFront-D3lhw2Xf.css",
+          "bytes": 1354
+        },
+        {
+          "path": "/assets/CustomerLayout-DVjwhS8I.js",
+          "bytes": 5748
+        },
+        {
+          "path": "/assets/Register-C2NjPn4w.js",
+          "bytes": 1694
+        },
+        {
+          "path": "/assets/StoreFront-EKQKIr4F.js",
+          "bytes": 8812
+        },
+        {
+          "path": "/assets/useInfiniteProducts-fLqkqOMK.js",
+          "bytes": 1392
+        },
+        {
+          "path": "/assets/ProductDetail-DDh9Cy4A.js",
+          "bytes": 3488
+        },
+        {
+          "path": "/assets/CartPage-TuFRPrcO.js",
+          "bytes": 2729
+        },
+        {
+          "path": "/assets/Checkout-Cdd2HpfH.js",
+          "bytes": 4411
+        },
+        {
+          "path": "/assets/useCart-9bfqAGly.js",
+          "bytes": 578
+        },
+        {
+          "path": "/assets/OrderTracking-C27l1D5e.js",
+          "bytes": 5755
+        },
+        {
+          "path": "/assets/OrderHistory-CIjizpc5.js",
+          "bytes": 1833
+        },
+        {
+          "path": "/assets/AccountPage-DWaMOpbI.js",
+          "bytes": 3022
+        },
+        {
+          "path": "/assets/FavoritesPage-DfV0OazD.js",
+          "bytes": 1495
+        },
+        {
+          "path": "/assets/CustomerAuth-C6HhfGu6.js",
+          "bytes": 1764
+        },
+        {
+          "path": "/assets/NotFound-Dc2I1jhB.js",
+          "bytes": 492
+        },
+        {
+          "path": "/assets/Pagination-__vSGld0.js",
+          "bytes": 603
+        },
+        {
+          "path": "/assets/usePagination-ncG8OHGJ.js",
+          "bytes": 501
+        },
+        {
+          "path": "/assets/useDebouncedValue-CiSmTs1T.js",
+          "bytes": 178
+        },
+        {
+          "path": "/assets/formatters-BbYLNLDx.js",
+          "bytes": 380
+        },
+        {
+          "path": "/assets/useSavedSearchParams-Bz4aQEgr.js",
+          "bytes": 262
+        },
+        {
+          "path": "/assets/useIdempotentSubmission-_zChrOfK.js",
+          "bytes": 1433
+        },
+        {
+          "path": "/assets/UpiPaymentDetails-CJ9wA0Vh.js",
+          "bytes": 930
+        },
+        {
+          "path": "/assets/LoadError-XQ-q3sQX.js",
+          "bytes": 325
+        }
+      ]
+    },
+    {
+      "sample": 5,
+      "headingMs": 440.46010000000024,
+      "installMs": 462.04320000000007,
+      "workerInstallMs": 221.70000000298023,
+      "warmMs": 161.08160000000134,
+      "scriptDurationMs": 133.109,
+      "taskDurationMs": 324.086,
+      "initialJs": [
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 287168,
+          "gzipBytes": 90209
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 45097,
+          "gzipBytes": 16746
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 172838,
+          "gzipBytes": 56957
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 45086,
+          "gzipBytes": 8330
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 2112,
+          "gzipBytes": 1100
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 1337,
+          "gzipBytes": 673
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 1654,
+          "gzipBytes": 648
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 1395,
+          "gzipBytes": 779
+        }
+      ],
+      "initialJsBytes": 556687,
+      "initialJsGzipBytes": 175442,
+      "firstRequests": 43,
+      "firstBytes": 275782,
+      "warmRequests": 0,
+      "warmBytes": 0,
+      "offlineAssets": 40,
+      "traffic": [
+        {
+          "path": "/login",
+          "bytes": 775
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 90209
+        },
+        {
+          "path": "/assets/index-DVsFF1YQ.css",
+          "bytes": 19346
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 16746
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 56957
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 8330
+        },
+        {
+          "path": "/sw.js",
+          "bytes": 3734
+        },
+        {
+          "path": "/index.html",
+          "bytes": 775
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/manifest.json",
+          "bytes": 316
+        },
+        {
+          "path": "/icon.svg",
+          "bytes": 255
+        },
+        {
+          "path": "/icon-192.png",
+          "bytes": 3898
+        },
+        {
+          "path": "/icon-512.png",
+          "bytes": 15601
+        },
+        {
+          "path": "/assets/CustomerLayout-BRLLm_Bt.css",
+          "bytes": 3748
+        },
+        {
+          "path": "/assets/StoreFront-D3lhw2Xf.css",
+          "bytes": 1354
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 673
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 1100
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 648
+        },
+        {
+          "path": "/assets/AuthLayout-DW2ekYGq.css",
+          "bytes": 1619
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 779
+        },
+        {
+          "path": "/assets/CustomerLayout-DVjwhS8I.js",
+          "bytes": 5748
+        },
+        {
+          "path": "/assets/Register-C2NjPn4w.js",
+          "bytes": 1694
+        },
+        {
+          "path": "/assets/StoreFront-EKQKIr4F.js",
+          "bytes": 8812
+        },
+        {
+          "path": "/assets/useInfiniteProducts-fLqkqOMK.js",
+          "bytes": 1392
+        },
+        {
+          "path": "/assets/ProductDetail-DDh9Cy4A.js",
+          "bytes": 3488
+        },
+        {
+          "path": "/assets/CartPage-TuFRPrcO.js",
+          "bytes": 2729
+        },
+        {
+          "path": "/assets/Checkout-Cdd2HpfH.js",
+          "bytes": 4411
+        },
+        {
+          "path": "/assets/useCart-9bfqAGly.js",
+          "bytes": 578
+        },
+        {
+          "path": "/assets/OrderTracking-C27l1D5e.js",
+          "bytes": 5755
+        },
+        {
+          "path": "/assets/OrderHistory-CIjizpc5.js",
+          "bytes": 1833
+        },
+        {
+          "path": "/assets/AccountPage-DWaMOpbI.js",
+          "bytes": 3022
+        },
+        {
+          "path": "/assets/FavoritesPage-DfV0OazD.js",
+          "bytes": 1495
+        },
+        {
+          "path": "/assets/CustomerAuth-C6HhfGu6.js",
+          "bytes": 1764
+        },
+        {
+          "path": "/assets/NotFound-Dc2I1jhB.js",
+          "bytes": 492
+        },
+        {
+          "path": "/assets/Pagination-__vSGld0.js",
+          "bytes": 603
+        },
+        {
+          "path": "/assets/usePagination-ncG8OHGJ.js",
+          "bytes": 501
+        },
+        {
+          "path": "/assets/useDebouncedValue-CiSmTs1T.js",
+          "bytes": 178
+        },
+        {
+          "path": "/assets/formatters-BbYLNLDx.js",
+          "bytes": 380
+        },
+        {
+          "path": "/assets/useSavedSearchParams-Bz4aQEgr.js",
+          "bytes": 262
+        },
+        {
+          "path": "/assets/useIdempotentSubmission-_zChrOfK.js",
+          "bytes": 1433
+        },
+        {
+          "path": "/assets/UpiPaymentDetails-CJ9wA0Vh.js",
+          "bytes": 930
+        },
+        {
+          "path": "/assets/LoadError-XQ-q3sQX.js",
+          "bytes": 325
+        }
+      ]
+    },
+    {
+      "sample": 6,
+      "headingMs": 482.1323000000011,
+      "installMs": 496.6293000000005,
+      "workerInstallMs": 181.40000000596046,
+      "warmMs": 195.50350000000253,
+      "scriptDurationMs": 158.001,
+      "taskDurationMs": 343.03499999999997,
+      "initialJs": [
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 287168,
+          "gzipBytes": 90209
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 45097,
+          "gzipBytes": 16746
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 172838,
+          "gzipBytes": 56957
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 45086,
+          "gzipBytes": 8330
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 2112,
+          "gzipBytes": 1100
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 1337,
+          "gzipBytes": 673
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 1654,
+          "gzipBytes": 648
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 1395,
+          "gzipBytes": 779
+        }
+      ],
+      "initialJsBytes": 556687,
+      "initialJsGzipBytes": 175442,
+      "firstRequests": 44,
+      "firstBytes": 277401,
+      "warmRequests": 0,
+      "warmBytes": 0,
+      "offlineAssets": 40,
+      "traffic": [
+        {
+          "path": "/login",
+          "bytes": 775
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 90209
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 16746
+        },
+        {
+          "path": "/assets/index-DVsFF1YQ.css",
+          "bytes": 19346
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 56957
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 8330
+        },
+        {
+          "path": "/sw.js",
+          "bytes": 3734
+        },
+        {
+          "path": "/index.html",
+          "bytes": 775
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/manifest.json",
+          "bytes": 316
+        },
+        {
+          "path": "/icon.svg",
+          "bytes": 255
+        },
+        {
+          "path": "/icon-192.png",
+          "bytes": 3898
+        },
+        {
+          "path": "/icon-512.png",
+          "bytes": 15601
+        },
+        {
+          "path": "/assets/StoreFront-D3lhw2Xf.css",
+          "bytes": 1354
+        },
+        {
+          "path": "/assets/CustomerLayout-BRLLm_Bt.css",
+          "bytes": 3748
+        },
+        {
+          "path": "/assets/AuthLayout-DW2ekYGq.css",
+          "bytes": 1619
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 1100
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 673
+        },
+        {
+          "path": "/assets/AuthLayout-DW2ekYGq.css",
+          "bytes": 1619
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 779
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 648
+        },
+        {
+          "path": "/assets/CustomerLayout-DVjwhS8I.js",
+          "bytes": 5748
+        },
+        {
+          "path": "/assets/Register-C2NjPn4w.js",
+          "bytes": 1694
+        },
+        {
+          "path": "/assets/StoreFront-EKQKIr4F.js",
+          "bytes": 8812
+        },
+        {
+          "path": "/assets/useInfiniteProducts-fLqkqOMK.js",
+          "bytes": 1392
+        },
+        {
+          "path": "/assets/ProductDetail-DDh9Cy4A.js",
+          "bytes": 3488
+        },
+        {
+          "path": "/assets/CartPage-TuFRPrcO.js",
+          "bytes": 2729
+        },
+        {
+          "path": "/assets/Checkout-Cdd2HpfH.js",
+          "bytes": 4411
+        },
+        {
+          "path": "/assets/useCart-9bfqAGly.js",
+          "bytes": 578
+        },
+        {
+          "path": "/assets/OrderHistory-CIjizpc5.js",
+          "bytes": 1833
+        },
+        {
+          "path": "/assets/OrderTracking-C27l1D5e.js",
+          "bytes": 5755
+        },
+        {
+          "path": "/assets/AccountPage-DWaMOpbI.js",
+          "bytes": 3022
+        },
+        {
+          "path": "/assets/FavoritesPage-DfV0OazD.js",
+          "bytes": 1495
+        },
+        {
+          "path": "/assets/CustomerAuth-C6HhfGu6.js",
+          "bytes": 1764
+        },
+        {
+          "path": "/assets/NotFound-Dc2I1jhB.js",
+          "bytes": 492
+        },
+        {
+          "path": "/assets/Pagination-__vSGld0.js",
+          "bytes": 603
+        },
+        {
+          "path": "/assets/usePagination-ncG8OHGJ.js",
+          "bytes": 501
+        },
+        {
+          "path": "/assets/useDebouncedValue-CiSmTs1T.js",
+          "bytes": 178
+        },
+        {
+          "path": "/assets/formatters-BbYLNLDx.js",
+          "bytes": 380
+        },
+        {
+          "path": "/assets/useSavedSearchParams-Bz4aQEgr.js",
+          "bytes": 262
+        },
+        {
+          "path": "/assets/useIdempotentSubmission-_zChrOfK.js",
+          "bytes": 1433
+        },
+        {
+          "path": "/assets/UpiPaymentDetails-CJ9wA0Vh.js",
+          "bytes": 930
+        },
+        {
+          "path": "/assets/LoadError-XQ-q3sQX.js",
+          "bytes": 325
+        }
+      ]
+    },
+    {
+      "sample": 7,
+      "headingMs": 447.3038000000015,
+      "installMs": 461.83230000000185,
+      "workerInstallMs": 162.3999999910593,
+      "warmMs": 183.37460000000283,
+      "scriptDurationMs": 137.589,
+      "taskDurationMs": 311.502,
+      "initialJs": [
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 287168,
+          "gzipBytes": 90209
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 45097,
+          "gzipBytes": 16746
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 172838,
+          "gzipBytes": 56957
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 45086,
+          "gzipBytes": 8330
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 2112,
+          "gzipBytes": 1100
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 1337,
+          "gzipBytes": 673
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 1654,
+          "gzipBytes": 648
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 1395,
+          "gzipBytes": 779
+        }
+      ],
+      "initialJsBytes": 556687,
+      "initialJsGzipBytes": 175442,
+      "firstRequests": 44,
+      "firstBytes": 277401,
+      "warmRequests": 0,
+      "warmBytes": 0,
+      "offlineAssets": 40,
+      "traffic": [
+        {
+          "path": "/login",
+          "bytes": 775
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/assets/index-DVsFF1YQ.css",
+          "bytes": 19346
+        },
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 90209
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 16746
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 56957
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 8330
+        },
+        {
+          "path": "/sw.js",
+          "bytes": 3734
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/index.html",
+          "bytes": 775
+        },
+        {
+          "path": "/manifest.json",
+          "bytes": 316
+        },
+        {
+          "path": "/icon-192.png",
+          "bytes": 3898
+        },
+        {
+          "path": "/icon.svg",
+          "bytes": 255
+        },
+        {
+          "path": "/icon-512.png",
+          "bytes": 15601
+        },
+        {
+          "path": "/assets/CustomerLayout-BRLLm_Bt.css",
+          "bytes": 3748
+        },
+        {
+          "path": "/assets/StoreFront-D3lhw2Xf.css",
+          "bytes": 1354
+        },
+        {
+          "path": "/assets/AuthLayout-DW2ekYGq.css",
+          "bytes": 1619
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 1100
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 673
+        },
+        {
+          "path": "/assets/AuthLayout-DW2ekYGq.css",
+          "bytes": 1619
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 648
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 779
+        },
+        {
+          "path": "/assets/CustomerLayout-DVjwhS8I.js",
+          "bytes": 5748
+        },
+        {
+          "path": "/assets/Register-C2NjPn4w.js",
+          "bytes": 1694
+        },
+        {
+          "path": "/assets/StoreFront-EKQKIr4F.js",
+          "bytes": 8812
+        },
+        {
+          "path": "/assets/useInfiniteProducts-fLqkqOMK.js",
+          "bytes": 1392
+        },
+        {
+          "path": "/assets/ProductDetail-DDh9Cy4A.js",
+          "bytes": 3488
+        },
+        {
+          "path": "/assets/CartPage-TuFRPrcO.js",
+          "bytes": 2729
+        },
+        {
+          "path": "/assets/Checkout-Cdd2HpfH.js",
+          "bytes": 4411
+        },
+        {
+          "path": "/assets/useCart-9bfqAGly.js",
+          "bytes": 578
+        },
+        {
+          "path": "/assets/OrderTracking-C27l1D5e.js",
+          "bytes": 5755
+        },
+        {
+          "path": "/assets/OrderHistory-CIjizpc5.js",
+          "bytes": 1833
+        },
+        {
+          "path": "/assets/AccountPage-DWaMOpbI.js",
+          "bytes": 3022
+        },
+        {
+          "path": "/assets/FavoritesPage-DfV0OazD.js",
+          "bytes": 1495
+        },
+        {
+          "path": "/assets/CustomerAuth-C6HhfGu6.js",
+          "bytes": 1764
+        },
+        {
+          "path": "/assets/NotFound-Dc2I1jhB.js",
+          "bytes": 492
+        },
+        {
+          "path": "/assets/Pagination-__vSGld0.js",
+          "bytes": 603
+        },
+        {
+          "path": "/assets/usePagination-ncG8OHGJ.js",
+          "bytes": 501
+        },
+        {
+          "path": "/assets/useDebouncedValue-CiSmTs1T.js",
+          "bytes": 178
+        },
+        {
+          "path": "/assets/formatters-BbYLNLDx.js",
+          "bytes": 380
+        },
+        {
+          "path": "/assets/useSavedSearchParams-Bz4aQEgr.js",
+          "bytes": 262
+        },
+        {
+          "path": "/assets/useIdempotentSubmission-_zChrOfK.js",
+          "bytes": 1433
+        },
+        {
+          "path": "/assets/UpiPaymentDetails-CJ9wA0Vh.js",
+          "bytes": 930
+        },
+        {
+          "path": "/assets/LoadError-XQ-q3sQX.js",
+          "bytes": 325
+        }
+      ]
+    },
+    {
+      "sample": 8,
+      "headingMs": 451.72429999999804,
+      "installMs": 466.5027000000009,
+      "workerInstallMs": 170.69999998807907,
+      "warmMs": 188.1123000000007,
+      "scriptDurationMs": 141.643,
+      "taskDurationMs": 329.878,
+      "initialJs": [
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 287168,
+          "gzipBytes": 90209
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 45097,
+          "gzipBytes": 16746
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 172838,
+          "gzipBytes": 56957
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 45086,
+          "gzipBytes": 8330
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 2112,
+          "gzipBytes": 1100
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 1337,
+          "gzipBytes": 673
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 1654,
+          "gzipBytes": 648
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 1395,
+          "gzipBytes": 779
+        }
+      ],
+      "initialJsBytes": 556687,
+      "initialJsGzipBytes": 175442,
+      "firstRequests": 44,
+      "firstBytes": 277401,
+      "warmRequests": 0,
+      "warmBytes": 0,
+      "offlineAssets": 40,
+      "traffic": [
+        {
+          "path": "/login",
+          "bytes": 775
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 90209
+        },
+        {
+          "path": "/assets/index-DVsFF1YQ.css",
+          "bytes": 19346
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 16746
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 8330
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 56957
+        },
+        {
+          "path": "/sw.js",
+          "bytes": 3734
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/index.html",
+          "bytes": 775
+        },
+        {
+          "path": "/manifest.json",
+          "bytes": 316
+        },
+        {
+          "path": "/icon.svg",
+          "bytes": 255
+        },
+        {
+          "path": "/icon-192.png",
+          "bytes": 3898
+        },
+        {
+          "path": "/icon-512.png",
+          "bytes": 15601
+        },
+        {
+          "path": "/assets/CustomerLayout-BRLLm_Bt.css",
+          "bytes": 3748
+        },
+        {
+          "path": "/assets/StoreFront-D3lhw2Xf.css",
+          "bytes": 1354
+        },
+        {
+          "path": "/assets/AuthLayout-DW2ekYGq.css",
+          "bytes": 1619
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 1100
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 648
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 673
+        },
+        {
+          "path": "/assets/AuthLayout-DW2ekYGq.css",
+          "bytes": 1619
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 779
+        },
+        {
+          "path": "/assets/CustomerLayout-DVjwhS8I.js",
+          "bytes": 5748
+        },
+        {
+          "path": "/assets/Register-C2NjPn4w.js",
+          "bytes": 1694
+        },
+        {
+          "path": "/assets/StoreFront-EKQKIr4F.js",
+          "bytes": 8812
+        },
+        {
+          "path": "/assets/useInfiniteProducts-fLqkqOMK.js",
+          "bytes": 1392
+        },
+        {
+          "path": "/assets/ProductDetail-DDh9Cy4A.js",
+          "bytes": 3488
+        },
+        {
+          "path": "/assets/CartPage-TuFRPrcO.js",
+          "bytes": 2729
+        },
+        {
+          "path": "/assets/Checkout-Cdd2HpfH.js",
+          "bytes": 4411
+        },
+        {
+          "path": "/assets/useCart-9bfqAGly.js",
+          "bytes": 578
+        },
+        {
+          "path": "/assets/OrderTracking-C27l1D5e.js",
+          "bytes": 5755
+        },
+        {
+          "path": "/assets/OrderHistory-CIjizpc5.js",
+          "bytes": 1833
+        },
+        {
+          "path": "/assets/AccountPage-DWaMOpbI.js",
+          "bytes": 3022
+        },
+        {
+          "path": "/assets/FavoritesPage-DfV0OazD.js",
+          "bytes": 1495
+        },
+        {
+          "path": "/assets/CustomerAuth-C6HhfGu6.js",
+          "bytes": 1764
+        },
+        {
+          "path": "/assets/NotFound-Dc2I1jhB.js",
+          "bytes": 492
+        },
+        {
+          "path": "/assets/Pagination-__vSGld0.js",
+          "bytes": 603
+        },
+        {
+          "path": "/assets/usePagination-ncG8OHGJ.js",
+          "bytes": 501
+        },
+        {
+          "path": "/assets/useDebouncedValue-CiSmTs1T.js",
+          "bytes": 178
+        },
+        {
+          "path": "/assets/useSavedSearchParams-Bz4aQEgr.js",
+          "bytes": 262
+        },
+        {
+          "path": "/assets/formatters-BbYLNLDx.js",
+          "bytes": 380
+        },
+        {
+          "path": "/assets/useIdempotentSubmission-_zChrOfK.js",
+          "bytes": 1433
+        },
+        {
+          "path": "/assets/UpiPaymentDetails-CJ9wA0Vh.js",
+          "bytes": 930
+        },
+        {
+          "path": "/assets/LoadError-XQ-q3sQX.js",
+          "bytes": 325
+        }
+      ]
+    },
+    {
+      "sample": 9,
+      "headingMs": 399.3571000000011,
+      "installMs": 416.0005999999994,
+      "workerInstallMs": 197.3999999910593,
+      "warmMs": 235.60000000000218,
+      "scriptDurationMs": 140.117,
+      "taskDurationMs": 318.093,
+      "initialJs": [
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 287168,
+          "gzipBytes": 90209
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 45097,
+          "gzipBytes": 16746
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 172838,
+          "gzipBytes": 56957
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 45086,
+          "gzipBytes": 8330
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 2112,
+          "gzipBytes": 1100
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 1337,
+          "gzipBytes": 673
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 1654,
+          "gzipBytes": 648
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 1395,
+          "gzipBytes": 779
+        }
+      ],
+      "initialJsBytes": 556687,
+      "initialJsGzipBytes": 175442,
+      "firstRequests": 44,
+      "firstBytes": 277401,
+      "warmRequests": 0,
+      "warmBytes": 0,
+      "offlineAssets": 40,
+      "traffic": [
+        {
+          "path": "/login",
+          "bytes": 775
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 90209
+        },
+        {
+          "path": "/assets/index-DVsFF1YQ.css",
+          "bytes": 19346
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 16746
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 56957
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 8330
+        },
+        {
+          "path": "/sw.js",
+          "bytes": 3734
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/index.html",
+          "bytes": 775
+        },
+        {
+          "path": "/manifest.json",
+          "bytes": 316
+        },
+        {
+          "path": "/icon.svg",
+          "bytes": 255
+        },
+        {
+          "path": "/icon-192.png",
+          "bytes": 3898
+        },
+        {
+          "path": "/icon-512.png",
+          "bytes": 15601
+        },
+        {
+          "path": "/assets/CustomerLayout-BRLLm_Bt.css",
+          "bytes": 3748
+        },
+        {
+          "path": "/assets/StoreFront-D3lhw2Xf.css",
+          "bytes": 1354
+        },
+        {
+          "path": "/assets/AuthLayout-DW2ekYGq.css",
+          "bytes": 1619
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 1100
+        },
+        {
+          "path": "/assets/AuthLayout-DW2ekYGq.css",
+          "bytes": 1619
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 648
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 673
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 779
+        },
+        {
+          "path": "/assets/CustomerLayout-DVjwhS8I.js",
+          "bytes": 5748
+        },
+        {
+          "path": "/assets/Register-C2NjPn4w.js",
+          "bytes": 1694
+        },
+        {
+          "path": "/assets/StoreFront-EKQKIr4F.js",
+          "bytes": 8812
+        },
+        {
+          "path": "/assets/useInfiniteProducts-fLqkqOMK.js",
+          "bytes": 1392
+        },
+        {
+          "path": "/assets/ProductDetail-DDh9Cy4A.js",
+          "bytes": 3488
+        },
+        {
+          "path": "/assets/CartPage-TuFRPrcO.js",
+          "bytes": 2729
+        },
+        {
+          "path": "/assets/useCart-9bfqAGly.js",
+          "bytes": 578
+        },
+        {
+          "path": "/assets/Checkout-Cdd2HpfH.js",
+          "bytes": 4411
+        },
+        {
+          "path": "/assets/OrderTracking-C27l1D5e.js",
+          "bytes": 5755
+        },
+        {
+          "path": "/assets/OrderHistory-CIjizpc5.js",
+          "bytes": 1833
+        },
+        {
+          "path": "/assets/AccountPage-DWaMOpbI.js",
+          "bytes": 3022
+        },
+        {
+          "path": "/assets/FavoritesPage-DfV0OazD.js",
+          "bytes": 1495
+        },
+        {
+          "path": "/assets/CustomerAuth-C6HhfGu6.js",
+          "bytes": 1764
+        },
+        {
+          "path": "/assets/NotFound-Dc2I1jhB.js",
+          "bytes": 492
+        },
+        {
+          "path": "/assets/Pagination-__vSGld0.js",
+          "bytes": 603
+        },
+        {
+          "path": "/assets/usePagination-ncG8OHGJ.js",
+          "bytes": 501
+        },
+        {
+          "path": "/assets/useDebouncedValue-CiSmTs1T.js",
+          "bytes": 178
+        },
+        {
+          "path": "/assets/formatters-BbYLNLDx.js",
+          "bytes": 380
+        },
+        {
+          "path": "/assets/useSavedSearchParams-Bz4aQEgr.js",
+          "bytes": 262
+        },
+        {
+          "path": "/assets/useIdempotentSubmission-_zChrOfK.js",
+          "bytes": 1433
+        },
+        {
+          "path": "/assets/UpiPaymentDetails-CJ9wA0Vh.js",
+          "bytes": 930
+        },
+        {
+          "path": "/assets/LoadError-XQ-q3sQX.js",
+          "bytes": 325
+        }
+      ]
+    },
+    {
+      "sample": 10,
+      "headingMs": 398.23099999999977,
+      "installMs": 414.1149000000005,
+      "workerInstallMs": 170.3999999910593,
+      "warmMs": 203.70279999999912,
+      "scriptDurationMs": 138.60500000000002,
+      "taskDurationMs": 327.53,
+      "initialJs": [
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 287168,
+          "gzipBytes": 90209
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 45097,
+          "gzipBytes": 16746
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 45086,
+          "gzipBytes": 8330
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 172838,
+          "gzipBytes": 56957
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 2112,
+          "gzipBytes": 1100
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 1337,
+          "gzipBytes": 673
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 1654,
+          "gzipBytes": 648
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 1395,
+          "gzipBytes": 779
+        }
+      ],
+      "initialJsBytes": 556687,
+      "initialJsGzipBytes": 175442,
+      "firstRequests": 44,
+      "firstBytes": 277401,
+      "warmRequests": 0,
+      "warmBytes": 0,
+      "offlineAssets": 40,
+      "traffic": [
+        {
+          "path": "/login",
+          "bytes": 775
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 90209
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 16746
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 56957
+        },
+        {
+          "path": "/assets/index-DVsFF1YQ.css",
+          "bytes": 19346
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 8330
+        },
+        {
+          "path": "/sw.js",
+          "bytes": 3734
+        },
+        {
+          "path": "/index.html",
+          "bytes": 775
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/manifest.json",
+          "bytes": 316
+        },
+        {
+          "path": "/icon.svg",
+          "bytes": 255
+        },
+        {
+          "path": "/icon-192.png",
+          "bytes": 3898
+        },
+        {
+          "path": "/icon-512.png",
+          "bytes": 15601
+        },
+        {
+          "path": "/assets/CustomerLayout-BRLLm_Bt.css",
+          "bytes": 3748
+        },
+        {
+          "path": "/assets/StoreFront-D3lhw2Xf.css",
+          "bytes": 1354
+        },
+        {
+          "path": "/assets/AuthLayout-DW2ekYGq.css",
+          "bytes": 1619
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 1100
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 673
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 648
+        },
+        {
+          "path": "/assets/AuthLayout-DW2ekYGq.css",
+          "bytes": 1619
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 779
+        },
+        {
+          "path": "/assets/CustomerLayout-DVjwhS8I.js",
+          "bytes": 5748
+        },
+        {
+          "path": "/assets/Register-C2NjPn4w.js",
+          "bytes": 1694
+        },
+        {
+          "path": "/assets/StoreFront-EKQKIr4F.js",
+          "bytes": 8812
+        },
+        {
+          "path": "/assets/useInfiniteProducts-fLqkqOMK.js",
+          "bytes": 1392
+        },
+        {
+          "path": "/assets/ProductDetail-DDh9Cy4A.js",
+          "bytes": 3488
+        },
+        {
+          "path": "/assets/CartPage-TuFRPrcO.js",
+          "bytes": 2729
+        },
+        {
+          "path": "/assets/Checkout-Cdd2HpfH.js",
+          "bytes": 4411
+        },
+        {
+          "path": "/assets/useCart-9bfqAGly.js",
+          "bytes": 578
+        },
+        {
+          "path": "/assets/OrderTracking-C27l1D5e.js",
+          "bytes": 5755
+        },
+        {
+          "path": "/assets/OrderHistory-CIjizpc5.js",
+          "bytes": 1833
+        },
+        {
+          "path": "/assets/AccountPage-DWaMOpbI.js",
+          "bytes": 3022
+        },
+        {
+          "path": "/assets/FavoritesPage-DfV0OazD.js",
+          "bytes": 1495
+        },
+        {
+          "path": "/assets/CustomerAuth-C6HhfGu6.js",
+          "bytes": 1764
+        },
+        {
+          "path": "/assets/NotFound-Dc2I1jhB.js",
+          "bytes": 492
+        },
+        {
+          "path": "/assets/Pagination-__vSGld0.js",
+          "bytes": 603
+        },
+        {
+          "path": "/assets/usePagination-ncG8OHGJ.js",
+          "bytes": 501
+        },
+        {
+          "path": "/assets/useDebouncedValue-CiSmTs1T.js",
+          "bytes": 178
+        },
+        {
+          "path": "/assets/formatters-BbYLNLDx.js",
+          "bytes": 380
+        },
+        {
+          "path": "/assets/useSavedSearchParams-Bz4aQEgr.js",
+          "bytes": 262
+        },
+        {
+          "path": "/assets/useIdempotentSubmission-_zChrOfK.js",
+          "bytes": 1433
+        },
+        {
+          "path": "/assets/UpiPaymentDetails-CJ9wA0Vh.js",
+          "bytes": 930
+        },
+        {
+          "path": "/assets/LoadError-XQ-q3sQX.js",
+          "bytes": 325
+        }
+      ]
+    },
+    {
+      "sample": 11,
+      "headingMs": 448.8762999999999,
+      "installMs": 461.7102999999988,
+      "workerInstallMs": 182.20000000298023,
+      "warmMs": 176.53650000000198,
+      "scriptDurationMs": 137.61499999999998,
+      "taskDurationMs": 330.933,
+      "initialJs": [
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 287168,
+          "gzipBytes": 90209
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 45097,
+          "gzipBytes": 16746
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 172838,
+          "gzipBytes": 56957
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 45086,
+          "gzipBytes": 8330
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 2112,
+          "gzipBytes": 1100
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 1337,
+          "gzipBytes": 673
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 1654,
+          "gzipBytes": 648
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 1395,
+          "gzipBytes": 779
+        }
+      ],
+      "initialJsBytes": 556687,
+      "initialJsGzipBytes": 175442,
+      "firstRequests": 44,
+      "firstBytes": 277401,
+      "warmRequests": 0,
+      "warmBytes": 0,
+      "offlineAssets": 40,
+      "traffic": [
+        {
+          "path": "/login",
+          "bytes": 775
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 16746
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 8330
+        },
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 90209
+        },
+        {
+          "path": "/assets/index-DVsFF1YQ.css",
+          "bytes": 19346
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 56957
+        },
+        {
+          "path": "/sw.js",
+          "bytes": 3734
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/index.html",
+          "bytes": 775
+        },
+        {
+          "path": "/manifest.json",
+          "bytes": 316
+        },
+        {
+          "path": "/icon.svg",
+          "bytes": 255
+        },
+        {
+          "path": "/icon-192.png",
+          "bytes": 3898
+        },
+        {
+          "path": "/icon-512.png",
+          "bytes": 15601
+        },
+        {
+          "path": "/assets/CustomerLayout-BRLLm_Bt.css",
+          "bytes": 3748
+        },
+        {
+          "path": "/assets/StoreFront-D3lhw2Xf.css",
+          "bytes": 1354
+        },
+        {
+          "path": "/assets/AuthLayout-DW2ekYGq.css",
+          "bytes": 1619
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 673
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 648
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 1100
+        },
+        {
+          "path": "/assets/AuthLayout-DW2ekYGq.css",
+          "bytes": 1619
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 779
+        },
+        {
+          "path": "/assets/CustomerLayout-DVjwhS8I.js",
+          "bytes": 5748
+        },
+        {
+          "path": "/assets/Register-C2NjPn4w.js",
+          "bytes": 1694
+        },
+        {
+          "path": "/assets/StoreFront-EKQKIr4F.js",
+          "bytes": 8812
+        },
+        {
+          "path": "/assets/useInfiniteProducts-fLqkqOMK.js",
+          "bytes": 1392
+        },
+        {
+          "path": "/assets/ProductDetail-DDh9Cy4A.js",
+          "bytes": 3488
+        },
+        {
+          "path": "/assets/CartPage-TuFRPrcO.js",
+          "bytes": 2729
+        },
+        {
+          "path": "/assets/Checkout-Cdd2HpfH.js",
+          "bytes": 4411
+        },
+        {
+          "path": "/assets/useCart-9bfqAGly.js",
+          "bytes": 578
+        },
+        {
+          "path": "/assets/OrderTracking-C27l1D5e.js",
+          "bytes": 5755
+        },
+        {
+          "path": "/assets/OrderHistory-CIjizpc5.js",
+          "bytes": 1833
+        },
+        {
+          "path": "/assets/AccountPage-DWaMOpbI.js",
+          "bytes": 3022
+        },
+        {
+          "path": "/assets/FavoritesPage-DfV0OazD.js",
+          "bytes": 1495
+        },
+        {
+          "path": "/assets/CustomerAuth-C6HhfGu6.js",
+          "bytes": 1764
+        },
+        {
+          "path": "/assets/NotFound-Dc2I1jhB.js",
+          "bytes": 492
+        },
+        {
+          "path": "/assets/Pagination-__vSGld0.js",
+          "bytes": 603
+        },
+        {
+          "path": "/assets/usePagination-ncG8OHGJ.js",
+          "bytes": 501
+        },
+        {
+          "path": "/assets/useDebouncedValue-CiSmTs1T.js",
+          "bytes": 178
+        },
+        {
+          "path": "/assets/formatters-BbYLNLDx.js",
+          "bytes": 380
+        },
+        {
+          "path": "/assets/useSavedSearchParams-Bz4aQEgr.js",
+          "bytes": 262
+        },
+        {
+          "path": "/assets/useIdempotentSubmission-_zChrOfK.js",
+          "bytes": 1433
+        },
+        {
+          "path": "/assets/UpiPaymentDetails-CJ9wA0Vh.js",
+          "bytes": 930
+        },
+        {
+          "path": "/assets/LoadError-XQ-q3sQX.js",
+          "bytes": 325
+        }
+      ]
+    },
+    {
+      "sample": 12,
+      "headingMs": 426.5784999999996,
+      "installMs": 449.1876999999986,
+      "workerInstallMs": 225.79999999701977,
+      "warmMs": 178.55719999999928,
+      "scriptDurationMs": 133.865,
+      "taskDurationMs": 323.444,
+      "initialJs": [
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 287168,
+          "gzipBytes": 90209
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 45097,
+          "gzipBytes": 16746
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 172838,
+          "gzipBytes": 56957
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 45086,
+          "gzipBytes": 8330
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 2112,
+          "gzipBytes": 1100
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 1337,
+          "gzipBytes": 673
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 1654,
+          "gzipBytes": 648
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 1395,
+          "gzipBytes": 779
+        }
+      ],
+      "initialJsBytes": 556687,
+      "initialJsGzipBytes": 175442,
+      "firstRequests": 44,
+      "firstBytes": 277401,
+      "warmRequests": 0,
+      "warmBytes": 0,
+      "offlineAssets": 40,
+      "traffic": [
+        {
+          "path": "/login",
+          "bytes": 775
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/assets/index-DVsFF1YQ.css",
+          "bytes": 19346
+        },
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 90209
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 56957
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 16746
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 8330
+        },
+        {
+          "path": "/sw.js",
+          "bytes": 3734
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/index.html",
+          "bytes": 775
+        },
+        {
+          "path": "/manifest.json",
+          "bytes": 316
+        },
+        {
+          "path": "/icon.svg",
+          "bytes": 255
+        },
+        {
+          "path": "/icon-192.png",
+          "bytes": 3898
+        },
+        {
+          "path": "/icon-512.png",
+          "bytes": 15601
+        },
+        {
+          "path": "/assets/CustomerLayout-BRLLm_Bt.css",
+          "bytes": 3748
+        },
+        {
+          "path": "/assets/StoreFront-D3lhw2Xf.css",
+          "bytes": 1354
+        },
+        {
+          "path": "/assets/AuthLayout-DW2ekYGq.css",
+          "bytes": 1619
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 1100
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 673
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 648
+        },
+        {
+          "path": "/assets/AuthLayout-DW2ekYGq.css",
+          "bytes": 1619
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 779
+        },
+        {
+          "path": "/assets/CustomerLayout-DVjwhS8I.js",
+          "bytes": 5748
+        },
+        {
+          "path": "/assets/Register-C2NjPn4w.js",
+          "bytes": 1694
+        },
+        {
+          "path": "/assets/StoreFront-EKQKIr4F.js",
+          "bytes": 8812
+        },
+        {
+          "path": "/assets/useInfiniteProducts-fLqkqOMK.js",
+          "bytes": 1392
+        },
+        {
+          "path": "/assets/ProductDetail-DDh9Cy4A.js",
+          "bytes": 3488
+        },
+        {
+          "path": "/assets/CartPage-TuFRPrcO.js",
+          "bytes": 2729
+        },
+        {
+          "path": "/assets/Checkout-Cdd2HpfH.js",
+          "bytes": 4411
+        },
+        {
+          "path": "/assets/useCart-9bfqAGly.js",
+          "bytes": 578
+        },
+        {
+          "path": "/assets/OrderTracking-C27l1D5e.js",
+          "bytes": 5755
+        },
+        {
+          "path": "/assets/OrderHistory-CIjizpc5.js",
+          "bytes": 1833
+        },
+        {
+          "path": "/assets/AccountPage-DWaMOpbI.js",
+          "bytes": 3022
+        },
+        {
+          "path": "/assets/FavoritesPage-DfV0OazD.js",
+          "bytes": 1495
+        },
+        {
+          "path": "/assets/CustomerAuth-C6HhfGu6.js",
+          "bytes": 1764
+        },
+        {
+          "path": "/assets/NotFound-Dc2I1jhB.js",
+          "bytes": 492
+        },
+        {
+          "path": "/assets/Pagination-__vSGld0.js",
+          "bytes": 603
+        },
+        {
+          "path": "/assets/usePagination-ncG8OHGJ.js",
+          "bytes": 501
+        },
+        {
+          "path": "/assets/useDebouncedValue-CiSmTs1T.js",
+          "bytes": 178
+        },
+        {
+          "path": "/assets/formatters-BbYLNLDx.js",
+          "bytes": 380
+        },
+        {
+          "path": "/assets/useSavedSearchParams-Bz4aQEgr.js",
+          "bytes": 262
+        },
+        {
+          "path": "/assets/useIdempotentSubmission-_zChrOfK.js",
+          "bytes": 1433
+        },
+        {
+          "path": "/assets/UpiPaymentDetails-CJ9wA0Vh.js",
+          "bytes": 930
+        },
+        {
+          "path": "/assets/LoadError-XQ-q3sQX.js",
+          "bytes": 325
+        }
+      ]
+    },
+    {
+      "sample": 13,
+      "headingMs": 377.9788000000008,
+      "installMs": 401.54219999999987,
+      "workerInstallMs": 224.29999999701977,
+      "warmMs": 176.08480000000054,
+      "scriptDurationMs": 137.939,
+      "taskDurationMs": 311.161,
+      "initialJs": [
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 287168,
+          "gzipBytes": 90209
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 45097,
+          "gzipBytes": 16746
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 172838,
+          "gzipBytes": 56957
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 45086,
+          "gzipBytes": 8330
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 2112,
+          "gzipBytes": 1100
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 1337,
+          "gzipBytes": 673
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 1654,
+          "gzipBytes": 648
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 1395,
+          "gzipBytes": 779
+        }
+      ],
+      "initialJsBytes": 556687,
+      "initialJsGzipBytes": 175442,
+      "firstRequests": 44,
+      "firstBytes": 277401,
+      "warmRequests": 0,
+      "warmBytes": 0,
+      "offlineAssets": 40,
+      "traffic": [
+        {
+          "path": "/login",
+          "bytes": 775
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 90209
+        },
+        {
+          "path": "/assets/index-DVsFF1YQ.css",
+          "bytes": 19346
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 16746
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 8330
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 56957
+        },
+        {
+          "path": "/sw.js",
+          "bytes": 3734
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/manifest.json",
+          "bytes": 316
+        },
+        {
+          "path": "/index.html",
+          "bytes": 775
+        },
+        {
+          "path": "/icon.svg",
+          "bytes": 255
+        },
+        {
+          "path": "/icon-192.png",
+          "bytes": 3898
+        },
+        {
+          "path": "/icon-512.png",
+          "bytes": 15601
+        },
+        {
+          "path": "/assets/CustomerLayout-BRLLm_Bt.css",
+          "bytes": 3748
+        },
+        {
+          "path": "/assets/StoreFront-D3lhw2Xf.css",
+          "bytes": 1354
+        },
+        {
+          "path": "/assets/AuthLayout-DW2ekYGq.css",
+          "bytes": 1619
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 673
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 1100
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 648
+        },
+        {
+          "path": "/assets/AuthLayout-DW2ekYGq.css",
+          "bytes": 1619
+        },
+        {
+          "path": "/assets/CustomerLayout-DVjwhS8I.js",
+          "bytes": 5748
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 779
+        },
+        {
+          "path": "/assets/Register-C2NjPn4w.js",
+          "bytes": 1694
+        },
+        {
+          "path": "/assets/StoreFront-EKQKIr4F.js",
+          "bytes": 8812
+        },
+        {
+          "path": "/assets/useInfiniteProducts-fLqkqOMK.js",
+          "bytes": 1392
+        },
+        {
+          "path": "/assets/ProductDetail-DDh9Cy4A.js",
+          "bytes": 3488
+        },
+        {
+          "path": "/assets/Checkout-Cdd2HpfH.js",
+          "bytes": 4411
+        },
+        {
+          "path": "/assets/CartPage-TuFRPrcO.js",
+          "bytes": 2729
+        },
+        {
+          "path": "/assets/useCart-9bfqAGly.js",
+          "bytes": 578
+        },
+        {
+          "path": "/assets/OrderTracking-C27l1D5e.js",
+          "bytes": 5755
+        },
+        {
+          "path": "/assets/OrderHistory-CIjizpc5.js",
+          "bytes": 1833
+        },
+        {
+          "path": "/assets/AccountPage-DWaMOpbI.js",
+          "bytes": 3022
+        },
+        {
+          "path": "/assets/CustomerAuth-C6HhfGu6.js",
+          "bytes": 1764
+        },
+        {
+          "path": "/assets/FavoritesPage-DfV0OazD.js",
+          "bytes": 1495
+        },
+        {
+          "path": "/assets/NotFound-Dc2I1jhB.js",
+          "bytes": 492
+        },
+        {
+          "path": "/assets/Pagination-__vSGld0.js",
+          "bytes": 603
+        },
+        {
+          "path": "/assets/usePagination-ncG8OHGJ.js",
+          "bytes": 501
+        },
+        {
+          "path": "/assets/useDebouncedValue-CiSmTs1T.js",
+          "bytes": 178
+        },
+        {
+          "path": "/assets/formatters-BbYLNLDx.js",
+          "bytes": 380
+        },
+        {
+          "path": "/assets/useSavedSearchParams-Bz4aQEgr.js",
+          "bytes": 262
+        },
+        {
+          "path": "/assets/useIdempotentSubmission-_zChrOfK.js",
+          "bytes": 1433
+        },
+        {
+          "path": "/assets/UpiPaymentDetails-CJ9wA0Vh.js",
+          "bytes": 930
+        },
+        {
+          "path": "/assets/LoadError-XQ-q3sQX.js",
+          "bytes": 325
+        }
+      ]
+    },
+    {
+      "sample": 14,
+      "headingMs": 385.0469000000012,
+      "installMs": 413.3198000000011,
+      "workerInstallMs": 232.8999999910593,
+      "warmMs": 174.65560000000187,
+      "scriptDurationMs": 137.689,
+      "taskDurationMs": 323.867,
+      "initialJs": [
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 287168,
+          "gzipBytes": 90209
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 45097,
+          "gzipBytes": 16746
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 172838,
+          "gzipBytes": 56957
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 45086,
+          "gzipBytes": 8330
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 2112,
+          "gzipBytes": 1100
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 1337,
+          "gzipBytes": 673
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 1654,
+          "gzipBytes": 648
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 1395,
+          "gzipBytes": 779
+        }
+      ],
+      "initialJsBytes": 556687,
+      "initialJsGzipBytes": 175442,
+      "firstRequests": 44,
+      "firstBytes": 277401,
+      "warmRequests": 0,
+      "warmBytes": 0,
+      "offlineAssets": 40,
+      "traffic": [
+        {
+          "path": "/login",
+          "bytes": 775
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 90209
+        },
+        {
+          "path": "/assets/index-DVsFF1YQ.css",
+          "bytes": 19346
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 16746
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 8330
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 56957
+        },
+        {
+          "path": "/sw.js",
+          "bytes": 3734
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/index.html",
+          "bytes": 775
+        },
+        {
+          "path": "/manifest.json",
+          "bytes": 316
+        },
+        {
+          "path": "/icon-192.png",
+          "bytes": 3898
+        },
+        {
+          "path": "/icon.svg",
+          "bytes": 255
+        },
+        {
+          "path": "/icon-512.png",
+          "bytes": 15601
+        },
+        {
+          "path": "/assets/CustomerLayout-BRLLm_Bt.css",
+          "bytes": 3748
+        },
+        {
+          "path": "/assets/StoreFront-D3lhw2Xf.css",
+          "bytes": 1354
+        },
+        {
+          "path": "/assets/AuthLayout-DW2ekYGq.css",
+          "bytes": 1619
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 1100
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 673
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 648
+        },
+        {
+          "path": "/assets/AuthLayout-DW2ekYGq.css",
+          "bytes": 1619
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 779
+        },
+        {
+          "path": "/assets/CustomerLayout-DVjwhS8I.js",
+          "bytes": 5748
+        },
+        {
+          "path": "/assets/Register-C2NjPn4w.js",
+          "bytes": 1694
+        },
+        {
+          "path": "/assets/useInfiniteProducts-fLqkqOMK.js",
+          "bytes": 1392
+        },
+        {
+          "path": "/assets/StoreFront-EKQKIr4F.js",
+          "bytes": 8812
+        },
+        {
+          "path": "/assets/ProductDetail-DDh9Cy4A.js",
+          "bytes": 3488
+        },
+        {
+          "path": "/assets/CartPage-TuFRPrcO.js",
+          "bytes": 2729
+        },
+        {
+          "path": "/assets/Checkout-Cdd2HpfH.js",
+          "bytes": 4411
+        },
+        {
+          "path": "/assets/useCart-9bfqAGly.js",
+          "bytes": 578
+        },
+        {
+          "path": "/assets/OrderTracking-C27l1D5e.js",
+          "bytes": 5755
+        },
+        {
+          "path": "/assets/OrderHistory-CIjizpc5.js",
+          "bytes": 1833
+        },
+        {
+          "path": "/assets/AccountPage-DWaMOpbI.js",
+          "bytes": 3022
+        },
+        {
+          "path": "/assets/FavoritesPage-DfV0OazD.js",
+          "bytes": 1495
+        },
+        {
+          "path": "/assets/CustomerAuth-C6HhfGu6.js",
+          "bytes": 1764
+        },
+        {
+          "path": "/assets/NotFound-Dc2I1jhB.js",
+          "bytes": 492
+        },
+        {
+          "path": "/assets/Pagination-__vSGld0.js",
+          "bytes": 603
+        },
+        {
+          "path": "/assets/usePagination-ncG8OHGJ.js",
+          "bytes": 501
+        },
+        {
+          "path": "/assets/useDebouncedValue-CiSmTs1T.js",
+          "bytes": 178
+        },
+        {
+          "path": "/assets/formatters-BbYLNLDx.js",
+          "bytes": 380
+        },
+        {
+          "path": "/assets/useSavedSearchParams-Bz4aQEgr.js",
+          "bytes": 262
+        },
+        {
+          "path": "/assets/useIdempotentSubmission-_zChrOfK.js",
+          "bytes": 1433
+        },
+        {
+          "path": "/assets/UpiPaymentDetails-CJ9wA0Vh.js",
+          "bytes": 930
+        },
+        {
+          "path": "/assets/LoadError-XQ-q3sQX.js",
+          "bytes": 325
+        }
+      ]
+    },
+    {
+      "sample": 15,
+      "headingMs": 399.64450000000215,
+      "installMs": 422.6870000000017,
+      "workerInstallMs": 228.5,
+      "warmMs": 194.056700000001,
+      "scriptDurationMs": 139.66500000000002,
+      "taskDurationMs": 330.065,
+      "initialJs": [
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 287168,
+          "gzipBytes": 90209
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 45097,
+          "gzipBytes": 16746
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 172838,
+          "gzipBytes": 56957
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 45086,
+          "gzipBytes": 8330
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 2112,
+          "gzipBytes": 1100
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 1337,
+          "gzipBytes": 673
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 1654,
+          "gzipBytes": 648
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 1395,
+          "gzipBytes": 779
+        }
+      ],
+      "initialJsBytes": 556687,
+      "initialJsGzipBytes": 175442,
+      "firstRequests": 44,
+      "firstBytes": 277401,
+      "warmRequests": 0,
+      "warmBytes": 0,
+      "offlineAssets": 40,
+      "traffic": [
+        {
+          "path": "/login",
+          "bytes": 775
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 90209
+        },
+        {
+          "path": "/assets/index-DVsFF1YQ.css",
+          "bytes": 19346
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 16746
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 56957
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 8330
+        },
+        {
+          "path": "/sw.js",
+          "bytes": 3734
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/index.html",
+          "bytes": 775
+        },
+        {
+          "path": "/manifest.json",
+          "bytes": 316
+        },
+        {
+          "path": "/icon.svg",
+          "bytes": 255
+        },
+        {
+          "path": "/icon-192.png",
+          "bytes": 3898
+        },
+        {
+          "path": "/icon-512.png",
+          "bytes": 15601
+        },
+        {
+          "path": "/assets/CustomerLayout-BRLLm_Bt.css",
+          "bytes": 3748
+        },
+        {
+          "path": "/assets/StoreFront-D3lhw2Xf.css",
+          "bytes": 1354
+        },
+        {
+          "path": "/assets/AuthLayout-DW2ekYGq.css",
+          "bytes": 1619
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 1100
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 673
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 648
+        },
+        {
+          "path": "/assets/AuthLayout-DW2ekYGq.css",
+          "bytes": 1619
+        },
+        {
+          "path": "/assets/CustomerLayout-DVjwhS8I.js",
+          "bytes": 5748
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 779
+        },
+        {
+          "path": "/assets/Register-C2NjPn4w.js",
+          "bytes": 1694
+        },
+        {
+          "path": "/assets/StoreFront-EKQKIr4F.js",
+          "bytes": 8812
+        },
+        {
+          "path": "/assets/useInfiniteProducts-fLqkqOMK.js",
+          "bytes": 1392
+        },
+        {
+          "path": "/assets/ProductDetail-DDh9Cy4A.js",
+          "bytes": 3488
+        },
+        {
+          "path": "/assets/CartPage-TuFRPrcO.js",
+          "bytes": 2729
+        },
+        {
+          "path": "/assets/Checkout-Cdd2HpfH.js",
+          "bytes": 4411
+        },
+        {
+          "path": "/assets/OrderTracking-C27l1D5e.js",
+          "bytes": 5755
+        },
+        {
+          "path": "/assets/useCart-9bfqAGly.js",
+          "bytes": 578
+        },
+        {
+          "path": "/assets/OrderHistory-CIjizpc5.js",
+          "bytes": 1833
+        },
+        {
+          "path": "/assets/AccountPage-DWaMOpbI.js",
+          "bytes": 3022
+        },
+        {
+          "path": "/assets/FavoritesPage-DfV0OazD.js",
+          "bytes": 1495
+        },
+        {
+          "path": "/assets/CustomerAuth-C6HhfGu6.js",
+          "bytes": 1764
+        },
+        {
+          "path": "/assets/NotFound-Dc2I1jhB.js",
+          "bytes": 492
+        },
+        {
+          "path": "/assets/Pagination-__vSGld0.js",
+          "bytes": 603
+        },
+        {
+          "path": "/assets/usePagination-ncG8OHGJ.js",
+          "bytes": 501
+        },
+        {
+          "path": "/assets/useDebouncedValue-CiSmTs1T.js",
+          "bytes": 178
+        },
+        {
+          "path": "/assets/formatters-BbYLNLDx.js",
+          "bytes": 380
+        },
+        {
+          "path": "/assets/useSavedSearchParams-Bz4aQEgr.js",
+          "bytes": 262
+        },
+        {
+          "path": "/assets/useIdempotentSubmission-_zChrOfK.js",
+          "bytes": 1433
+        },
+        {
+          "path": "/assets/UpiPaymentDetails-CJ9wA0Vh.js",
+          "bytes": 930
+        },
+        {
+          "path": "/assets/LoadError-XQ-q3sQX.js",
+          "bytes": 325
+        }
+      ]
+    },
+    {
+      "sample": 16,
+      "headingMs": 393.2753999999986,
+      "installMs": 432.9480999999978,
+      "workerInstallMs": 241.5,
+      "warmMs": 312.1281000000017,
+      "scriptDurationMs": 135.106,
+      "taskDurationMs": 311.756,
+      "initialJs": [
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 287168,
+          "gzipBytes": 90209
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 45097,
+          "gzipBytes": 16746
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 172838,
+          "gzipBytes": 56957
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 45086,
+          "gzipBytes": 8330
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 2112,
+          "gzipBytes": 1100
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 1337,
+          "gzipBytes": 673
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 1654,
+          "gzipBytes": 648
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 1395,
+          "gzipBytes": 779
+        }
+      ],
+      "initialJsBytes": 556687,
+      "initialJsGzipBytes": 175442,
+      "firstRequests": 43,
+      "firstBytes": 275782,
+      "warmRequests": 0,
+      "warmBytes": 0,
+      "offlineAssets": 40,
+      "traffic": [
+        {
+          "path": "/login",
+          "bytes": 775
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 90209
+        },
+        {
+          "path": "/assets/index-DVsFF1YQ.css",
+          "bytes": 19346
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 56957
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 16746
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 8330
+        },
+        {
+          "path": "/sw.js",
+          "bytes": 3734
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/index.html",
+          "bytes": 775
+        },
+        {
+          "path": "/manifest.json",
+          "bytes": 316
+        },
+        {
+          "path": "/icon.svg",
+          "bytes": 255
+        },
+        {
+          "path": "/icon-512.png",
+          "bytes": 15601
+        },
+        {
+          "path": "/icon-192.png",
+          "bytes": 3898
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 1100
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 673
+        },
+        {
+          "path": "/assets/AuthLayout-DW2ekYGq.css",
+          "bytes": 1619
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 648
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 779
+        },
+        {
+          "path": "/assets/CustomerLayout-BRLLm_Bt.css",
+          "bytes": 3748
+        },
+        {
+          "path": "/assets/StoreFront-D3lhw2Xf.css",
+          "bytes": 1354
+        },
+        {
+          "path": "/assets/CustomerLayout-DVjwhS8I.js",
+          "bytes": 5748
+        },
+        {
+          "path": "/assets/Register-C2NjPn4w.js",
+          "bytes": 1694
+        },
+        {
+          "path": "/assets/StoreFront-EKQKIr4F.js",
+          "bytes": 8812
+        },
+        {
+          "path": "/assets/useInfiniteProducts-fLqkqOMK.js",
+          "bytes": 1392
+        },
+        {
+          "path": "/assets/ProductDetail-DDh9Cy4A.js",
+          "bytes": 3488
+        },
+        {
+          "path": "/assets/CartPage-TuFRPrcO.js",
+          "bytes": 2729
+        },
+        {
+          "path": "/assets/Checkout-Cdd2HpfH.js",
+          "bytes": 4411
+        },
+        {
+          "path": "/assets/useCart-9bfqAGly.js",
+          "bytes": 578
+        },
+        {
+          "path": "/assets/OrderTracking-C27l1D5e.js",
+          "bytes": 5755
+        },
+        {
+          "path": "/assets/OrderHistory-CIjizpc5.js",
+          "bytes": 1833
+        },
+        {
+          "path": "/assets/AccountPage-DWaMOpbI.js",
+          "bytes": 3022
+        },
+        {
+          "path": "/assets/FavoritesPage-DfV0OazD.js",
+          "bytes": 1495
+        },
+        {
+          "path": "/assets/CustomerAuth-C6HhfGu6.js",
+          "bytes": 1764
+        },
+        {
+          "path": "/assets/NotFound-Dc2I1jhB.js",
+          "bytes": 492
+        },
+        {
+          "path": "/assets/Pagination-__vSGld0.js",
+          "bytes": 603
+        },
+        {
+          "path": "/assets/usePagination-ncG8OHGJ.js",
+          "bytes": 501
+        },
+        {
+          "path": "/assets/useDebouncedValue-CiSmTs1T.js",
+          "bytes": 178
+        },
+        {
+          "path": "/assets/formatters-BbYLNLDx.js",
+          "bytes": 380
+        },
+        {
+          "path": "/assets/useSavedSearchParams-Bz4aQEgr.js",
+          "bytes": 262
+        },
+        {
+          "path": "/assets/useIdempotentSubmission-_zChrOfK.js",
+          "bytes": 1433
+        },
+        {
+          "path": "/assets/UpiPaymentDetails-CJ9wA0Vh.js",
+          "bytes": 930
+        },
+        {
+          "path": "/assets/LoadError-XQ-q3sQX.js",
+          "bytes": 325
+        }
+      ]
+    },
+    {
+      "sample": 17,
+      "headingMs": 446.8100999999988,
+      "installMs": 458.53979999999865,
+      "workerInstallMs": 159,
+      "warmMs": 180.02200000000084,
+      "scriptDurationMs": 135.09799999999998,
+      "taskDurationMs": 314.598,
+      "initialJs": [
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 287168,
+          "gzipBytes": 90209
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 45097,
+          "gzipBytes": 16746
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 172838,
+          "gzipBytes": 56957
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 45086,
+          "gzipBytes": 8330
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 2112,
+          "gzipBytes": 1100
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 1337,
+          "gzipBytes": 673
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 1654,
+          "gzipBytes": 648
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 1395,
+          "gzipBytes": 779
+        }
+      ],
+      "initialJsBytes": 556687,
+      "initialJsGzipBytes": 175442,
+      "firstRequests": 45,
+      "firstBytes": 278501,
+      "warmRequests": 0,
+      "warmBytes": 0,
+      "offlineAssets": 40,
+      "traffic": [
+        {
+          "path": "/login",
+          "bytes": 775
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 90209
+        },
+        {
+          "path": "/assets/index-DVsFF1YQ.css",
+          "bytes": 19346
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 16746
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 56957
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 8330
+        },
+        {
+          "path": "/sw.js",
+          "bytes": 3734
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/index.html",
+          "bytes": 775
+        },
+        {
+          "path": "/manifest.json",
+          "bytes": 316
+        },
+        {
+          "path": "/icon.svg",
+          "bytes": 255
+        },
+        {
+          "path": "/icon-192.png",
+          "bytes": 3898
+        },
+        {
+          "path": "/icon-512.png",
+          "bytes": 15601
+        },
+        {
+          "path": "/assets/CustomerLayout-BRLLm_Bt.css",
+          "bytes": 3748
+        },
+        {
+          "path": "/assets/StoreFront-D3lhw2Xf.css",
+          "bytes": 1354
+        },
+        {
+          "path": "/assets/AuthLayout-DW2ekYGq.css",
+          "bytes": 1619
+        },
+        {
+          "path": "/assets/CustomerLayout-DVjwhS8I.js",
+          "bytes": 5748
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 1100
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 1100
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 673
+        },
+        {
+          "path": "/assets/AuthLayout-DW2ekYGq.css",
+          "bytes": 1619
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 648
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 779
+        },
+        {
+          "path": "/assets/Register-C2NjPn4w.js",
+          "bytes": 1694
+        },
+        {
+          "path": "/assets/StoreFront-EKQKIr4F.js",
+          "bytes": 8812
+        },
+        {
+          "path": "/assets/useInfiniteProducts-fLqkqOMK.js",
+          "bytes": 1392
+        },
+        {
+          "path": "/assets/ProductDetail-DDh9Cy4A.js",
+          "bytes": 3488
+        },
+        {
+          "path": "/assets/CartPage-TuFRPrcO.js",
+          "bytes": 2729
+        },
+        {
+          "path": "/assets/Checkout-Cdd2HpfH.js",
+          "bytes": 4411
+        },
+        {
+          "path": "/assets/useCart-9bfqAGly.js",
+          "bytes": 578
+        },
+        {
+          "path": "/assets/OrderTracking-C27l1D5e.js",
+          "bytes": 5755
+        },
+        {
+          "path": "/assets/OrderHistory-CIjizpc5.js",
+          "bytes": 1833
+        },
+        {
+          "path": "/assets/AccountPage-DWaMOpbI.js",
+          "bytes": 3022
+        },
+        {
+          "path": "/assets/FavoritesPage-DfV0OazD.js",
+          "bytes": 1495
+        },
+        {
+          "path": "/assets/CustomerAuth-C6HhfGu6.js",
+          "bytes": 1764
+        },
+        {
+          "path": "/assets/NotFound-Dc2I1jhB.js",
+          "bytes": 492
+        },
+        {
+          "path": "/assets/Pagination-__vSGld0.js",
+          "bytes": 603
+        },
+        {
+          "path": "/assets/usePagination-ncG8OHGJ.js",
+          "bytes": 501
+        },
+        {
+          "path": "/assets/useDebouncedValue-CiSmTs1T.js",
+          "bytes": 178
+        },
+        {
+          "path": "/assets/formatters-BbYLNLDx.js",
+          "bytes": 380
+        },
+        {
+          "path": "/assets/useSavedSearchParams-Bz4aQEgr.js",
+          "bytes": 262
+        },
+        {
+          "path": "/assets/useIdempotentSubmission-_zChrOfK.js",
+          "bytes": 1433
+        },
+        {
+          "path": "/assets/UpiPaymentDetails-CJ9wA0Vh.js",
+          "bytes": 930
+        },
+        {
+          "path": "/assets/LoadError-XQ-q3sQX.js",
+          "bytes": 325
+        }
+      ]
+    },
+    {
+      "sample": 18,
+      "headingMs": 421.49849999999424,
+      "installMs": 433.148199999996,
+      "workerInstallMs": 163.20000000298023,
+      "warmMs": 162.6768000000011,
+      "scriptDurationMs": 137.94699999999997,
+      "taskDurationMs": 313.036,
+      "initialJs": [
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 287168,
+          "gzipBytes": 90209
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 45097,
+          "gzipBytes": 16746
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 172838,
+          "gzipBytes": 56957
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 45086,
+          "gzipBytes": 8330
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 2112,
+          "gzipBytes": 1100
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 1337,
+          "gzipBytes": 673
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 1654,
+          "gzipBytes": 648
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 1395,
+          "gzipBytes": 779
+        }
+      ],
+      "initialJsBytes": 556687,
+      "initialJsGzipBytes": 175442,
+      "firstRequests": 44,
+      "firstBytes": 277401,
+      "warmRequests": 0,
+      "warmBytes": 0,
+      "offlineAssets": 40,
+      "traffic": [
+        {
+          "path": "/login",
+          "bytes": 775
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 90209
+        },
+        {
+          "path": "/assets/index-DVsFF1YQ.css",
+          "bytes": 19346
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 16746
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 56957
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 8330
+        },
+        {
+          "path": "/sw.js",
+          "bytes": 3734
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/index.html",
+          "bytes": 775
+        },
+        {
+          "path": "/manifest.json",
+          "bytes": 316
+        },
+        {
+          "path": "/icon.svg",
+          "bytes": 255
+        },
+        {
+          "path": "/icon-192.png",
+          "bytes": 3898
+        },
+        {
+          "path": "/icon-512.png",
+          "bytes": 15601
+        },
+        {
+          "path": "/assets/StoreFront-D3lhw2Xf.css",
+          "bytes": 1354
+        },
+        {
+          "path": "/assets/AuthLayout-DW2ekYGq.css",
+          "bytes": 1619
+        },
+        {
+          "path": "/assets/CustomerLayout-BRLLm_Bt.css",
+          "bytes": 3748
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 673
+        },
+        {
+          "path": "/assets/AuthLayout-DW2ekYGq.css",
+          "bytes": 1619
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 648
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 1100
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 779
+        },
+        {
+          "path": "/assets/CustomerLayout-DVjwhS8I.js",
+          "bytes": 5748
+        },
+        {
+          "path": "/assets/Register-C2NjPn4w.js",
+          "bytes": 1694
+        },
+        {
+          "path": "/assets/StoreFront-EKQKIr4F.js",
+          "bytes": 8812
+        },
+        {
+          "path": "/assets/useInfiniteProducts-fLqkqOMK.js",
+          "bytes": 1392
+        },
+        {
+          "path": "/assets/ProductDetail-DDh9Cy4A.js",
+          "bytes": 3488
+        },
+        {
+          "path": "/assets/CartPage-TuFRPrcO.js",
+          "bytes": 2729
+        },
+        {
+          "path": "/assets/Checkout-Cdd2HpfH.js",
+          "bytes": 4411
+        },
+        {
+          "path": "/assets/useCart-9bfqAGly.js",
+          "bytes": 578
+        },
+        {
+          "path": "/assets/OrderTracking-C27l1D5e.js",
+          "bytes": 5755
+        },
+        {
+          "path": "/assets/OrderHistory-CIjizpc5.js",
+          "bytes": 1833
+        },
+        {
+          "path": "/assets/AccountPage-DWaMOpbI.js",
+          "bytes": 3022
+        },
+        {
+          "path": "/assets/FavoritesPage-DfV0OazD.js",
+          "bytes": 1495
+        },
+        {
+          "path": "/assets/CustomerAuth-C6HhfGu6.js",
+          "bytes": 1764
+        },
+        {
+          "path": "/assets/NotFound-Dc2I1jhB.js",
+          "bytes": 492
+        },
+        {
+          "path": "/assets/Pagination-__vSGld0.js",
+          "bytes": 603
+        },
+        {
+          "path": "/assets/usePagination-ncG8OHGJ.js",
+          "bytes": 501
+        },
+        {
+          "path": "/assets/useDebouncedValue-CiSmTs1T.js",
+          "bytes": 178
+        },
+        {
+          "path": "/assets/formatters-BbYLNLDx.js",
+          "bytes": 380
+        },
+        {
+          "path": "/assets/useIdempotentSubmission-_zChrOfK.js",
+          "bytes": 1433
+        },
+        {
+          "path": "/assets/useSavedSearchParams-Bz4aQEgr.js",
+          "bytes": 262
+        },
+        {
+          "path": "/assets/UpiPaymentDetails-CJ9wA0Vh.js",
+          "bytes": 930
+        },
+        {
+          "path": "/assets/LoadError-XQ-q3sQX.js",
+          "bytes": 325
+        }
+      ]
+    },
+    {
+      "sample": 19,
+      "headingMs": 348.6522999999943,
+      "installMs": 359.67699999999604,
+      "workerInstallMs": 153.6000000089407,
+      "warmMs": 199.8932999999961,
+      "scriptDurationMs": 136.035,
+      "taskDurationMs": 314.12,
+      "initialJs": [
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 287168,
+          "gzipBytes": 90209
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 45097,
+          "gzipBytes": 16746
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 45086,
+          "gzipBytes": 8330
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 172838,
+          "gzipBytes": 56957
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 2112,
+          "gzipBytes": 1100
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 1337,
+          "gzipBytes": 673
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 1654,
+          "gzipBytes": 648
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 1395,
+          "gzipBytes": 779
+        }
+      ],
+      "initialJsBytes": 556687,
+      "initialJsGzipBytes": 175442,
+      "firstRequests": 44,
+      "firstBytes": 277401,
+      "warmRequests": 0,
+      "warmBytes": 0,
+      "offlineAssets": 40,
+      "traffic": [
+        {
+          "path": "/login",
+          "bytes": 775
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/assets/index-DVsFF1YQ.css",
+          "bytes": 19346
+        },
+        {
+          "path": "/assets/index-BadkEKPg.js",
+          "bytes": 90209
+        },
+        {
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 16746
+        },
+        {
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 56957
+        },
+        {
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 8330
+        },
+        {
+          "path": "/sw.js",
+          "bytes": 3734
+        },
+        {
+          "path": "/startup.css",
+          "bytes": 547
+        },
+        {
+          "path": "/index.html",
+          "bytes": 775
+        },
+        {
+          "path": "/manifest.json",
+          "bytes": 316
+        },
+        {
+          "path": "/icon.svg",
+          "bytes": 255
+        },
+        {
+          "path": "/icon-192.png",
+          "bytes": 3898
+        },
+        {
+          "path": "/icon-512.png",
+          "bytes": 15601
+        },
+        {
+          "path": "/assets/CustomerLayout-BRLLm_Bt.css",
+          "bytes": 3748
+        },
+        {
+          "path": "/assets/StoreFront-D3lhw2Xf.css",
+          "bytes": 1354
+        },
+        {
+          "path": "/assets/AuthLayout-DW2ekYGq.css",
+          "bytes": 1619
+        },
+        {
+          "path": "/assets/Login-WFmH5vDI.js",
+          "bytes": 1100
+        },
+        {
+          "path": "/assets/Input-M0O-eDWC.js",
+          "bytes": 673
+        },
+        {
+          "path": "/assets/AuthLayout-CEldWrT3.js",
+          "bytes": 648
+        },
+        {
+          "path": "/assets/AuthLayout-DW2ekYGq.css",
+          "bytes": 1619
+        },
+        {
+          "path": "/assets/authForm-D5g3vkAx.js",
+          "bytes": 779
+        },
+        {
+          "path": "/assets/Register-C2NjPn4w.js",
+          "bytes": 1694
+        },
+        {
+          "path": "/assets/CustomerLayout-DVjwhS8I.js",
+          "bytes": 5748
+        },
+        {
+          "path": "/assets/StoreFront-EKQKIr4F.js",
+          "bytes": 8812
+        },
+        {
+          "path": "/assets/useInfiniteProducts-fLqkqOMK.js",
+          "bytes": 1392
+        },
+        {
+          "path": "/assets/ProductDetail-DDh9Cy4A.js",
+          "bytes": 3488
+        },
+        {
+          "path": "/assets/CartPage-TuFRPrcO.js",
+          "bytes": 2729
+        },
+        {
+          "path": "/assets/Checkout-Cdd2HpfH.js",
+          "bytes": 4411
+        },
+        {
+          "path": "/assets/useCart-9bfqAGly.js",
+          "bytes": 578
+        },
+        {
+          "path": "/assets/OrderTracking-C27l1D5e.js",
+          "bytes": 5755
+        },
+        {
+          "path": "/assets/OrderHistory-CIjizpc5.js",
+          "bytes": 1833
+        },
+        {
+          "path": "/assets/AccountPage-DWaMOpbI.js",
+          "bytes": 3022
+        },
+        {
+          "path": "/assets/FavoritesPage-DfV0OazD.js",
+          "bytes": 1495
+        },
+        {
+          "path": "/assets/CustomerAuth-C6HhfGu6.js",
+          "bytes": 1764
+        },
+        {
+          "path": "/assets/NotFound-Dc2I1jhB.js",
+          "bytes": 492
+        },
+        {
+          "path": "/assets/Pagination-__vSGld0.js",
+          "bytes": 603
+        },
+        {
+          "path": "/assets/usePagination-ncG8OHGJ.js",
+          "bytes": 501
+        },
+        {
+          "path": "/assets/useDebouncedValue-CiSmTs1T.js",
+          "bytes": 178
+        },
+        {
+          "path": "/assets/formatters-BbYLNLDx.js",
+          "bytes": 380
+        },
+        {
+          "path": "/assets/useSavedSearchParams-Bz4aQEgr.js",
+          "bytes": 262
+        },
+        {
+          "path": "/assets/useIdempotentSubmission-_zChrOfK.js",
+          "bytes": 1433
+        },
+        {
+          "path": "/assets/UpiPaymentDetails-CJ9wA0Vh.js",
+          "bytes": 930
+        },
+        {
+          "path": "/assets/LoadError-XQ-q3sQX.js",
+          "bytes": 325
+        }
+      ]
+    }
+  ]
+}

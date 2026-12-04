@@ -20,7 +20,7 @@ const OFFER_TYPES = [
 const EMPTY = {
   title: '', description: '', type: 'combo',
   bundlePrice: '', buyQuantity: '', getQuantity: '',
-  minOrderValue: 0, isActive: true,
+  minOrderValue: 0, isActive: false,
   startsAt: '', expiresAt: '', displayOrder: 0,
   tiers: [{ minQuantity: '', pricePerUnit: '', discountPercent: '' }],
 };
@@ -57,7 +57,7 @@ export default function OffersPage() {
       title: o.title, description: o.description || '', type: o.type,
       bundlePrice: o.bundlePrice || '', buyQuantity: o.buyQuantity || '',
       getQuantity: o.getQuantity || '', minOrderValue: o.minOrderValue || 0,
-      isActive: o.isActive, displayOrder: o.displayOrder || 0,
+      isActive: false, displayOrder: o.displayOrder || 0,
       startsAt: o.startsAt ? o.startsAt.slice(0, 16) : '',
       expiresAt: o.expiresAt ? o.expiresAt.slice(0, 16) : '',
       tiers: o.tiers?.length ? o.tiers.map((t) => ({ minQuantity: t.minQuantity, pricePerUnit: t.pricePerUnit || '', discountPercent: t.discountPercent || '' })) : [{ minQuantity: '', pricePerUnit: '', discountPercent: '' }],
@@ -113,7 +113,7 @@ export default function OffersPage() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Offers & Deals</h1>
-          <p className="text-slate-500 text-sm mt-1">{offers.length} offer{offers.length !== 1 ? 's' : ''}</p>
+          <p className="text-slate-500 text-sm mt-1">Managed offers are saved as drafts. Their discounts are not applied at checkout or POS.</p>
         </div>
         <button className="btn-primary" onClick={openNew}><Plus size={16} /> New Offer</button>
       </div>
@@ -137,12 +137,12 @@ export default function OffersPage() {
       ) : offers.length === 0 ? (
         <div className="card promotion-empty p-8 sm:p-16 text-center">
           <Gift size={40} className="text-slate-600 mx-auto mb-3" />
-          <p className="text-slate-400">No offers yet. Create your first deal!</p>
+          <p className="text-slate-400">No offer drafts yet.</p>
         </div>
       ) : (
         <div ref={paging.contentRef} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {offers.map((o) => (
-            <div key={o._id} className={cn('card promotion-card space-y-4', !o.isActive && 'opacity-60')}>
+            <div key={o._id} className={cn('card promotion-card space-y-4', !(o.pricingAvailable && o.isActive) && 'opacity-60')}>
               <div className="flex items-start justify-between gap-2">
                 <div className="flex-1 min-w-0">
                   <h3 className="promotion-title font-semibold text-slate-100 text-base">{o.title}</h3>
@@ -155,8 +155,8 @@ export default function OffersPage() {
               </div>
               <div className="flex flex-wrap gap-2">
                 <TypeBadge type={o.type} />
-                <span className={cn('badge border', o.isActive ? 'bg-green-500/10 text-green-400 border-green-500/20' : 'bg-slate-500/10 text-slate-400 border-slate-600')}>
-                  {o.isActive ? 'Active' : 'Inactive'}
+                <span className={cn('badge border', o.pricingAvailable && o.isActive ? 'bg-green-500/10 text-green-400 border-green-500/20' : 'bg-slate-500/10 text-slate-400 border-slate-600')}>
+                  {o.pricingAvailable ? (o.isActive ? 'Active' : 'Inactive') : 'Pricing unavailable'}
                 </span>
               </div>
               {o.bundlePrice && <p className="promotion-price text-sm text-slate-400">Bundle price: <span className="text-gold-400 font-semibold">₹{o.bundlePrice}</span></p>}
@@ -260,14 +260,7 @@ export default function OffersPage() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between">
-                <label className="label mb-0">Active</label>
-                <button type="button" onClick={() => set('isActive', !form.isActive)}
-                  aria-label={form.isActive ? 'Deactivate offer' : 'Activate offer'} aria-pressed={form.isActive}
-                  className={cn('w-12 h-11 rounded-full transition-colors relative', form.isActive ? 'bg-gold-500' : 'bg-navy-600')}>
-                  <span className={cn('absolute top-3 left-0.5 w-5 h-5 bg-white rounded-full transition-transform', form.isActive && 'translate-x-6')} />
-                </button>
-              </div>
+              <p className="text-xs text-slate-400">Activation is unavailable until pricing, stacking, tax and refund rules are approved.</p>
 
               <div className="flex gap-3 pt-2">
                 <button type="button" onClick={() => setShowForm(false)} className="btn-secondary flex-1">Cancel</button>

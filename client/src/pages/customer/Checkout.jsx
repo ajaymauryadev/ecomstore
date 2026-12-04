@@ -1,3 +1,4 @@
+import { publicStoreRoot } from '../../constants/routes';
 import { useSavedViewState } from '../../offline/useSavedViewState';
 import { useEffect, useMemo } from 'react';
 import { useNavigate, useParams, useLocation, Link } from 'react-router-dom';
@@ -180,7 +181,7 @@ export default function Checkout() {
       } else {
         toast.success('Order placed successfully!');
       }
-      navigate(`/s/${storeSlug}/orders/${orderId}`);
+      navigate(`${publicStoreRoot(storeSlug)}/orders/${orderId}`);
     } catch (err) {
       toast.error(err?.data?.message || 'Failed to place order. Please try again.');
     }
@@ -191,7 +192,7 @@ export default function Checkout() {
       <div className="text-center py-16 text-slate-500">
         <ShoppingBag size={48} strokeWidth={1} className="mx-auto mb-3" />
         <p>Your cart is empty</p>
-        <Link to={`/s/${storeSlug}`} className="btn btn-primary btn-sm mt-4 inline-block">Shop Now</Link>
+        <Link to={`${publicStoreRoot(storeSlug)}`} className="btn btn-primary btn-sm mt-4 inline-block">Shop Now</Link>
       </div>
     );
   }
@@ -199,7 +200,7 @@ export default function Checkout() {
   return (
     <div className="max-w-6xl mx-auto pb-8">
       <div className="flex items-center gap-3 mb-5">
-        <Link to={`/s/${storeSlug}/cart`} aria-label="Back to cart" className="workspace-row-action rounded-xl hover:bg-navy-800 text-slate-400 transition-colors">
+        <Link to={`${publicStoreRoot(storeSlug)}/cart`} aria-label="Back to cart" className="workspace-row-action rounded-xl hover:bg-navy-800 text-slate-400 transition-colors">
           <ArrowLeft size={18} />
         </Link>
         <h1 className="text-xl font-bold text-slate-100">Checkout</h1>

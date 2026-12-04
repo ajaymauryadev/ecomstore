@@ -83,6 +83,7 @@ const userSchema = new mongoose.Schema(
 
 userSchema.index({ tenantId: 1, role: 1 });
 userSchema.index({ tenantId: 1, phone: 1 });
+userSchema.index({ phone: 1, role: 1 });
 
 userSchema.pre('save', async function (next) {
   if (!this.isModified('password')) return next();

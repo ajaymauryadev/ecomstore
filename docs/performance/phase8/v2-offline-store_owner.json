@@ -2,7 +2,7 @@
   {
     "path": "/store/dashboard",
     "condition": "first-install; no prior business download required; unavailable data is allowed",
-    "heading": "Good evening, Pickup",
+    "heading": "Good morning, Pickup",
     "result": "PASS"
   },
   {
@@ -192,13 +192,13 @@
     "result": "PASS"
   },
   {
-    "path": "/store/products/6b0af17e1616ace3b48edd6e/edit",
+    "path": "/store/products/6b11b570eb333be15ab15146/edit",
     "condition": "first-install; no prior business download required; unavailable data is allowed",
     "heading": "This view is waiting for its first download",
     "result": "PASS"
   },
   {
-    "path": "/store/inventory/ledger/6b0af17e1616ace3b48edd6e",
+    "path": "/store/inventory/ledger/6b11b570eb333be15ab15146",
     "condition": "first-install; no prior business download required; unavailable data is allowed",
     "heading": "Stock Ledger",
     "result": "PASS"
@@ -260,7 +260,7 @@
   {
     "path": "/store/inventory/low-stock",
     "condition": "online visit",
-    "heading": "Connection interrupted",
+    "heading": "Sign in",
     "result": "PASS"
   },
   {
@@ -396,13 +396,13 @@
     "result": "PASS"
   },
   {
-    "path": "/store/products/6b0af17e1616ace3b48edd6e/edit",
+    "path": "/store/products/6b11b570eb333be15ab15146/edit",
     "condition": "online visit",
     "heading": "Sign in",
     "result": "PASS"
   },
   {
-    "path": "/store/inventory/ledger/6b0af17e1616ace3b48edd6e",
+    "path": "/store/inventory/ledger/6b11b570eb333be15ab15146",
     "condition": "online visit",
     "heading": "Sign in",
     "result": "PASS"
@@ -410,7 +410,7 @@
   {
     "path": "/store/dashboard",
     "condition": "visited offline reload",
-    "heading": "Good evening, Pickup",
+    "heading": "Good morning, Pickup",
     "result": "PASS"
   },
   {
@@ -600,13 +600,13 @@
     "result": "PASS"
   },
   {
-    "path": "/store/products/6b0af17e1616ace3b48edd6e/edit",
+    "path": "/store/products/6b11b570eb333be15ab15146/edit",
     "condition": "visited offline reload",
     "heading": "This view is waiting for its first download",
     "result": "PASS"
   },
   {
-    "path": "/store/inventory/ledger/6b0af17e1616ace3b48edd6e",
+    "path": "/store/inventory/ledger/6b11b570eb333be15ab15146",
     "condition": "visited offline reload",
     "heading": "Stock Ledger",
     "result": "PASS"

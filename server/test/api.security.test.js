@@ -25,17 +25,80 @@ import Organization from '../src/models/Organization.js';
 import SupportGrant from '../src/models/SupportGrant.js';
 import StoreMembership from '../src/models/StoreMembership.js';
 import StoreRequest from '../src/models/StoreRequest.js';
+import CustomerProfile from '../src/models/CustomerProfile.js';
+import StoreDeletion from '../src/models/StoreDeletion.js';
+import StoreSlug from '../src/models/StoreSlug.js';
+import Offer from '../src/models/Offer.js';
+import { customerIdentityDryRun } from '../src/services/customerIdentityDryRun.service.js';
 import { backfillOrganizations } from '../src/services/organizationBackfill.service.js';
 import { evaluateStorePolicy } from '../src/services/storePolicy.service.js';
+import { publicStorePath, validNewStoreSlug, requireNewStoreSlug } from '../src/services/storeSlug.service.js';
 import { hashGuestOrderToken } from '../src/utils/orderAccessToken.js';
 import { accountingDay } from '../src/utils/accountingDay.js';
 import { parseTrustedProxies } from '../src/config/trustedProxies.js';
 const settleRevisionWrites = async () => (await import('../src/middleware/savedDataSync.js')).settleRevisionWrites();
 
+describe('Phase 10 managed offer and revision scope contracts', () => {
+  test('managed offer types remain saved drafts and cannot be activated as billed discounts', async () => {
+    const active = await Offer.create({ tenantId: ids.storeA, title: 'Legacy bundle', type: 'combo', isActive: true });
+    const list = await request(app).get('/api/v1/offers').set(auth(tokens.ownerA)).expect(200);
+    expect(list.body.data.offers.find((offer) => offer._id === String(active._id))).toMatchObject({ pricingAvailable: false });
+    await request(app).put('/api/v1/offers/' + active._id).set(auth(tokens.ownerA))
+      .send({ isActive: true }).expect(409);
+    expect((await Offer.findById(active._id)).isActive).toBe(true);
+    const draft = await request(app).post('/api/v1/offers').set(auth(tokens.ownerA))
+      .send({ title: 'Draft bundle', type: 'combo' }).expect(201);
+    expect(draft.body.data.offer.isActive).toBe(false);
+    await request(app).post('/api/v1/offers').set(auth(tokens.ownerA))
+      .send({ title: 'Wrong store', type: 'bulk', isActive: true }).expect(409);
+    expect(await Offer.countDocuments({ tenantId: ids.storeA })).toBe(2);
+  });
+
+  test('legacy managed offers cannot change customer or POS unit prices', async () => {
+    const { product, variant } = await createProduct({ retailPrice: 100, offerPrice: 90 });
+    await Offer.create({ tenantId: ids.storeA, title: 'Unpriced bundle', type: 'combo',
+      bundlePrice: 1, isActive: true, bundleItems: [{ productId: product._id, variantId: variant._id, quantity: 1 }] });
+    const customer = await request(app).post('/api/v1/storefront/store-alpha/orders')
+      .set(auth(tokens.customerA)).send(orderBody(product, variant)).expect(201);
+    const pos = await request(app).post('/api/v1/pos/order').set(auth(tokens.ownerA))
+      .send({ items: [{ productId: String(product._id), variantId: String(variant._id), qty: 1 }], paymentMethod: 'counter' }).expect(201);
+    expect(customer.body.data.order.items[0].price).toBe(90);
+    expect(pos.body.data.order.items[0].price).toBe(90);
+    expect((await Product.findById(product._id)).variants.id(variant._id).stock).toBe(18);
+    expect(await StockLedger.countDocuments({ productId: product._id })).toBe(2);
+  });
+
+  test('marketing and accounting writes advance tenant revisions without touching the platform scope', async () => {
+    const SyncRevision = mongoose.model('SyncRevision');
+    const before = await SyncRevision.findById('platform').lean();
+    await request(app).post('/api/v1/offers').set(auth(tokens.ownerA))
+      .send({ title: 'Draft only', type: 'festival_pack' }).expect(201);
+    const afterOffer = await SyncRevision.findById('tenant:' + ids.storeA).lean();
+    expect(afterOffer.versions.Offer).toBe(1);
+    expect(await SyncRevision.findById('platform').lean()).toEqual(before);
+    await request(app).post('/api/v1/coupons').set(auth(tokens.ownerA))
+      .send({ code: 'SCOPE10', type: 'flat', value: 5 }).expect(201);
+    const afterCoupon = await SyncRevision.findById('tenant:' + ids.storeA).lean();
+    expect(afterCoupon.versions.Coupon).toBe(1);
+    expect(await SyncRevision.findById('platform').lean()).toEqual(before);
+    expect(await SyncRevision.findById('tenant:' + ids.storeB).lean()).toBeNull();
+  });
+});
+
 const PASSWORD = 'CorrectHorse123!';
 const NEW_PASSWORD = 'NewCorrectHorse456!';
 const auth = (token) => ({ Authorization: `Bearer ${token}` });
 const nextTick = () => new Promise((resolve) => setImmediate(resolve));
+
+test('new storefront slugs are lowercase, hyphenated and do not collide with protected routes', () => {
+  expect(validNewStoreSlug('north-market-2')).toBe(true);
+  for (const slug of ['North-Market', 'north--market', '-north', 'north-', 'x', 'store', 'products', 'owner']) {
+    expect(validNewStoreSlug(slug), slug).toBe(false);
+    expect(() => requireNewStoreSlug(slug)).toThrow();
+  }
+  expect(publicStorePath('north-market-2')).toBe('/store/north-market-2');
+  expect(publicStorePath('products')).toBe('/s/products');
+});
 
 let replSet;
 let app;
@@ -185,6 +248,265 @@ beforeEach(async () => {
   await Promise.all(Object.values(mongoose.connection.collections).map((collection) => collection.deleteMany({})));
   await mongoose.connection.db.collection('mediaassets').deleteMany({});
   await fixture();
+});
+
+describe('Phase 08 protected permanent store deletion', () => {
+  const policyEnv = () => {
+    process.env.STORE_DELETION_ENABLED = 'true';
+    process.env.STORE_DELETION_RECOVERY_APPROVED = 'true';
+    process.env.STORE_DELETION_RETENTION_DAYS = '1';
+  };
+  const archive = async (id) => {
+    await Store.collection.updateOne({ _id: id }, { $set: {
+      administrativeStatus: 'archived', isActive: false,
+      updatedAt: new Date(Date.now() - 2 * 86400000),
+    } });
+  };
+  const route = () => `/api/v1/super-admin/stores/${ids.storeA}`;
+  const confirmed = () => ({ confirmStoreId: String(ids.storeA), password: PASSWORD });
+
+  test('preview reports exact impact, default policy block, retention and financial holds', async () => {
+    await archive(ids.storeA);
+    const blocked = await request(app).get(route() + '/deletion-preview').set(auth(tokens.superAdmin)).expect(200);
+    expect(blocked.body.data.storeId).toBe(String(ids.storeA));
+    expect(blocked.body.data.blockedBy).toContain('Retention and recovery policy approval is not configured; permanent deletion is disabled.');
+    await request(app).post(route() + '/permanent-deletion').set(auth(tokens.superAdmin)).send(confirmed()).expect(403);
+    policyEnv();
+    const priorNodeEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    await request(app).post(route() + '/permanent-deletion').set(auth(tokens.superAdmin)).send(confirmed()).expect(403);
+    process.env.NODE_ENV = priorNodeEnv;
+    await Supplier.create({ tenantId: ids.storeA, name: 'Retained supplier' });
+    const financial = await request(app).get(route() + '/deletion-preview').set(auth(tokens.superAdmin)).expect(200);
+    expect(financial.body.data.counts.suppliers).toBe(1);
+    expect(financial.body.data.eligible).toBe(false);
+    await request(app).post(route() + '/permanent-deletion').set(auth(tokens.superAdmin)).send(confirmed()).expect(409);
+    await Supplier.deleteMany({ tenantId: ids.storeA });
+    await Store.collection.updateOne({ _id: ids.storeA }, { $set: { updatedAt: new Date() } });
+    const young = await request(app).get(route() + '/deletion-preview').set(auth(tokens.superAdmin)).expect(200);
+    expect(young.body.data.blockedBy).toContain('Archive retention period has not elapsed.');
+    delete process.env.STORE_DELETION_ENABLED;
+    delete process.env.STORE_DELETION_RECOVERY_APPROVED;
+    delete process.env.STORE_DELETION_RETENTION_DAYS;
+  });
+
+  test('rejects other roles, wrong ID, and wrong password; deletes only one empty archived store', async () => {
+    policyEnv();
+    await archive(ids.storeA);
+    const alphaProduct = await Product.create({ tenantId: ids.storeA, name: 'Alpha only', variants: [{ name: 'one', unit: 'piece', retailPrice: 10, purchasePrice: 5, stock: 1 }] });
+    const betaProduct = await Product.create({ tenantId: ids.storeB, name: 'Beta only', variants: [{ name: 'one', unit: 'piece', retailPrice: 10, purchasePrice: 5, stock: 1 }] });
+    await User.updateOne({ _id: ids.customerA }, { $set: { favoriteProductIds: [alphaProduct._id, betaProduct._id] } });
+    await CustomerProfile.create([
+      { userId: ids.customerA, storeId: ids.storeA, favoriteProductIds: [alphaProduct._id] },
+      { userId: ids.customerA, storeId: ids.storeB, favoriteProductIds: [betaProduct._id] },
+    ]);
+    const alphaMedia = path.join(sourceUploads, 'public', String(ids.storeA), 'alpha.webp');
+    const betaMedia = path.join(sourceUploads, 'public', String(ids.storeB), 'beta.webp');
+    await mkdir(path.dirname(alphaMedia), { recursive: true });
+    await mkdir(path.dirname(betaMedia), { recursive: true });
+    await writeFile(alphaMedia, 'alpha-file');
+    await writeFile(betaMedia, 'beta-file');
+    const sibling = await Store.collection.findOne({ _id: ids.storeB });
+    const siblingProducts = await Product.collection.find({ tenantId: ids.storeB }).toArray();
+    const siblingRows = {};
+    for (const collection of await mongoose.connection.db.listCollections({}, { nameOnly: true }).toArray()) {
+      siblingRows[collection.name] = await mongoose.connection.db.collection(collection.name)
+        .find({ $or: [{ tenantId: ids.storeB }, { storeId: ids.storeB }] }).sort({ _id: 1 }).toArray();
+    }
+    await request(app).get(route() + '/deletion-preview').set(auth(tokens.ownerA)).expect(403);
+    await request(app).post(route() + '/permanent-deletion').set(auth(tokens.ownerA)).send(confirmed()).expect(403);
+    await request(app).post(route() + '/permanent-deletion').set(auth(tokens.superAdmin))
+      .send({ ...confirmed(), confirmStoreId: String(ids.storeB) }).expect(400);
+    await request(app).post(route() + '/permanent-deletion').set(auth(tokens.superAdmin))
+      .send({ ...confirmed(), password: 'wrong' }).expect(403);
+    const preview = await request(app).get(route() + '/deletion-preview').set(auth(tokens.superAdmin)).expect(200);
+    expect(preview.body.data.eligible).toBe(true);
+    expect(preview.body.data.counts.products).toBe(1);
+    expect(preview.body.data.counts.media).toBe(1);
+    const result = await request(app).post(route() + '/permanent-deletion').set(auth(tokens.superAdmin))
+      .send(confirmed()).expect(200);
+    expect(result.body.data.status).toBe('complete');
+    expect(await Store.findById(ids.storeA)).toBeNull();
+    expect(await Product.countDocuments({ tenantId: ids.storeA })).toBe(0);
+    expect(await StoreSlug.exists({ slug: 'store-alpha', storeId: ids.storeA })).toBeTruthy();
+    expect(await Store.collection.findOne({ _id: ids.storeB })).toEqual(sibling);
+    expect(await Product.collection.find({ tenantId: ids.storeB }).toArray()).toEqual(siblingProducts);
+    for (const [name, before] of Object.entries(siblingRows)) {
+      expect(await mongoose.connection.db.collection(name)
+        .find({ $or: [{ tenantId: ids.storeB }, { storeId: ids.storeB }] }).sort({ _id: 1 }).toArray(), name).toEqual(before);
+    }
+    await expect(readFile(alphaMedia)).rejects.toMatchObject({ code: 'ENOENT' });
+    expect(await readFile(betaMedia, 'utf8')).toBe('beta-file');
+    expect(await User.findById(ids.ownerA)).toBeTruthy();
+    expect((await User.findById(ids.ownerA)).isActive).toBe(true);
+    expect(await User.findById(ids.customerA)).toBeTruthy();
+    expect((await User.findById(ids.customerA)).favoriteProductIds.map(String)).toEqual([String(betaProduct._id)]);
+    expect(await CustomerProfile.exists({ userId: ids.customerA, storeId: ids.storeA })).toBeNull();
+    expect(await CustomerProfile.exists({ userId: ids.customerA, storeId: ids.storeB })).toBeTruthy();
+    expect(await StoreDeletion.findById(ids.storeA)).toMatchObject({ state: 'complete' });
+    const sessions = mongoose.connection.collection('refreshtokens');
+    expect(await sessions.countDocuments({ userId: { $in: [ids.ownerA, ids.customerA] }, isRevoked: false })).toBe(0);
+    expect(await sessions.countDocuments({ userId: { $in: [ids.ownerB, ids.customerB, ids.superAdmin] }, isRevoked: false })).toBe(3);
+    const status = await request(app).get(route() + '/deletion-preview').set(auth(tokens.superAdmin)).expect(200);
+    expect(status.body.data.status).toBe('complete');
+    await request(app).get('/api/v1/auth/me').set(auth(tokens.ownerA)).expect(401);
+    const { restoreTenantBackup } = await import('../src/services/backupRestore.js');
+    await expect(restoreTenantBackup(mongoose.connection.getClient(), {
+      databaseName: 'smart_kirana_restore_deleted_probe', uploadsDirectory: sourceUploads,
+      archive: {}, expectedTenantId: String(ids.storeA), sourceDatabaseName: mongoose.connection.name,
+    })).rejects.toThrow('Deleted store tombstone prevents recovery archive replay.');
+    delete process.env.STORE_DELETION_ENABLED;
+    delete process.env.STORE_DELETION_RECOVERY_APPROVED;
+    delete process.env.STORE_DELETION_RETENTION_DAYS;
+  });
+
+  test('retry resumes a persisted interrupted job and remains idempotent', async () => {
+    policyEnv();
+    await archive(ids.storeA);
+    await Product.create({ tenantId: ids.storeA, name: 'Interrupted', variants: [{ name: 'one', unit: 'piece', retailPrice: 10, purchasePrice: 5, stock: 1 }] });
+    const failure = vi.spyOn(Product, 'deleteMany').mockRejectedValueOnce(new Error('simulated interruption'));
+    await request(app).post(route() + '/permanent-deletion').set(auth(tokens.superAdmin)).send(confirmed()).expect(500);
+    failure.mockRestore();
+    expect(await StoreDeletion.findById(ids.storeA)).toMatchObject({ state: 'failed', step: 1 });
+    expect(await Store.findById(ids.storeA)).toBeTruthy();
+    await request(app).post(route() + '/permanent-deletion/retry').set(auth(tokens.superAdmin)).send(confirmed()).expect(200);
+    expect(await Product.countDocuments({ tenantId: ids.storeA })).toBe(0);
+    const again = await request(app).post(route() + '/permanent-deletion/retry')
+      .set(auth(tokens.superAdmin)).send(confirmed()).expect(200);
+    expect(again.body.data.status).toBe('complete');
+    expect(await AuditLog.countDocuments({ tenantId: ids.storeA, action: 'store_permanent_deletion_started' })).toBe(1);
+    expect(await AuditLog.countDocuments({ tenantId: ids.storeA, action: 'store_permanent_deletion_completed' })).toBe(1);
+    expect(await Store.findById(ids.storeB)).toBeTruthy();
+    delete process.env.STORE_DELETION_ENABLED;
+    delete process.env.STORE_DELETION_RECOVERY_APPROVED;
+    delete process.env.STORE_DELETION_RETENTION_DAYS;
+  });
+});
+
+describe('Phase 06 common customer identity', () => {
+  test('one verified customer keeps store profiles, sessions, orders and addresses isolated', async () => {
+    const alpha = '/api/v1/storefront/store-alpha';
+    const beta = '/api/v1/storefront/store-beta';
+    const first = await request(app).post(alpha + '/auth/login')
+      .send({ phone: '9876543211', password: PASSWORD }).expect(200);
+    const alphaToken = first.body.data.accessToken;
+    await request(app).post(alpha + '/customer/addresses').set(auth(alphaToken))
+      .send({ line1: 'Alpha Lane', city: 'Pune' }).expect(200);
+    const joined = await request(app).post(beta + '/auth/login')
+      .send({ phone: '9876543211', password: PASSWORD }).expect(200);
+    expect(joined.body.data.user._id).toBe(String(ids.customerA));
+    expect(joined.body.data.user.tenantId).toBe(String(ids.storeB));
+    const betaToken = joined.body.data.accessToken;
+    const productA = await createProduct({ tenantId: ids.storeA });
+    const productB = await createProduct({ tenantId: ids.storeB });
+    await request(app).post(alpha + '/customer/favorites').set(auth(alphaToken))
+      .send({ productId: String(productA.product._id) }).expect(200);
+    expect((await request(app).get(beta + '/customer/favorites').set(auth(betaToken)).expect(200))
+      .body.data.products).toEqual([]);
+    await request(app).post(beta + '/customer/favorites').set(auth(betaToken))
+      .send({ productId: String(productB.product._id) }).expect(200);
+    const betaExport = await request(app).get('/api/v1/backup/customers')
+      .set(auth(tokens.ownerB)).expect(200);
+    const exported = betaExport.body.customers.find((row) => row._id === String(ids.customerA));
+    expect(exported.favoriteProductIds).toEqual([String(productB.product._id)]);
+    expect(exported.favoriteProductIds).not.toContain(String(productA.product._id));
+    const betaProfile = await request(app).get(beta + '/customer/profile').set(auth(betaToken)).expect(200);
+    expect(betaProfile.body.data.user.savedAddresses).toEqual([]);
+    await request(app).post(beta + '/customer/addresses').set(auth(betaToken))
+      .send({ line1: 'Beta Lane', city: 'Delhi' }).expect(200);
+    const alphaProfile = await request(app).get(alpha + '/customer/profile').set(auth(alphaToken)).expect(200);
+    expect(alphaProfile.body.data.user.savedAddresses[0].line1).toBe('Alpha Lane');
+    expect((await request(app).get(beta + '/customer/profile').set(auth(betaToken))).body.data.user.savedAddresses[0].line1)
+      .toBe('Beta Lane');
+    const genericProfile = await request(app).get('/api/v1/users/profile').set(auth(betaToken)).expect(200);
+    expect(genericProfile.body.data.user.tenantId).toBe(String(ids.storeB));
+    expect(genericProfile.body.data.user.savedAddresses[0].line1).toBe('Beta Lane');
+    await request(app).get(alpha + '/customer/profile').set(auth(betaToken)).expect(403);
+    await request(app).get(beta + '/customer/profile').set(auth(tokens.ownerB)).expect(403);
+    const selected = await request(app).post('/api/v1/auth/select-store').set(auth(alphaToken))
+      .send({ storeId: String(ids.storeB) }).expect(200);
+    expect(selected.body.data.user.savedAddresses[0].line1).toBe('Beta Lane');
+    const orderA = await request(app).post(alpha + '/orders').set(auth(alphaToken))
+      .send(orderBody(productA.product, productA.variant, { body: { orderType: 'self_pickup', paymentMethod: 'cash_on_pickup', deliveryArea: undefined } })).expect(201);
+    const orderB = await request(app).post(beta + '/orders').set(auth(betaToken))
+      .send(orderBody(productB.product, productB.variant, { body: { orderType: 'self_pickup', paymentMethod: 'cash_on_pickup', deliveryArea: undefined } })).expect(201);
+    expect((await request(app).get(alpha + '/orders').set(auth(alphaToken)).expect(200)).body.data
+      .map((order) => order._id)).toEqual([orderA.body.data.order._id]);
+    expect((await request(app).get(beta + '/orders').set(auth(betaToken)).expect(200)).body.data
+      .map((order) => order._id)).toEqual([orderB.body.data.order._id]);
+    await request(app).get(beta + '/orders/' + orderA.body.data.order._id).set(auth(betaToken)).expect(404);
+    await request(app).get(beta + '/admin/orders/' + orderA.body.data.order._id)
+      .set(auth(tokens.ownerB)).expect(404);
+    await request(app).get(alpha + '/admin/orders/' + orderB.body.data.order._id)
+      .set(auth(tokens.ownerA)).expect(404);
+    expect(await CustomerProfile.countDocuments({ userId: ids.customerA })).toBe(2);
+  });
+
+  test('legacy duplicates are reported and never merged by phone', async () => {
+    await User.collection.insertOne({ _id: new mongoose.Types.ObjectId(), name: 'Other legacy customer',
+      phone: '9876543211', password: await bcrypt.hash('DifferentPassword123!', 4), role: 'customer',
+      tenantId: ids.storeB, isActive: true, tokenVersion: 0 });
+    const report = await customerIdentityDryRun();
+    expect(report.ambiguous).toHaveLength(1);
+    expect(report.ambiguous[0].userIds).toContain(String(ids.customerA));
+    await request(app).post('/api/v1/storefront/store-beta/auth/login')
+      .send({ phone: '9876543211', password: PASSWORD }).expect(409);
+    expect(await CustomerProfile.countDocuments({ userId: ids.customerA, storeId: ids.storeB })).toBe(0);
+  });
+
+  test('new registration reuses a password-proven ID and password recovery revokes the old session', async () => {
+    const phone = '9876543267';
+    const alpha = '/api/v1/storefront/store-alpha';
+    const beta = '/api/v1/storefront/store-beta';
+    const created = await request(app).post(alpha + '/auth/register')
+      .send({ name: 'New Shopper', phone, password: PASSWORD }).expect(201);
+    const joined = await request(app).post(beta + '/auth/register')
+      .send({ name: 'New Shopper', phone, password: PASSWORD }).expect(201);
+    expect(joined.body.data.user._id).toBe(created.body.data.user._id);
+    expect(await User.countDocuments({ phone })).toBe(1);
+    const changed = await request(app).patch('/api/v1/auth/update-password')
+      .set(auth(joined.body.data.accessToken))
+      .send({ currentPassword: PASSWORD, newPassword: NEW_PASSWORD }).expect(200);
+    await request(app).get(beta + '/customer/profile').set(auth(joined.body.data.accessToken)).expect(401);
+    await request(app).post(alpha + '/auth/login')
+      .send({ phone, password: PASSWORD }).expect(401);
+    await request(app).post(alpha + '/auth/login')
+      .send({ phone, password: NEW_PASSWORD }).expect(200);
+    await request(app).post('/api/v1/auth/logout').set('Cookie', getCookie(changed)).expect(200);
+    await User.updateOne({ _id: created.body.data.user._id }, { $set: { isActive: false } });
+    await request(app).post(beta + '/auth/register')
+      .send({ name: 'New Shopper', phone, password: NEW_PASSWORD }).expect(403);
+  });
+
+  test('a store recovery archive includes its linked profile without foreign store fields', async () => {
+    await request(app).post('/api/v1/storefront/store-beta/auth/login')
+      .send({ phone: '9876543211', password: PASSWORD }).expect(200);
+    await User.updateOne({ _id: ids.customerA }, { $set: { savedAddresses: [{ line1: 'Private Alpha', city: 'Pune' }] } });
+    const { captureTenantBackup } = await import('../src/services/tenantBackup.service.js');
+    const { validateRecoveryArchive, restoreTenantBackup } = await import('../src/services/backupRestore.js');
+    const archive = await captureTenantBackup(String(ids.storeB));
+    expect(archive.data.customerProfiles).toHaveLength(1);
+    const linked = archive.data.users.find((row) => row._id.$oid === String(ids.customerA));
+    expect(linked.tenantId.$oid).toBe(String(ids.storeB));
+    expect(linked.savedAddresses).toEqual([]);
+    expect(validateRecoveryArchive(archive, String(ids.storeB)).discrepancies).toEqual([]);
+    const legacyArchive = structuredClone(archive);
+    delete legacyArchive.data.customerProfiles;
+    delete legacyArchive.counts.customerProfiles;
+    delete legacyArchive.manifest.collections.customerProfiles;
+    expect(validateRecoveryArchive(legacyArchive, String(ids.storeB)).discrepancies).toEqual([]);
+    const restored = await restoreTenantBackup(mongoose.connection.getClient(), {
+      databaseName: 'smart_kirana_restore_phase06',
+      uploadsDirectory: path.join(backupTestRoot, 'phase06-uploads'),
+      archive, expectedTenantId: String(ids.storeB),
+      sourceDatabaseName: mongoose.connection.db.databaseName,
+    });
+    expect(restored.reconciliation.after.discrepancies).toEqual([]);
+    const recoveredProfile = await mongoose.connection.getClient()
+      .db('smart_kirana_restore_phase06').collection('customerprofiles')
+      .findOne({ userId: ids.customerA, storeId: ids.storeB });
+    expect(recoveredProfile).toBeTruthy();
+  });
 });
 
 describe('Phase 2 additive organization foundation', () => {
@@ -398,7 +720,7 @@ describe('Phase 2 additive organization foundation', () => {
     const list = await request(app).get('/api/v1/auth/my-stores').set(auth(tokens.ownerA)).expect(200);
     expect(list.body.data.stores.map((store) => store.slug).sort()).toEqual(['owner-sibling', 'store-alpha']);
     expect(list.body.data.quota).toMatchObject([{ used: 2, maxStores: 2 }]);
-    expect(list.body.data.stores.find((store) => store.slug === 'owner-sibling').publicUrl).toBe('/s/owner-sibling');
+    expect(list.body.data.stores.find((store) => store.slug === 'owner-sibling').publicUrl).toBe('/store/owner-sibling');
     const foreign = await request(app).get('/api/v1/auth/my-stores').set(auth(tokens.ownerB)).expect(200);
     expect(foreign.body.data.stores.map((store) => store.slug)).toEqual(['store-beta']);
     await request(app).get('/api/v1/auth/my-stores').set(auth(tokens.staff)).expect(403);
@@ -1095,6 +1417,17 @@ describe('authentication and authorization', () => {
     expect(duplicate.status).toBe(409);
     expect(duplicate.body.message).toBe('Store URL is already taken.');
     expect(await User.exists({ email: 'another-owner@example.com' })).toBeNull();
+
+    const reserved = await request(app).post('/api/v1/auth/register').send({
+      ...registration, email: 'reserved-owner@example.com', storeSlug: 'products',
+    });
+    expect(reserved.status).toBe(400);
+    await Store.deleteOne({ _id: created.body.data.store._id });
+    const reused = await request(app).post('/api/v1/auth/register').send({
+      ...registration, email: 'reused-owner@example.com',
+    });
+    expect(reused.status).toBe(409);
+    expect(await User.exists({ email: 'reused-owner@example.com' })).toBeNull();
   });
 
   test('rejects invalid login without creating a session', async () => {
@@ -3756,6 +4089,29 @@ describe('store business dates', () => {
 });
 
 describe('POS pricing and transaction safety', () => {
+  test('bills multiple tenant products in request order with server prices and exact stock movements', async () => {
+    const first = await createProduct({ name: 'First pack', stock: 5 });
+    const second = await createProduct({ name: 'Second pack', stock: 7 });
+    const foreign = await createProduct({ tenantId: ids.storeB, name: 'Foreign pack', stock: 9 });
+    const items = [second, first].map(({ product, variant }) => ({
+      productId: String(product._id), variantId: String(variant._id), qty: 2,
+    }));
+    const sale = await request(app).post('/api/v1/pos/order').set(auth(tokens.staff))
+      .send({ items, paymentMethod: 'counter' }).expect(201);
+    expect(sale.body.data.order.items.map(({ productId }) => productId)).toEqual(items.map(({ productId }) => productId));
+    expect(sale.body.data.order.items.map(({ price }) => price)).toEqual([90, 90]);
+    expect(sale.body.data.order.pricing.grandTotal).toBe(360);
+    expect((await Product.findById(first.product._id)).variants.id(first.variant._id).stock).toBe(3);
+    expect((await Product.findById(second.product._id)).variants.id(second.variant._id).stock).toBe(5);
+    expect(await StockLedger.countDocuments({ tenantId: ids.storeA, referenceId: sale.body.data.order._id })).toBe(2);
+    await request(app).post('/api/v1/pos/order').set(auth(tokens.staff)).send({
+      items: [...items, { productId: String(foreign.product._id), variantId: String(foreign.variant._id), qty: 1 }],
+      paymentMethod: 'counter',
+    }).expect(404);
+    expect((await Product.findById(first.product._id)).variants.id(first.variant._id).stock).toBe(3);
+    expect((await Product.findById(foreign.product._id)).variants.id(foreign.variant._id).stock).toBe(9);
+  });
+
   test('uses server pricing and rejects unauthorized price and discount manipulation', async () => {
     const { product, variant } = await createProduct({ stock: 10 });
     const base = { items: [{ productId: product._id.toString(), variantId: variant._id.toString(), qty: 1 }], paymentMethod: 'counter', saleType: 'instant' };

@@ -1,6 +1,8 @@
 import crypto from 'node:crypto';
 import Organization from '../models/Organization.js';
 import Store from '../models/Store.js';
+import StoreSlug from '../models/StoreSlug.js';
+import { requireNewStoreSlug } from '../services/storeSlug.service.js';
 import StoreRequest from '../models/StoreRequest.js';
 import User from '../models/User.js';
 import Notification from '../models/Notification.js';
@@ -23,6 +25,7 @@ export const getOwnerRequests = asyncHandler(async (req, res) => {
 });
 
 export const createOwnerRequest = asyncHandler(async (req, res, next) => {
+  requireNewStoreSlug(req.body.proposedSlug);
   const organization = await ownerOrganization(req.user, req.body.organizationId);
   if (!organization || organization.status !== 'active' || !organization.mayRequestStores) {
     return next(new AppError('Additional store requests are not allowed for this organization.', 403));
@@ -37,7 +40,10 @@ export const createOwnerRequest = asyncHandler(async (req, res, next) => {
   }
   try {
     const request = await runInTransaction(async (session) => {
-      if (await Store.exists({ slug: req.body.proposedSlug }).session(session)) throw new AppError('Store slug is already in use.', 409);
+      if (await Store.exists({ slug: req.body.proposedSlug }).session(session) ||
+          await StoreSlug.exists({ slug: req.body.proposedSlug }).session(session)) {
+        throw new AppError('Store slug is already in use.', 409);
+      }
       const [record] = await StoreRequest.create([{ organizationId: organization._id,
         ownerUserId: req.user._id, storeName: req.body.storeName, proposedSlug: req.body.proposedSlug,
         address: req.body.address, contact: req.body.contact, idempotencyKey: key }], { session });

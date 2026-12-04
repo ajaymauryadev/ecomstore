@@ -1,4 +1,6 @@
 import User from '../models/User.js';
+import { claimStoreSlug, requireNewStoreSlug, publicStorePath } from '../services/storeSlug.service.js';
+import { customerProfile, hasCustomerStore, scopedCustomer } from '../services/customerProfile.service.js';
 import crypto from 'crypto';
 import Store from '../models/Store.js';
 import Organization from '../models/Organization.js';
@@ -58,6 +60,7 @@ export const register = asyncHandler(async (req, res, next) => {
   if (!storeName || !storeSlug) {
     return next(new AppError('Store name and slug are required.', 400));
   }
+  requireNewStoreSlug(storeSlug);
 
   const slugTaken = await Store.findOne({ slug: storeSlug.toLowerCase() });
   if (slugTaken) return next(new AppError('Store URL is already taken.', 409));
@@ -67,6 +70,7 @@ export const register = asyncHandler(async (req, res, next) => {
       name: storeName,
       slug: storeSlug.toLowerCase(),
     }], { session });
+    await claimStoreSlug(store.slug, store._id, session);
 
     const [user] = await User.create([{
       name, email, password, phone, role: 'store_owner', tenantId: store._id,
@@ -179,7 +183,7 @@ export const refreshToken = asyncHandler(async (req, res, next) => {
       return { failure: 'Store membership is unavailable.', statusCode: 403, preserveCookie: true };
     }
     let selectedId = requestedStoreId || user.tenantId;
-    if (user.role === 'customer' && requestedStoreId && requestedStoreId !== String(user.tenantId)) {
+    if (user.role === 'customer' && requestedStoreId && !await hasCustomerStore(user, requestedStoreId)) {
       return { failure: 'Store membership is unavailable.', statusCode: 403, preserveCookie: true };
     }
     const access = /^Bearer ([^\s]+)$/i.exec(req.get('authorization') ?? '');
@@ -194,7 +198,8 @@ export const refreshToken = asyncHandler(async (req, res, next) => {
     }
     let store = null;
     if (selectedId) {
-      store = user.role === 'customer' ? await Store.findById(user.tenantId).session(session)
+      store = user.role === 'customer' && await hasCustomerStore(user, selectedId)
+        ? await Store.findById(selectedId).session(session)
         : await authorizedStore(user, selectedId, session);
       const decision = store && await evaluateStoredPolicy(store, { activity: 'read' });
       if (!store || !decision.allowed) {
@@ -212,7 +217,9 @@ export const refreshToken = asyncHandler(async (req, res, next) => {
     stored.replacedByTokenHash = hashToken(tokens.refreshToken);
     await stored.save({ session });
     await saveRefreshToken(user._id, tokens.refreshToken, req, session, stored.sessionId);
-    return { user, store, rememberMe, ...tokens };
+    const profile = user.role === 'customer' && store
+      ? await customerProfile(user, store._id, { create: true, session }) : null;
+    return { user, store, profile, rememberMe, ...tokens };
   });
 
   if (result.failure) {
@@ -223,7 +230,9 @@ export const refreshToken = asyncHandler(async (req, res, next) => {
   }
 
   setRefreshCookie(res, result.refreshToken, { rememberMe: result.rememberMe });
-  sendSuccess(res, { user: sanitizeUser(result.user), accessToken: result.accessToken, store: authStore(result.store) });
+  sendSuccess(res, { user: result.user.role === 'customer' && result.store
+    ? scopedCustomer(result.user, result.store._id, result.profile) : sanitizeUser(result.user),
+  accessToken: result.accessToken, store: authStore(result.store) });
 });
 
 export const logout = asyncHandler(async (req, res) => {
@@ -246,11 +255,14 @@ export const getMe = asyncHandler(async (req, res) => {
     store = await Store.findById(req.tenantId).select('name slug branding settings subscription');
   }
   if (store) await scopeUserToStore(user, store);
-  sendSuccess(res, { user, store });
+  const profile = user.role === 'customer' && store
+    ? await customerProfile(user, store._id, { create: true }) : null;
+  sendSuccess(res, { user: profile ? scopedCustomer(user, store._id, profile) : user, store });
 });
 
 export const selectStore = asyncHandler(async (req, res, next) => {
-  const store = await authorizedStore(req.user, req.body.storeId);
+  const store = req.user.role === 'customer' && await hasCustomerStore(req.user, req.body.storeId)
+    ? await Store.findById(req.body.storeId) : await authorizedStore(req.user, req.body.storeId);
   if (!store) return next(new AppError('Store membership is unavailable.', 403));
   const decision = await evaluateStoredPolicy(store, { activity: 'read' });
   if (!decision.allowed) return next(new AppError(decision.reason, decision.status));
@@ -265,7 +277,9 @@ export const selectStore = asyncHandler(async (req, res, next) => {
     tokenVersion: Number(user.tokenVersion || 0), tokenId: crypto.randomUUID(),
     sessionId: claims.sessionId,
   });
-  sendSuccess(res, { user: sanitizeUser(user), store: authStore(store), accessToken });
+  const profile = user.role === 'customer' ? await customerProfile(user, store._id, { create: true }) : null;
+  sendSuccess(res, { user: profile ? scopedCustomer(user, store._id, profile) : sanitizeUser(user),
+    store: authStore(store), accessToken });
 });
 
 export const getOwnerStores = asyncHandler(async (req, res, next) => {
@@ -293,7 +307,7 @@ export const getOwnerStores = asyncHandler(async (req, res, next) => {
       (store.administrativeStatus ?? 'active') !== 'active' ? 'suspended'
       : subscriptionValid ? 'active' : 'expired';
     return { _id: store._id, name: store.name, slug: store.slug, branding: store.branding,
-      publicUrl: `/s/${store.slug}`, status, subscription: {
+      publicUrl: publicStorePath(store.slug), status, subscription: {
         plan: store.subscription?.plan, expiresAt: store.subscription?.expiresAt,
         lifetimeFree: store.subscription?.lifetimeFree === true, valid: Boolean(subscriptionValid),
       }, organization: { name: organization?.name ?? store.name, status: organization?.status ?? 'active' } };
@@ -327,5 +341,8 @@ export const updatePassword = asyncHandler(async (req, res, next) => {
   disconnectUserSockets(user._id);
 
   if (req.store) await scopeUserToStore(user, req.store);
-  sendSuccess(res, { user: sanitizeUser(user), store: authStore(req.store), accessToken });
+  const profile = user.role === 'customer' && req.store
+    ? await customerProfile(user, req.store._id, { create: true }) : null;
+  sendSuccess(res, { user: profile ? scopedCustomer(user, req.store._id, profile) : sanitizeUser(user),
+    store: authStore(req.store), accessToken });
 });

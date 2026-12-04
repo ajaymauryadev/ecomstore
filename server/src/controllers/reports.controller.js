@@ -6,7 +6,6 @@ import Supplier from '../models/Supplier.js';
 import UdharCustomer from '../models/UdharCustomer.js';
 import StockLedger from '../models/StockLedger.js';
 import Product from '../models/Product.js';
-import Category from '../models/Category.js';
 import Return from '../models/Return.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess, sendPaginated } from '../utils/response.js';

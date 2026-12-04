@@ -5,6 +5,7 @@ import { AppError } from '../utils/AppError.js';
 import { sendSuccess } from '../utils/response.js';
 import { fromMinorUnits, toMinorUnits } from '../utils/money.js';
 import { parsePagination } from '../utils/query.js';
+import { runInTransaction } from '../utils/transaction.js';
 
 const WRITABLE_FIELDS = Object.freeze([
   'title', 'description', 'type', 'image', 'bundleItems', 'bundlePrice',
@@ -60,34 +61,40 @@ export const getOffers = asyncHandler(async (req, res) => {
     Offer.find(filter).sort({ displayOrder: 1, createdAt: -1, _id: 1 }).skip(skip).limit(limit).lean(),
     Offer.countDocuments(filter),
   ]);
-  sendSuccess(res, { offers }, 200, { meta: { total, page, limit, totalPages: Math.ceil(total / limit) } });
+  sendSuccess(res, { offers: offers.map((offer) => ({ ...offer, pricingAvailable: false })) }, 200,
+    { meta: { total, page, limit, totalPages: Math.ceil(total / limit) } });
 });
 
 export const createOffer = asyncHandler(async (req, res) => {
   const payload = offerPayload(req.body);
+  if (payload.isActive === true) throw new AppError('Managed offer pricing is unavailable. Save this offer as inactive.', 409);
+  payload.isActive = false;
   await validateProductReferences(payload, req.tenantId);
-  const offer = await Offer.create({ ...payload, tenantId: req.tenantId });
+  const offer = await runInTransaction(async (session) => (await Offer.create(
+    [{ ...payload, tenantId: req.tenantId }], { session }))[0], { req });
   sendSuccess(res, { offer }, 201);
 });
 
 export const updateOffer = asyncHandler(async (req, res, next) => {
   const payload = offerPayload(req.body);
+  if (payload.isActive === true) throw new AppError('Managed offer pricing is unavailable. Save this offer as inactive.', 409);
+  payload.isActive = false;
   await validateProductReferences(payload, req.tenantId);
-  const offer = await Offer.findOneAndUpdate(
+  const offer = await runInTransaction((session) => Offer.findOneAndUpdate(
     { _id: req.params.id, tenantId: req.tenantId },
     { $set: payload },
-    { new: true, runValidators: true }
-  );
+    { new: true, runValidators: true, session }
+  ), { req });
   if (!offer) return next(new AppError('Offer not found.', 404));
   sendSuccess(res, { offer });
 });
 
 export const deleteOffer = asyncHandler(async (req, res, next) => {
-  const offer = await Offer.findOneAndUpdate(
+  const offer = await runInTransaction((session) => Offer.findOneAndUpdate(
     { _id: req.params.id, tenantId: req.tenantId },
     { $set: { isActive: false } },
-    { new: true }
-  );
+    { new: true, session }
+  ), { req });
   if (!offer) return next(new AppError('Offer not found.', 404));
   sendSuccess(res, { offer, message: 'Offer deactivated.' });
 });

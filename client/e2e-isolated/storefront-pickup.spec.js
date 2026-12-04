@@ -222,7 +222,7 @@ test('owner uploads a payment QR and UPI ID used by checkout and order tracking'
   await page.getByLabel('Email Address').fill(email);
   await page.locator('input[name="password"]').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page).toHaveURL(/\/store\/dashboard$/);
+  await expect(page).toHaveURL(storefront.origin + '/owner/stores/' + store.slug + '/dashboard');
   await page.goto(storefront.origin + '/store/settings');
   await page.getByRole('button', { name: 'Payments', exact: true }).click();
   await page.getByLabel('UPI ID', { exact: true }).fill('6394746719@ybl');
@@ -280,7 +280,7 @@ test('a product image is saved locally and renders for shoppers in a fresh brows
   await page.getByLabel('Email Address').fill(email);
   await page.locator('input[name="password"]').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page).toHaveURL(/\/store\/dashboard$/);
+  await expect(page).toHaveURL(storefront.origin + '/owner/stores/' + store.slug + '/dashboard');
   await page.goto(storefront.origin + '/store/products/' + product._id + '/edit');
 
   const png = await page.evaluate(() => {

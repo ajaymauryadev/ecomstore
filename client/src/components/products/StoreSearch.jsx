@@ -1,3 +1,4 @@
+import { publicStoreRoot, publicProductPath } from '../../constants/routes';
 import { useRef, useState } from 'react';
 import { ArrowRight, Search, ShoppingBag, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -44,14 +45,14 @@ export default function StoreSearch({ value, onChange, onClear, onSubmit, storeS
       <div className="search-results-heading"><span>Quick search</span><span>↵ to see all</span></div>
       {pending ? <div role="status" className="search-feedback">Searching your store…</div> : isError ? <p role="status" className="search-feedback">Suggestions unavailable. Press Enter to search.</p> : <>
         {categories.length > 0 && <div className="search-category-matches">{categories.map((category) => <Link key={category._id}
-          to={`/s/${storeSlug}/categories?cat=${encodeURIComponent(category._id)}`} onClick={() => setOpen(false)} aria-label={`Browse category ${category.name}`}>
+          to={`${publicStoreRoot(storeSlug)}/categories?cat=${encodeURIComponent(category._id)}`} onClick={() => setOpen(false)} aria-label={`Browse category ${category.name}`}>
           <span aria-hidden="true">{category.emoji || '📦'}</span>{category.name}<ArrowRight size={13} aria-hidden="true" />
         </Link>)}</div>}
         {products.map((product) => {
           const active = product.variants?.filter((variant) => variant.isActive) || [];
           const variant = active.find((item) => item.stock > 0) || active[0];
           const image = product.mainImage?.startsWith('/') ? `${API_BASE}${product.mainImage}` : product.mainImage;
-          return <Link key={product._id} to={`/s/${storeSlug}/p/${product._id}`} onClick={() => setOpen(false)}
+          return <Link key={product._id} to={publicProductPath(storeSlug, product._id)} onClick={() => setOpen(false)}
             aria-label={`Open product ${product.name}`} className="search-product-match">
             <span className="search-product-image">{image ? <img src={image} alt="" /> : <ShoppingBag size={20} aria-hidden="true" />}</span>
             <span><strong>{product.name}</strong><small>{product.brand || product.categoryId?.name || variant?.name}</small></span>

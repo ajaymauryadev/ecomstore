@@ -1,0 +1,896 @@
+{
+  "conditions": {
+    "browser": "140.0.7339.16",
+    "viewport": "1365x768",
+    "contextsPerRoute": 1,
+    "fixtureProducts": 61,
+    "serviceWorkers": "blocked for route comparison",
+    "fontCSS": "empty local stub",
+    "network": "loopback",
+    "cache": "fresh context then same-page reload",
+    "heap": "CDP JSHeapUsedSize after collectGarbage",
+    "bytes": "CDP encodedDataLength including headers"
+  },
+  "samples": [
+    {
+      "route": "public",
+      "sample": 0,
+      "coldMs": 936.4346999999998,
+      "warmMs": 501.54110000000037,
+      "coldHeap": 5827856,
+      "warmHeap": 6163192,
+      "cold": {
+        "requests": 19,
+        "apiRequests": 3,
+        "bytes": 226004
+      },
+      "warm": {
+        "requests": 19,
+        "apiRequests": 3,
+        "bytes": 226004
+      },
+      "traffic": [
+        {
+          "arm": "cold",
+          "path": "/s/phase11-measured",
+          "bytes": 1052
+        },
+        {
+          "arm": "cold",
+          "path": "/startup.css",
+          "bytes": 858
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/index-BtVWmtz5.js",
+          "bytes": 90433
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 17126
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 57365
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 8703
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/index-DVsFF1YQ.css",
+          "bytes": 19720
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/CustomerLayout-CD2N4prH.js",
+          "bytes": 6120
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/useDebouncedValue-CiSmTs1T.js",
+          "bytes": 528
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/useCart-ULZgAV0z.js",
+          "bytes": 1281
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/formatters-BbYLNLDx.js",
+          "bytes": 1026
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/useInfiniteProducts-TJpRoGfD.js",
+          "bytes": 1761
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/CustomerLayout-BRLLm_Bt.css",
+          "bytes": 4113
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/storefront/phase11-measured",
+          "bytes": 1548
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/StoreFront-DW13uiSx.js",
+          "bytes": 9183
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/useSavedSearchParams-kYsT0Z1t.js",
+          "bytes": 666
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/StoreFront-D3lhw2Xf.css",
+          "bytes": 1718
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/storefront/phase11-measured/products",
+          "bytes": 1686
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/storefront/phase11-measured/categories",
+          "bytes": 1117
+        },
+        {
+          "arm": "warm",
+          "path": "/s/phase11-measured",
+          "bytes": 1052
+        },
+        {
+          "arm": "warm",
+          "path": "/startup.css",
+          "bytes": 858
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/index-BtVWmtz5.js",
+          "bytes": 90433
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 17126
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 57365
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 8703
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/index-DVsFF1YQ.css",
+          "bytes": 19720
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/CustomerLayout-CD2N4prH.js",
+          "bytes": 6120
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/useDebouncedValue-CiSmTs1T.js",
+          "bytes": 528
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/useCart-ULZgAV0z.js",
+          "bytes": 1281
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/formatters-BbYLNLDx.js",
+          "bytes": 1026
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/useInfiniteProducts-TJpRoGfD.js",
+          "bytes": 1761
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/CustomerLayout-BRLLm_Bt.css",
+          "bytes": 4113
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/StoreFront-DW13uiSx.js",
+          "bytes": 9183
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/useSavedSearchParams-kYsT0Z1t.js",
+          "bytes": 666
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/StoreFront-D3lhw2Xf.css",
+          "bytes": 1718
+        },
+        {
+          "arm": "warm",
+          "path": "/api/v1/storefront/phase11-measured/products",
+          "bytes": 1686
+        },
+        {
+          "arm": "warm",
+          "path": "/api/v1/storefront/phase11-measured/categories",
+          "bytes": 1117
+        },
+        {
+          "arm": "warm",
+          "path": "/api/v1/storefront/phase11-measured",
+          "bytes": 1548
+        }
+      ]
+    },
+    {
+      "route": "dashboard",
+      "sample": 0,
+      "coldMs": 729.2764999999999,
+      "warmMs": 670.5938999999998,
+      "coldHeap": 5450260,
+      "warmHeap": 5618116,
+      "cold": {
+        "requests": 18,
+        "apiRequests": 7,
+        "bytes": 211510
+      },
+      "warm": {
+        "requests": 18,
+        "apiRequests": 7,
+        "bytes": 211510
+      },
+      "traffic": [
+        {
+          "arm": "cold",
+          "path": "/store/dashboard",
+          "bytes": 1052
+        },
+        {
+          "arm": "cold",
+          "path": "/startup.css",
+          "bytes": 858
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/index-BtVWmtz5.js",
+          "bytes": 90433
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 17126
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 57365
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 8703
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/index-DVsFF1YQ.css",
+          "bytes": 19720
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/Dashboard-Bsilp8h-.js",
+          "bytes": 3138
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/Badge-D6i4hNM0.js",
+          "bytes": 1272
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/EmptyState-BzXIVHYT.js",
+          "bytes": 923
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/formatters-BbYLNLDx.js",
+          "bytes": 1026
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/notifications/unread-count",
+          "bytes": 1143
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/notifications",
+          "bytes": 1229
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/auth/me",
+          "bytes": 2073
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/dashboard",
+          "bytes": 1411
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/storefront/phase11-measured/admin/orders/payment-queue",
+          "bytes": 1228
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/packing/admin/queue",
+          "bytes": 1228
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/auth/my-stores",
+          "bytes": 1582
+        },
+        {
+          "arm": "warm",
+          "path": "/store/dashboard",
+          "bytes": 1052
+        },
+        {
+          "arm": "warm",
+          "path": "/startup.css",
+          "bytes": 858
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/index-BtVWmtz5.js",
+          "bytes": 90433
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 17126
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 57365
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 8703
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/index-DVsFF1YQ.css",
+          "bytes": 19720
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/Dashboard-Bsilp8h-.js",
+          "bytes": 3138
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/Badge-D6i4hNM0.js",
+          "bytes": 1272
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/EmptyState-BzXIVHYT.js",
+          "bytes": 923
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/formatters-BbYLNLDx.js",
+          "bytes": 1026
+        },
+        {
+          "arm": "warm",
+          "path": "/api/v1/auth/me",
+          "bytes": 2073
+        },
+        {
+          "arm": "warm",
+          "path": "/api/v1/notifications",
+          "bytes": 1229
+        },
+        {
+          "arm": "warm",
+          "path": "/api/v1/notifications/unread-count",
+          "bytes": 1143
+        },
+        {
+          "arm": "warm",
+          "path": "/api/v1/auth/my-stores",
+          "bytes": 1582
+        },
+        {
+          "arm": "warm",
+          "path": "/api/v1/packing/admin/queue",
+          "bytes": 1228
+        },
+        {
+          "arm": "warm",
+          "path": "/api/v1/storefront/phase11-measured/admin/orders/payment-queue",
+          "bytes": 1228
+        },
+        {
+          "arm": "warm",
+          "path": "/api/v1/dashboard",
+          "bytes": 1411
+        }
+      ]
+    },
+    {
+      "route": "pos",
+      "sample": 0,
+      "coldMs": 1242.6209000000017,
+      "warmMs": 829.7682999999997,
+      "coldHeap": 5674520,
+      "warmHeap": 5774420,
+      "cold": {
+        "requests": 23,
+        "apiRequests": 7,
+        "bytes": 226878
+      },
+      "warm": {
+        "requests": 22,
+        "apiRequests": 6,
+        "bytes": 225441
+      },
+      "traffic": [
+        {
+          "arm": "cold",
+          "path": "/store/pos",
+          "bytes": 1052
+        },
+        {
+          "arm": "cold",
+          "path": "/startup.css",
+          "bytes": 858
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/index-BtVWmtz5.js",
+          "bytes": 90433
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 17126
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 57365
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 8703
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/index-DVsFF1YQ.css",
+          "bytes": 19720
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/POSPage-JROjIZrp.js",
+          "bytes": 12357
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/usePagination-Cof7ekeX.js",
+          "bytes": 1281
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/useIdempotentSubmission-DFOkCuL8.js",
+          "bytes": 1805
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/Input-BBkKeMz4.js",
+          "bytes": 1044
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/useDebouncedValue-CiSmTs1T.js",
+          "bytes": 528
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/WorkAssigneePicker-CChmYrDM.js",
+          "bytes": 1855
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/orderResponsibility-Cm55ERQ5.js",
+          "bytes": 439
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/useNextPagePrefetch-AXKGTK86.js",
+          "bytes": 746
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/POSPage-Jwk83wE9.css",
+          "bytes": 1790
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/notifications/unread-count",
+          "bytes": 1143
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/notifications",
+          "bytes": 1229
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/auth/me",
+          "bytes": 2073
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/products",
+          "bytes": 1438
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/storefront/phase11-measured/admin/orders/payment-queue",
+          "bytes": 1228
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/packing/admin/queue",
+          "bytes": 1228
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/products",
+          "bytes": 1437
+        },
+        {
+          "arm": "warm",
+          "path": "/store/pos",
+          "bytes": 1052
+        },
+        {
+          "arm": "warm",
+          "path": "/startup.css",
+          "bytes": 858
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/index-BtVWmtz5.js",
+          "bytes": 90433
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 17126
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 57365
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 8703
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/index-DVsFF1YQ.css",
+          "bytes": 19720
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/POSPage-JROjIZrp.js",
+          "bytes": 12357
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/usePagination-Cof7ekeX.js",
+          "bytes": 1281
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/useIdempotentSubmission-DFOkCuL8.js",
+          "bytes": 1805
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/Input-BBkKeMz4.js",
+          "bytes": 1044
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/useDebouncedValue-CiSmTs1T.js",
+          "bytes": 528
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/WorkAssigneePicker-CChmYrDM.js",
+          "bytes": 1855
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/orderResponsibility-Cm55ERQ5.js",
+          "bytes": 439
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/useNextPagePrefetch-AXKGTK86.js",
+          "bytes": 746
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/POSPage-Jwk83wE9.css",
+          "bytes": 1790
+        },
+        {
+          "arm": "warm",
+          "path": "/api/v1/auth/me",
+          "bytes": 2073
+        },
+        {
+          "arm": "warm",
+          "path": "/api/v1/notifications/unread-count",
+          "bytes": 1143
+        },
+        {
+          "arm": "warm",
+          "path": "/api/v1/notifications",
+          "bytes": 1229
+        },
+        {
+          "arm": "warm",
+          "path": "/api/v1/products",
+          "bytes": 1438
+        },
+        {
+          "arm": "warm",
+          "path": "/api/v1/storefront/phase11-measured/admin/orders/payment-queue",
+          "bytes": 1228
+        },
+        {
+          "arm": "warm",
+          "path": "/api/v1/packing/admin/queue",
+          "bytes": 1228
+        }
+      ]
+    },
+    {
+      "route": "products",
+      "sample": 0,
+      "coldMs": 799.5662000000011,
+      "warmMs": 717.5083000000013,
+      "coldHeap": 5783332,
+      "warmHeap": 5877576,
+      "cold": {
+        "requests": 21,
+        "apiRequests": 8,
+        "bytes": 217659
+      },
+      "warm": {
+        "requests": 20,
+        "apiRequests": 7,
+        "bytes": 215995
+      },
+      "traffic": [
+        {
+          "arm": "cold",
+          "path": "/store/products",
+          "bytes": 1052
+        },
+        {
+          "arm": "cold",
+          "path": "/startup.css",
+          "bytes": 858
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/index-BtVWmtz5.js",
+          "bytes": 90433
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 17126
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 57365
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 8703
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/index-DVsFF1YQ.css",
+          "bytes": 19720
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/ProductList-BfW5c9-5.js",
+          "bytes": 5816
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/Pagination-CzXz3NmB.js",
+          "bytes": 1308
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/usePagination-Cof7ekeX.js",
+          "bytes": 1281
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/formatters-BbYLNLDx.js",
+          "bytes": 1026
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/LoadError-Clhbo4K3.js",
+          "bytes": 830
+        },
+        {
+          "arm": "cold",
+          "path": "/assets/useNextPagePrefetch-AXKGTK86.js",
+          "bytes": 746
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/notifications/unread-count",
+          "bytes": 1143
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/notifications",
+          "bytes": 1229
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/auth/me",
+          "bytes": 2073
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/products",
+          "bytes": 1681
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/categories",
+          "bytes": 1149
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/storefront/phase11-measured/admin/orders/payment-queue",
+          "bytes": 1228
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/packing/admin/queue",
+          "bytes": 1228
+        },
+        {
+          "arm": "cold",
+          "path": "/api/v1/products",
+          "bytes": 1664
+        },
+        {
+          "arm": "warm",
+          "path": "/store/products",
+          "bytes": 1052
+        },
+        {
+          "arm": "warm",
+          "path": "/startup.css",
+          "bytes": 858
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/index-BtVWmtz5.js",
+          "bytes": 90433
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/redux-D4X1iGJA.js",
+          "bytes": 17126
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/vendor-CKGoqrlp.js",
+          "bytes": 57365
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/icons-B9SJzR1b.js",
+          "bytes": 8703
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/index-DVsFF1YQ.css",
+          "bytes": 19720
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/ProductList-BfW5c9-5.js",
+          "bytes": 5816
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/Pagination-CzXz3NmB.js",
+          "bytes": 1308
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/usePagination-Cof7ekeX.js",
+          "bytes": 1281
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/formatters-BbYLNLDx.js",
+          "bytes": 1026
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/LoadError-Clhbo4K3.js",
+          "bytes": 830
+        },
+        {
+          "arm": "warm",
+          "path": "/assets/useNextPagePrefetch-AXKGTK86.js",
+          "bytes": 746
+        },
+        {
+          "arm": "warm",
+          "path": "/api/v1/auth/me",
+          "bytes": 2073
+        },
+        {
+          "arm": "warm",
+          "path": "/api/v1/notifications",
+          "bytes": 1229
+        },
+        {
+          "arm": "warm",
+          "path": "/api/v1/notifications/unread-count",
+          "bytes": 1143
+        },
+        {
+          "arm": "warm",
+          "path": "/api/v1/packing/admin/queue",
+          "bytes": 1228
+        },
+        {
+          "arm": "warm",
+          "path": "/api/v1/products",
+          "bytes": 1681
+        },
+        {
+          "arm": "warm",
+          "path": "/api/v1/storefront/phase11-measured/admin/orders/payment-queue",
+          "bytes": 1228
+        },
+        {
+          "arm": "warm",
+          "path": "/api/v1/categories",
+          "bytes": 1149
+        }
+      ]
+    }
+  ]
+}

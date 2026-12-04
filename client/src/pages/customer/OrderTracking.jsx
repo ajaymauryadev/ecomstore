@@ -1,3 +1,4 @@
+import { publicStoreRoot } from '../../constants/routes';
 import { useSavedViewState } from '../../offline/useSavedViewState';
 import { useParams, Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
@@ -282,7 +283,7 @@ export default function OrderTracking() {
   if (waitingForSession || isLoading) return (
     <div className="order-tracking space-y-6 pb-4">
       <div className="flex items-center gap-3">
-        <Link to={`/s/${storeSlug}/orders`} aria-label="Back to orders" className="workspace-row-action border border-navy-700 bg-navy-900 text-slate-400">
+        <Link to={`${publicStoreRoot(storeSlug)}/orders`} aria-label="Back to orders" className="workspace-row-action border border-navy-700 bg-navy-900 text-slate-400">
           <ArrowLeft size={18} />
         </Link>
         <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-100">Order Tracking</h1>
@@ -299,7 +300,7 @@ export default function OrderTracking() {
     <div className="text-center py-16 text-slate-500">
       <ShoppingBag size={48} strokeWidth={1} className="mx-auto mb-3" />
       <p>Order not found</p>
-      <Link to={`/s/${storeSlug}/orders`} className="btn btn-secondary btn-sm mt-4 inline-block">View All Orders</Link>
+      <Link to={`${publicStoreRoot(storeSlug)}/orders`} className="btn btn-secondary btn-sm mt-4 inline-block">View All Orders</Link>
     </div>
   );
 
@@ -329,7 +330,7 @@ export default function OrderTracking() {
     <div className="order-tracking space-y-6 pb-4">
       {/* Header */}
       <div className="flex items-center gap-3">
-        <Link to={`/s/${storeSlug}/orders`} aria-label="Back to orders" className="workspace-row-action border border-navy-700 bg-navy-900 text-slate-400 transition-colors">
+        <Link to={`${publicStoreRoot(storeSlug)}/orders`} aria-label="Back to orders" className="workspace-row-action border border-navy-700 bg-navy-900 text-slate-400 transition-colors">
           <ArrowLeft size={18} />
         </Link>
         <div className="min-w-0">
@@ -510,7 +511,7 @@ export default function OrderTracking() {
             Cancel Order
           </Button>
         )}
-        <Link to={`/s/${storeSlug}`} className="btn btn-primary btn-md flex items-center justify-center gap-1.5">
+        <Link to={`${publicStoreRoot(storeSlug)}`} className="btn btn-primary btn-md flex items-center justify-center gap-1.5">
           <ShoppingBag size={15} /> Shop More
         </Link>
       </div>

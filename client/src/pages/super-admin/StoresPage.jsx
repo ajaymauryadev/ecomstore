@@ -15,6 +15,8 @@ import EmptyState from '../../components/ui/EmptyState';
 import { cn } from '../../utils/cn';
 import Modal from '../../components/ui/Modal';
 import Input from '../../components/ui/Input';
+import StoreShareControls from '../../components/shared/StoreShareControls';
+import { shareStoreRoot } from '../../constants/routes';
 
 const PLAN_VARIANTS = { trial: 'default', basic: 'info', premium: 'gold', enterprise: 'purple' };
 
@@ -145,6 +147,7 @@ export default function StoresPage() {
                       </td>
                       <td>
                         <div className="flex items-center gap-1">
+                          <StoreShareControls path={shareStoreRoot(store.slug)} storeName={store.name} />
                           <Link to={`/super-admin/stores/${store._id}`} aria-label={`View ${store.name}`} title={`View ${store.name}`} className="min-w-11 min-h-11 flex items-center justify-center rounded-lg hover:bg-navy-700 text-slate-400 hover:text-gold-400 transition-colors">
                             <ArrowUpRight size={15} />
                           </Link>

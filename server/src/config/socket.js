@@ -3,6 +3,7 @@ import { verifyAccessToken } from '../utils/jwt.js';
 import { logger } from './logger.js';
 import { env } from './env.js';
 import User from '../models/User.js';
+import { hasCustomerStore } from '../services/customerProfile.service.js';
 import Store from '../models/Store.js';
 import RefreshToken from '../models/RefreshToken.js';
 import { getEffectivePermissions } from '../constants/permissions.js';
@@ -30,7 +31,7 @@ async function currentSocketUser(claims) {
       user.changedPasswordAfter(claims.iat)) return null;
   if (claims.tenantId) {
     const store = await Store.findById(claims.tenantId);
-    if ((user.role === 'customer' ? String(user.tenantId || '') !== String(store?._id || '')
+    if ((user.role === 'customer' ? !store || !await hasCustomerStore(user, store._id)
       : !await hasCurrentStoreAccess(user, store)) ||
         !(await evaluateStoredPolicy(store, { activity: 'socket' })).allowed) return null;
     user.allowedStoreModules = store.moduleSettings?.enabledModules ?? [];

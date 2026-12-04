@@ -1,3 +1,4 @@
+import { publicStoreRoot, publicProductPath } from '../../constants/routes';
 import { useInfiniteProducts } from '../../hooks/useInfiniteProducts';
 import { memo, useState, useMemo, useCallback, useRef } from 'react';
 import { useSelector } from 'react-redux';
@@ -141,7 +142,7 @@ const ProductCard = memo(function ProductCard({ product, priority = false, isFav
   return (
     <article className="storefront-product bg-navy-800 rounded-2xl border border-navy-700/60 hover:border-navy-600 hover:shadow-card overflow-hidden transition-all duration-200 flex flex-col min-w-0">
       {/* Image — clicking goes to product detail */}
-      <Link to={`/s/${storeSlug}/p/${product._id}`} aria-label={`View ${product.name}`} className="relative aspect-square bg-navy-750 overflow-hidden block">
+      <Link to={publicProductPath(storeSlug, product._id)} aria-label={`View ${product.name}`} className="relative aspect-square bg-navy-750 overflow-hidden block">
         {mainImg ? (
           // React 18 requires the lowercase HTML attribute; newer React uses fetchPriority.
           // eslint-disable-next-line react/no-unknown-property
@@ -187,7 +188,7 @@ const ProductCard = memo(function ProductCard({ product, priority = false, isFav
           <p className="storefront-product-brand">
             {product.categoryId?.emoji} {product.brand || product.categoryId?.name || ''}
           </p>
-          <Link to={`/s/${storeSlug}/p/${product._id}`} className="storefront-product-name text-base font-semibold text-slate-200 leading-snug mt-1 line-clamp-2 break-words hover:text-gold-400 transition-colors block">
+          <Link to={publicProductPath(storeSlug, product._id)} className="storefront-product-name text-base font-semibold text-slate-200 leading-snug mt-1 line-clamp-2 break-words hover:text-gold-400 transition-colors block">
             {product.name}
           </Link>
 
@@ -251,7 +252,7 @@ function ProductResults({ storeSlug, filters, title, onReset, hasFilters }) {
   const pendingFavorites = useRef(new Set());
   const favoriteIds = useMemo(() => new Set(profile?.data?.user?.favoriteProductIds ?? []), [profile]);
   const onFavorite = useCallback((productId) => {
-    if (!canFavorite) { navigate(`/s/${storeSlug}/auth`); return; }
+    if (!canFavorite) { navigate(`${publicStoreRoot(storeSlug)}/auth`); return; }
     if (pendingFavorites.current.has(productId)) return;
     pendingFavorites.current.add(productId);
     void toggleFavorite({ slug: storeSlug, productId }).unwrap()
@@ -325,7 +326,7 @@ export default function StoreFront({ showCategories = false }) {
 
       {showCategories ? <CategoryBrowser categories={categories} activeId={activeCategoryId} onSelect={(id) => updateFilter('cat', id)}
         loading={catLoading} error={catError} onRetry={refetchCategories} storeSlug={storeSlug} storeName={store?.name} /> : <nav aria-label="Product categories" className="category-quick-links">
-        <button type="button" aria-label="Browse categories" onClick={() => navigate(`/s/${storeSlug}/categories${searchParams.size ? `?${searchParams}` : ''}`)}
+        <button type="button" aria-label="Browse categories" onClick={() => navigate(`${publicStoreRoot(storeSlug)}/categories${searchParams.size ? `?${searchParams}` : ''}`)}
           className={cn('storefront-category', activeCategoryId === 'all' && 'is-selected')}><span className="storefront-category-art"><LayoutGrid size={23} aria-hidden="true" /></span><span>For you</span></button>
         {categories.map((category) => <button key={category._id} type="button" aria-pressed={activeCategoryId === category._id}
           onClick={() => updateFilter('cat', category._id)} className={cn('storefront-category', activeCategoryId === category._id && 'is-selected')}>
@@ -335,8 +336,8 @@ export default function StoreFront({ showCategories = false }) {
       {!showCategories && !hasFilters && <>
         <StorefrontCarousel key={storeSlug} store={store} storeSlug={storeSlug} />
         <nav className="storefront-discover" aria-label="Discover your store">
-          <Link to={`/s/${storeSlug}?offer=true`}><Tag size={17} aria-hidden="true" /><span>Explore offers</span></Link>
-          <Link to={`/s/${storeSlug}?featured=true`}><Sparkles size={17} aria-hidden="true" /><span>Store favourites</span></Link>
+          <Link to={`${publicStoreRoot(storeSlug)}?offer=true`}><Tag size={17} aria-hidden="true" /><span>Explore offers</span></Link>
+          <Link to={`${publicStoreRoot(storeSlug)}?featured=true`}><Sparkles size={17} aria-hidden="true" /><span>Store favourites</span></Link>
         </nav>
       </>}
       <CatalogFilters params={searchParams} onChange={setSearchParams} categories={categories} storeSlug={storeSlug} />

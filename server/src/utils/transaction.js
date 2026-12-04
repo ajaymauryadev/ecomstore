@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import { changeTags } from './changeTags.js';
-import { incrementSyncRevision, revisionScope } from '../services/syncRevision.service.js';
+import { affectsPlatformViews, incrementSyncRevision, revisionScope } from '../services/syncRevision.service.js';
 import { afterCommitEffects } from './transactionEffects.js';
 
 const TRANSACTION_OPTIONS = Object.freeze({
@@ -22,14 +22,15 @@ export const runInTransaction = async (work, { req, tenantId } = {}) => {
       // The invalidation is part of the authoritative commit, including when
       // the connection disappears before the response or socket publication.
       if (!req || ['GET', 'HEAD', 'OPTIONS'].includes(req.method) ||
-          req.skipSavedDataChange || result?.replayed || result?.changed === false || result?.created === false) return;
+          req.skipSavedDataChange || result === null || result?.replayed || result?.changed === false || result?.created === false) return;
       const pathname = req.originalUrl.split('?')[0];
       const tags = changeTags(pathname);
       if (!tags.length) return;
       const scope = revisionScope(tenantId ?? req.tenantId);
       // Inbox reads belong to this recipient, not every tenant/platform view.
       const personal = /^\/api\/v1\/notifications(?:\/|$)/.test(pathname);
-      recordedScopes = personal ? [`user:${req.user._id}:tenant:${tenantId ?? req.tenantId}`] : [...new Set([scope, 'platform'])];
+      recordedScopes = personal ? [`user:${req.user._id}:tenant:${tenantId ?? req.tenantId}`]
+        : [...new Set([scope, ...(affectsPlatformViews(pathname) ? ['platform'] : [])])];
       for (const target of recordedScopes) await incrementSyncRevision(target, tags, { session });
     }, TRANSACTION_OPTIONS);
     if (req && recordedScopes.length) {

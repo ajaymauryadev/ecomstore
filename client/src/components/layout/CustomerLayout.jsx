@@ -1,10 +1,10 @@
 import { useNavigationPrefetch } from '../../hooks/useNavigationPrefetch';
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
-import { Outlet, useParams, Link, useNavigate, useLocation, useMatch, Navigate } from 'react-router-dom';
+import { Outlet, useParams, Link, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import RouteContent, { RouteSkeleton } from './RouteContent';
 import StartupShell from './StartupShell';
 import MobileNavigation from './MobileNavigation';
-import { ROUTES } from '../../constants/routes';
+import { publicStoreRoot } from '../../constants/routes';
 import { WorkspaceTheme } from './WorkspaceTheme';
 import './workspace.css';
 import './customer-storefront.css';
@@ -18,6 +18,7 @@ import { useCart } from '../../hooks/useCart';
 import { cartDraftKey } from '../../features/cart/cartDraftStorage';
 import { restoreCartDraft } from '../../features/cart/restoreCartDraft';
 import { selectCurrentUser } from '../../features/auth/authSlice';
+import { useSelectStoreMutation } from '../../features/auth/authApi';
 import { useGetStorefrontInfoQuery } from '../../features/storefront/storefrontApi';
 import { formatCurrency } from '../../utils/formatters';
 import Button from '../ui/Button';
@@ -29,8 +30,8 @@ import { useStorefrontWarmup } from '../../app/storefrontWarmup';
 import { nullableImageSrc as imgSrc } from '../../utils/imageSrc';
 
 function searchDestination(storeSlug, location, search) {
-  const base = `/s/${storeSlug}`;
-  const isCatalog = [base, `${base}/search`, `${base}/categories`].includes(location.pathname);
+  const base = publicStoreRoot(storeSlug, location.pathname);
+  const isCatalog = [base, `${base}/products`, `${base}/search`, `${base}/categories`].includes(location.pathname);
   const params = new URLSearchParams(isCatalog ? location.search : '');
   if (search) params.set('q', search);
   else params.delete('q');
@@ -123,7 +124,7 @@ function CartDrawer({ isOpen, onClose }) {
               </div>
             </div>
             <button
-              onClick={() => { onClose(); navigate(`/s/${storeSlug}/checkout`); }}
+              onClick={() => { onClose(); navigate(`${publicStoreRoot(storeSlug)}/checkout`); }}
               className="btn btn-primary btn-lg w-full"
             >
               Proceed to Checkout
@@ -147,21 +148,34 @@ export default function CustomerLayout() {
   const scrollRoot = useRef(null);
   useLayoutEffect(() => {
     // Catalog views restore their own saved position before paint.
-    if (!/^\/s\/[^/]+(?:\/(?:search|categories))?$/.test(location.pathname)) scrollRoot.current?.scrollTo({ top: 0, behavior: 'instant' });
+    if (!/^\/(?:s|store)\/[^/]+(?:\/(?:search|categories|products))?$/.test(location.pathname)) scrollRoot.current?.scrollTo({ top: 0, behavior: 'instant' });
   }, [location.pathname]);
   const dispatch = useDispatch();
   const user = useSelector(selectCurrentUser);
+  const [selectCustomerStore] = useSelectStoreMutation();
+  const [failedCustomerStore, setFailedCustomerStore] = useState(null);
   const sessionInitialized = useSelector((state) => state.auth.isInitialized);
   const { scopeKey, status, restoredWithChanges } = useSelector((state) => state.cart);
   const [restoreAttempt, setRestoreAttempt] = useState(0);
 
   const { currentData: storeData, isFetching: isStoreFetching, isError: isStoreError, error: storeError, refetch: refetchStore } = useGetStorefrontInfoQuery(storeSlug, { skip: !storeSlug });
   const store = storeData?.data?.store;
+  const isAuth = /\/auth\/?$/.test(location.pathname);
+  useEffect(() => { setFailedCustomerStore(null); }, [store?._id]);
+  const needsCustomerStore = user?.role === 'customer' && store?._id && failedCustomerStore !== store._id &&
+    String(user.tenantId?._id ?? user.tenantId) !== String(store._id);
+  useEffect(() => {
+    if (!needsCustomerStore || !sessionInitialized || isAuth) return;
+    let cancelled = false;
+    selectCustomerStore(store._id).unwrap().catch(() => {
+      if (!cancelled) setFailedCustomerStore(store._id);
+    });
+    return () => { cancelled = true; };
+  }, [needsCustomerStore, sessionInitialized, isAuth, selectCustomerStore, store?._id]);
   useStorefrontWarmup(storeSlug, Boolean(store));
-  const isAuth = useMatch('/s/:storeSlug/auth');
-  const isCheckout = useMatch('/s/:storeSlug/checkout');
-  const isCart = useMatch('/s/:storeSlug/cart');
-  const isAccount = useMatch('/s/:storeSlug/account');
+  const isCheckout = /\/checkout\/?$/.test(location.pathname);
+  const isCart = /\/cart\/?$/.test(location.pathname);
+  const isAccount = /\/account\/?$/.test(location.pathname);
   const isCustomer = user?.role === 'customer' && (user.tenantId?._id ?? user.tenantId) === store?._id;
   const sessionUserId = user?._id ?? null;
   const userId = isCustomer ? sessionUserId : null;
@@ -184,7 +198,7 @@ export default function CustomerLayout() {
     navigate(searchDestination(storeSlug, location, settledSearch), { replace: true });
   }, [settledSearch, searchEdited, search, storeSlug, navigate, location]);
 
-  if (isStoreFetching && !store) return <StartupShell />;
+  if ((isStoreFetching && !store) || (needsCustomerStore && !isAuth)) return <StartupShell />;
   if (isStoreError || !store) {
     const unavailable = storeError?.status === 404;
     return (
@@ -204,7 +218,7 @@ export default function CustomerLayout() {
   if (isCheckout && !isCustomer && sessionInitialized) {
     // The public store may load before the cookie-based session check finishes.
     // Wait for that check before deciding that checkout needs a sign-in.
-    return <Navigate to={`/s/${storeSlug}/auth`} state={{ checkout: true, buyNow: location.state?.buyNow }} replace />;
+    return <Navigate to={`${publicStoreRoot(storeSlug)}/auth`} state={{ checkout: true, buyNow: location.state?.buyNow }} replace />;
   }
 
   // Only cart/checkout require restored cart data. Browsing and order history
@@ -221,9 +235,9 @@ export default function CustomerLayout() {
 
   const cartLabel = `Open cart with ${count} items`;
   const mobileItems = [
-    { label: 'Home', icon: Home, to: ROUTES.STOREFRONT(storeSlug), end: true },
-    { label: 'Categories', icon: LayoutGrid, to: ROUTES.STOREFRONT_CATEGORIES(storeSlug) },
-    { label: 'Account', icon: User, to: isCustomer ? ROUTES.STOREFRONT_ACCOUNT(storeSlug) : ROUTES.STOREFRONT_AUTH(storeSlug) },
+    { label: 'Home', icon: Home, to: publicStoreRoot(storeSlug, location.pathname), end: true },
+    { label: 'Categories', icon: LayoutGrid, to: `${publicStoreRoot(storeSlug, location.pathname)}/categories` },
+    { label: 'Account', icon: User, to: `${publicStoreRoot(storeSlug, location.pathname)}/${isCustomer ? 'account' : 'auth'}` },
     { label: 'Cart', icon: ShoppingCart, onClick: openCart, disabled: !cartReady, ariaLabel: cartLabel, expanded: isOpen, active: isOpen, count },
   ];
 
@@ -238,7 +252,7 @@ export default function CustomerLayout() {
           <div className="page-width">
             <div className={`customer-header-row flex items-center gap-2 sm:gap-4 min-h-16 py-2${isAccount ? ' is-account' : ''}`}>
               {/* Logo / Store name */}
-              <Link to={`/s/${storeSlug}`} aria-label={`${store.name} home`} className="customer-store-identity min-w-0 flex items-center gap-2">
+              <Link to={publicStoreRoot(storeSlug)} aria-label={`${store.name} home`} className="customer-store-identity min-w-0 flex items-center gap-2">
                 <div className="w-7 h-7 shrink-0 workspace-mark rounded-lg flex items-center justify-center">
                   <Store size={14} aria-hidden="true" />
                 </div>
@@ -255,7 +269,7 @@ export default function CustomerLayout() {
               {/* Account */}
               {isCustomer ? (
                 <Link
-                  to={`/s/${storeSlug}/account`}
+                  to={`${publicStoreRoot(storeSlug)}/account`}
                   aria-label="Customer account"
                   title="Account"
                   className="customer-account-link relative min-w-11 min-h-11 inline-flex items-center justify-center rounded-xl bg-navy-800 border border-navy-600 hover:border-gold-500/50 text-slate-300 hover:text-gold-400 transition-colors shrink-0"
@@ -264,7 +278,7 @@ export default function CustomerLayout() {
                 </Link>
               ) : (
                 <Link
-                  to={`/s/${storeSlug}/auth`}
+                  to={`${publicStoreRoot(storeSlug)}/auth`}
                   aria-label="Login"
                   className="customer-account-link btn btn-secondary btn-sm min-w-11 min-h-11 shrink-0 px-2 sm:px-3"
                 >

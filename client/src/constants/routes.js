@@ -1,3 +1,17 @@
+// Public links stay on their current alias during navigation. New shares use
+// the canonical path, while old QR links can continue through /s.
+export const publicStoreRoot = (slug, pathname = globalThis.location?.pathname) =>
+  `${pathname?.startsWith('/store/') ? '/store' : '/s'}/${encodeURIComponent(slug)}`;
+export const publicProductPath = (slug, id, pathname) => {
+  const root = publicStoreRoot(slug, pathname);
+  return `${root}/${root.startsWith('/store/') ? 'product' : 'p'}/${encodeURIComponent(id)}`;
+};
+export const canonicalStoreRoot = (slug) => `/store/${encodeURIComponent(slug)}`;
+export const shareStoreRoot = (slug) => RESERVED_PUBLIC_STORE_SLUGS.has(slug)
+  ? `/s/${encodeURIComponent(slug)}` : canonicalStoreRoot(slug);
+export const ownerStorePath = (slug, child = 'dashboard') =>
+  `/owner/stores/${encodeURIComponent(slug)}${child ? `/${child.replace(/^\//, '')}` : ''}`;
+
 export const ROUTES = {
   LOGIN: '/login',
   REGISTER: '/register',
@@ -48,6 +62,26 @@ export const ROUTES = {
     SETTINGS: '/store/settings',
   },
 
+  OWNER: {
+    ROOT: '/owner', STORES: '/owner/stores', STORE_REQUESTS: '/owner/store-requests',
+    SUBSCRIPTIONS: '/owner/subscriptions', STORE: ownerStorePath,
+  },
+
+  PUBLIC: {
+    STORE: canonicalStoreRoot,
+    CATEGORIES: (slug) => `${canonicalStoreRoot(slug)}/categories`,
+    PRODUCTS: (slug) => `${canonicalStoreRoot(slug)}/products`,
+    PRODUCT: (slug, id) => `${canonicalStoreRoot(slug)}/product/${encodeURIComponent(id)}`,
+    SEARCH: (slug) => `${canonicalStoreRoot(slug)}/search`,
+    CART: (slug) => `${canonicalStoreRoot(slug)}/cart`,
+    CHECKOUT: (slug) => `${canonicalStoreRoot(slug)}/checkout`,
+    ACCOUNT: (slug) => `${canonicalStoreRoot(slug)}/account`,
+    ORDERS: (slug) => `${canonicalStoreRoot(slug)}/orders`,
+    ORDER: (slug, id) => `${canonicalStoreRoot(slug)}/orders/${encodeURIComponent(id)}`,
+    AUTH: (slug) => `${canonicalStoreRoot(slug)}/auth`,
+    FAVOURITES: (slug) => `${canonicalStoreRoot(slug)}/favourites`,
+  },
+
   STAFF: {
     DASHBOARD: '/staff/dashboard',
     ORDERS: '/staff/orders',
@@ -68,9 +102,21 @@ export const ROUTES = {
   STOREFRONT_AUTH: (slug) => `/s/${slug}/auth`,
 };
 
+export const RESERVED_PUBLIC_STORE_SLUGS = new Set([
+  ...Object.values(ROUTES.STORE).filter((route) => typeof route === 'string')
+    .map((route) => route.split('/')[2]),
+  'new', 'low-stock', 'ledger', 'work', 'owner', 'store', 'super-admin',
+  'auth', 'account', 'cart', 'checkout', 'search', 'favourites',
+  'subscriptions', 'store-requests',
+]);
+export const isCanonicalPublicStorePath = (pathname) => {
+  const slug = /^\/store\/([^/]+)(?:\/|$)/.exec(pathname)?.[1];
+  return Boolean(slug && !RESERVED_PUBLIC_STORE_SLUGS.has(slug));
+};
+
 export const dashboardRouteForRole = (role) => ({
   super_admin: ROUTES.SUPER_ADMIN.DASHBOARD,
-  store_owner: ROUTES.STORE.DASHBOARD,
+  store_owner: ROUTES.OWNER.STORES,
   staff: ROUTES.STAFF.DASHBOARD,
   packer: ROUTES.STAFF.DASHBOARD,
   delivery: ROUTES.STAFF.DASHBOARD,

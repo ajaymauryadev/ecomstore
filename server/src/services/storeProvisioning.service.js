@@ -1,5 +1,6 @@
 import Organization from '../models/Organization.js';
 import Store from '../models/Store.js';
+import { claimStoreSlug, requireNewStoreSlug } from './storeSlug.service.js';
 import StoreMembership from '../models/StoreMembership.js';
 import StoreRequest from '../models/StoreRequest.js';
 import Plan from '../models/Plan.js';
@@ -35,6 +36,7 @@ export async function provisionStore({ organizationId, ownerUserId, storeName, s
       address = storeRequest.address?.toObject?.() ?? storeRequest.address;
       contact = storeRequest.contact?.toObject?.() ?? storeRequest.contact;
     }
+    requireNewStoreSlug(storeSlug);
     const organization = await lockOrganization(organizationId, session);
     if (String(organization.ownerUserId) !== String(ownerUserId)) throw new AppError('Owner does not belong to organization.', 403);
     const used = await Store.countDocuments({ organizationId }).session(session);
@@ -50,6 +52,7 @@ export async function provisionStore({ organizationId, ownerUserId, storeName, s
       moduleSettings: { enabledModules: modules },
       ...(planDoc?.limits ? { limits: planDoc.limits } : {}),
     }], { session });
+    await claimStoreSlug(store.slug, store._id, session);
     await StoreMembership.create([{ userId: ownerUserId, storeId: store._id, organizationId,
       role: 'store_owner' }], { session });
     if (storeRequest) {

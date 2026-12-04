@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import Store from '../models/Store.js';
 import Plan from '../models/Plan.js';
 import User from '../models/User.js';
+import CustomerProfile from '../models/CustomerProfile.js';
 import Category from '../models/Category.js';
 import Product from '../models/Product.js';
 import Order from '../models/Order.js';
@@ -25,6 +26,7 @@ import AuditLog from '../models/AuditLog.js';
 export const collections = {
   plans: Plan,
   users: User,
+  customerProfiles: CustomerProfile,
   categories: Category,
   products: Product,
   orders: Order,

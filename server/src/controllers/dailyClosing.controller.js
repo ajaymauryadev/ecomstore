@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import DailyClosing, { closingSnapshot, MANUAL_MOVEMENT_TYPES } from '../models/DailyClosing.js';
+import DailyClosing, { closingSnapshot } from '../models/DailyClosing.js';
 import AuditLog from '../models/AuditLog.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { AppError } from '../utils/AppError.js';

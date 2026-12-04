@@ -21,6 +21,7 @@ import { hasPermission, PERMISSIONS } from '../constants/permissions.js';
 import { escapeRegex, parsePagination } from '../utils/query.js';
 import { snapshotRefundLines } from '../utils/refundAmounts.js';
 import { accountingDateFilter } from '../utils/accountingDay.js';
+import { variantSellingPrice, calculateBillTotals } from '../services/pricing.service.js';
 
 const safeEmit = (tenantId, event, data) => {
   try { emitToTenantPermission(tenantId, PERMISSIONS.ORDERS_VIEW, event, data); } catch {}
@@ -82,16 +83,20 @@ export const createPOSOrder = asyncHandler(async (req, res, next) => {
     ? { name: udharCustomer.name, phone: udharCustomer.phone }
     : { name: customerName || 'Walk-in Customer', ...(customerPhone && { phone: customerPhone }) };
 
+    const normalizedItems = normalizeItems(items);
+    const products = await Product.find({
+      _id: { $in: [...new Set(normalizedItems.map((item) => item.productId))] },
+      tenantId: req.tenantId,
+      isActive: true,
+    }).session(session);
+    const productsById = new Map(products.map((product) => [String(product._id), product]));
     const enriched = [];
-    for (const item of normalizeItems(items)) {
-      const product = await Product.findOne({
-        _id: item.productId, tenantId: req.tenantId, isActive: true,
-      }).session(session);
+    for (const item of normalizedItems) {
+      const product = productsById.get(String(item.productId));
       if (!product) throw new AppError('One or more POS products were not found.', 404);
       const variant = product.variants.id(item.variantId);
       if (!variant?.isActive) throw new AppError(`Variant not available for ${product.name}.`, 404);
-      const baseValue = variant.offerPrice ?? variant.retailPrice;
-      const baseMinor = toMinorUnits(baseValue, `${product.name} price`, { allowZero: false });
+      const { priceMinor: baseMinor } = variantSellingPrice(variant);
       let sellingMinor = baseMinor;
       if (item.price != null) {
         const requestedMinor = toMinorUnits(item.price, `${product.name} requested price`, { allowZero: false });
@@ -128,7 +133,7 @@ export const createPOSOrder = asyncHandler(async (req, res, next) => {
     if (discountMinor >= subtotalMinor) {
       throw new AppError('Overall discount must be less than the POS subtotal.', 400);
     }
-    const grandTotalMinor = subtotalMinor - discountMinor;
+    const { grandTotalMinor, ...pricing } = calculateBillTotals({ subtotalMinor, discountMinor });
     const cashMinor = payments === undefined ? (paymentMethod === 'counter' ? grandTotalMinor : 0)
     : toMinorUnits(payments.cash ?? 0, 'cash payment');
     const upiMinor = payments === undefined ? (paymentMethod === 'upi_id' ? grandTotalMinor : 0)
@@ -163,13 +168,7 @@ export const createPOSOrder = asyncHandler(async (req, res, next) => {
       saleType,
       items: enriched,
       customerInfo,
-      pricing: {
-        subtotal: fromMinorUnits(subtotalMinor),
-        couponDiscount: fromMinorUnits(discountMinor),
-        deliveryCharge: 0,
-        tax: 0,
-        grandTotal: fromMinorUnits(grandTotalMinor),
-      },
+      pricing,
       paymentMethod: pendingMinor > 0 ? 'credit' : (upiMinor > 0 && cashMinor === 0 ? 'upi_id' : 'counter'),
       checkoutPayments: [
         ...(cashMinor > 0 ? [{ method: 'cash', amount: fromMinorUnits(cashMinor), paidAt: soldAt }] : []),

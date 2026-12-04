@@ -1,0 +1,537 @@
+
+> smart-kirana-server@1.0.0 test
+> vitest run --pool=forks --poolOptions.forks.singleFork=true --reporter=dot
+
+
+ RUN  v2.1.9 D:/Backup/DESKTOP/Personal Project/ecomstore_2/server
+
+stdout | test/api.security.test.js > Phase 08 protected permanent store deletion > retry resumes a persisted interrupted job and remains idempotent
+18:45:04 [31merror[39m: [31mPOST /api/v1/super-admin/stores/6b116b5809c84a2b719ef97f/permanent-deletion - simulated interruption[39m
+Error: simulated interruption
+    at D:\Backup\DESKTOP\Personal Project\ecomstore_2\server\test\api.security.test.js:367:75
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:533:5
+    at runTest (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1056:11)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runFiles (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1262:5)
+    at startTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1271:3)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:126:11
+    at withEnv (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:90:5)
+    at run (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:112:3)
+    at runBaseTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/base.BZZh4cSm.js:29:3)
+    at ForksBaseWorker.executeTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/workers/forks.js:27:7)
+    at execute (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/worker.js:127:5)
+    at onMessage (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/tinypool/dist/entry/process.js:39:18)
+
+stdout | test/api.security.test.js > Phase 03A centralized SaaS policy > admin suspension closes an existing socket and rejects a fresh handshake
+18:45:10 [32minfo[39m: [32mSocket connected: qrShULVDVhie5r_tAAAB (user: 6b116b5e09c84a2b719f0720)[39m
+
+stdout | test/api.security.test.js > Phase 03A centralized SaaS policy > admin suspension closes an existing socket and rejects a fresh handshake
+18:45:10 [32minfo[39m: [32mSocket disconnected: qrShULVDVhie5r_tAAAB (server namespace disconnect)[39m
+
+stdout | test/api.security.test.js > multipart image uploads > stores cloud images, protects remote proofs and includes cloud bytes in backups
+18:45:19 [32minfo[39m: [32mRemoved 1 abandoned upload(s).[39m
+
+stdout | test/api.security.test.js > Socket.IO transport and tenant delivery > authenticates and delivers POS events over polling
+18:45:20 [32minfo[39m: [32mSocket connected: JPKLnjmrncdiqf5YAAAD (user: 6b116b6809c84a2b719f2ba1)[39m
+
+stdout | test/api.security.test.js > Socket.IO transport and tenant delivery > authenticates and delivers POS events over polling
+18:45:20 [32minfo[39m: [32mSocket connected: vnsowOUuXC5t9xljAAAE (user: 6b116b6809c84a2b719f2ba2)[39m
+
+stdout | test/api.security.test.js > Socket.IO transport and tenant delivery > authenticates and delivers POS events over polling
+18:45:21 [32minfo[39m: [32mSocket disconnected: JPKLnjmrncdiqf5YAAAD (server shutting down)[39m
+18:45:21 [32minfo[39m: [32mSocket disconnected: vnsowOUuXC5t9xljAAAE (server shutting down)[39m
+
+stdout | test/api.security.test.js > Socket.IO transport and tenant delivery > authenticates and delivers POS events over websocket
+18:45:21 [32minfo[39m: [32mSocket connected: V73qwYqRHNB6idkcAAAG (user: 6b116b6909c84a2b719f2c12)[39m
+18:45:21 [32minfo[39m: [32mSocket connected: sQ-lO4Y4grHYfx5xAAAH (user: 6b116b6909c84a2b719f2c13)[39m
+
+stdout | test/api.security.test.js > Socket.IO transport and tenant delivery > authenticates and delivers POS events over websocket
+18:45:21 [32minfo[39m: [32mSocket disconnected: V73qwYqRHNB6idkcAAAG (server shutting down)[39m
+18:45:21 [32minfo[39m: [32mSocket disconnected: sQ-lO4Y4grHYfx5xAAAH (server shutting down)[39m
+
+stdout | test/api.security.test.js > Socket.IO transport and tenant delivery > scopes order signals by permission and disconnects revoked sessions and stores
+18:45:21 [32minfo[39m: [32mSocket connected: Jk3HNyW2YANqeBa7AAAJ (user: 6b116b6909c84a2b719f2c83)[39m
+18:45:21 [32minfo[39m: [32mSocket connected: PndGK0iDP6_HuXELAAAK (user: 6b116b6909c84a2b719f2c87)[39m
+18:45:21 [32minfo[39m: [32mSocket connected: yyhfZ4LVlbOzCneEAAAL (user: 6b116b6909c84a2b719f2c84)[39m
+
+stdout | test/api.security.test.js > Socket.IO transport and tenant delivery > scopes order signals by permission and disconnects revoked sessions and stores
+18:45:21 [32minfo[39m: [32mSocket disconnected: Jk3HNyW2YANqeBa7AAAJ (server namespace disconnect)[39m
+
+stdout | test/api.security.test.js > Socket.IO transport and tenant delivery > scopes order signals by permission and disconnects revoked sessions and stores
+18:45:21 [32minfo[39m: [32mSocket disconnected: yyhfZ4LVlbOzCneEAAAL (server namespace disconnect)[39m
+18:45:21 [32minfo[39m: [32mSocket disconnected: PndGK0iDP6_HuXELAAAK (server shutting down)[39m
+
+stdout | test/api.security.test.js > Socket.IO transport and tenant delivery > staff permission and store suspension endpoints close affected live sockets
+18:45:21 [32minfo[39m: [32mSocket connected: UsAP4C6wiIbSzCzEAAAN (user: 6b116b6909c84a2b719f2ce2)[39m
+18:45:21 [32minfo[39m: [32mSocket connected: F5BQC5_39onhU4ppAAAO (user: 6b116b6909c84a2b719f2ce0)[39m
+18:45:21 [32minfo[39m: [32mSocket connected: qTbLYsNmVS24tWPfAAAP (user: 6b116b6909c84a2b719f2ce1)[39m
+
+stdout | test/api.security.test.js > Socket.IO transport and tenant delivery > staff permission and store suspension endpoints close affected live sockets
+18:45:21 [32minfo[39m: [32mSocket disconnected: UsAP4C6wiIbSzCzEAAAN (server namespace disconnect)[39m
+
+stdout | test/api.security.test.js > Socket.IO transport and tenant delivery > staff permission and store suspension endpoints close affected live sockets
+18:45:21 [32minfo[39m: [32mSocket disconnected: F5BQC5_39onhU4ppAAAO (server namespace disconnect)[39m
+
+stdout | test/api.security.test.js > Socket.IO transport and tenant delivery > staff permission and store suspension endpoints close affected live sockets
+18:45:21 [32minfo[39m: [32mSocket disconnected: qTbLYsNmVS24tWPfAAAP (server shutting down)[39m
+
+stdout | test/api.security.test.js > assignment inboxes and pending work > live admin notifications stay in the owner role and personal assignments reach only their recipient
+18:45:22 [32minfo[39m: [32mSocket connected: cKc2Y2mYFQkH_WN3AAAR (user: 6b116b6a09c84a2b719f3013)[39m
+18:45:22 [32minfo[39m: [32mSocket connected: UR07oTxsUjL-GgZhAAAS (user: 6b116b6a09c84a2b719f3017)[39m
+18:45:22 [32minfo[39m: [32mSocket connected: 59xPQjjftDjICqfoAAAT (user: 6b116b6a09c84a2b719f3018)[39m
+
+stdout | test/api.security.test.js > assignment inboxes and pending work > live admin notifications stay in the owner role and personal assignments reach only their recipient
+18:45:22 [32minfo[39m: [32mSocket connected: DFZx4t-lPLgyC394AAAU (user: 6b116b6a09c84a2b719f3019)[39m
+18:45:22 [32minfo[39m: [32mSocket connected: ve7vlDQzP4c9hJ-XAAAV (user: 6b116b6a09c84a2b719f3014)[39m
+
+stdout | test/api.security.test.js > assignment inboxes and pending work > live admin notifications stay in the owner role and personal assignments reach only their recipient
+18:45:22 [32minfo[39m: [32mSocket disconnected: cKc2Y2mYFQkH_WN3AAAR (server shutting down)[39m
+18:45:22 [32minfo[39m: [32mSocket disconnected: UR07oTxsUjL-GgZhAAAS (server shutting down)[39m
+18:45:22 [32minfo[39m: [32mSocket disconnected: 59xPQjjftDjICqfoAAAT (server shutting down)[39m
+18:45:22 [32minfo[39m: [32mSocket disconnected: DFZx4t-lPLgyC394AAAU (server shutting down)[39m
+18:45:22 [32minfo[39m: [32mSocket disconnected: ve7vlDQzP4c9hJ-XAAAV (server shutting down)[39m
+
+stdout | test/api.security.test.js > durable order submission idempotency > a failed inbox write rolls checkout and stock back, and retry saves one order with its notifications
+18:45:28 [31merror[39m: [31mPOST /api/v1/storefront/store-alpha/orders - Simulated inbox write failure[39m
+Error: Simulated inbox write failure
+    at D:\Backup\DESKTOP\Personal Project\ecomstore_2\server\test\api.security.test.js:2985:79
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:533:5
+    at runTest (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1056:11)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runFiles (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1262:5)
+    at startTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1271:3)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:126:11
+    at withEnv (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:90:5)
+    at run (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:112:3)
+    at runBaseTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/base.BZZh4cSm.js:29:3)
+    at ForksBaseWorker.executeTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/workers/forks.js:27:7)
+    at execute (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/worker.js:127:5)
+    at onMessage (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/tinypool/dist/entry/process.js:39:18)
+
+stdout | test/api.security.test.js > POS credit posting and legacy reconciliation > rolls back the bill, balance and stock when the Udhar ledger insert fails
+18:45:33 [31merror[39m: [31mPOST /api/v1/pos/order - Injected Udhar write failure[39m
+Error: Injected Udhar write failure
+    at D:\Backup\DESKTOP\Personal Project\ecomstore_2\server\test\api.security.test.js:3206:73
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:533:5
+    at runTest (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1056:11)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runFiles (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1262:5)
+    at startTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1271:3)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:126:11
+    at withEnv (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:90:5)
+    at run (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:112:3)
+    at runBaseTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/base.BZZh4cSm.js:29:3)
+    at ForksBaseWorker.executeTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/workers/forks.js:27:7)
+    at execute (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/worker.js:127:5)
+    at onMessage (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/tinypool/dist/entry/process.js:39:18)
+
+stdout | test/api.security.test.js > supplier payment allocation and reconciliation > rolls back invoice allocations when the supplier payment save fails
+18:45:36 [31merror[39m: [31mPOST /api/v1/suppliers/6b116b7809c84a2b719f627d/payment - Injected supplier payment failure[39m
+Error: Injected supplier payment failure
+    at D:\Backup\DESKTOP\Personal Project\ecomstore_2\server\test\api.security.test.js:3603:77
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:533:5
+    at runTest (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1056:11)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runFiles (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1262:5)
+    at startTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1271:3)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:126:11
+    at withEnv (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:90:5)
+    at run (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:112:3)
+    at runBaseTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/base.BZZh4cSm.js:29:3)
+    at ForksBaseWorker.executeTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/workers/forks.js:27:7)
+    at execute (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/worker.js:127:5)
+    at onMessage (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/tinypool/dist/entry/process.js:39:18)
+
+stdout | test/api.security.test.js > Excel product import > rolls back all products if the opening stock ledger fails
+18:45:51 [31merror[39m: [31mPOST /api/v1/products/import - Injected import ledger failure[39m
+Error: Injected import ledger failure
+    at D:\Backup\DESKTOP\Personal Project\ecomstore_2\server\test\api.security.test.js:4444:71
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:533:5
+    at runTest (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1056:11)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runFiles (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1262:5)
+    at startTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1271:3)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:126:11
+    at withEnv (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:90:5)
+    at run (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:112:3)
+    at runBaseTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/base.BZZh4cSm.js:29:3)
+    at ForksBaseWorker.executeTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/workers/forks.js:27:7)
+    at execute (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/worker.js:127:5)
+    at onMessage (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/tinypool/dist/entry/process.js:39:18)
+
+stdout | test/api.security.test.js > Phase 4 durable catalog and personal inbox revisions > create product rolls back on revision failure and publishes exactly one committed revision
+18:45:53 [31merror[39m: [31mPOST /api/v1/products - Phase 4 revision fault[39m
+Error: Phase 4 revision fault
+    at D:\Backup\DESKTOP\Personal Project\ecomstore_2\server\test\api.security.test.js:4686:95
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:533:5
+    at runTest (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1056:11)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runFiles (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1262:5)
+    at startTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1271:3)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:126:11
+    at withEnv (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:90:5)
+    at run (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:112:3)
+    at runBaseTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/base.BZZh4cSm.js:29:3)
+    at ForksBaseWorker.executeTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/workers/forks.js:27:7)
+    at execute (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/worker.js:127:5)
+    at onMessage (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/tinypool/dist/entry/process.js:39:18)
+
+stdout | test/api.security.test.js > Phase 4 durable catalog and personal inbox revisions > edit product rolls back on revision failure and publishes exactly one committed revision
+18:45:53 [31merror[39m: [31mPUT /api/v1/products/6b116b8909c84a2b719f8d8c - Phase 4 revision fault[39m
+Error: Phase 4 revision fault
+    at D:\Backup\DESKTOP\Personal Project\ecomstore_2\server\test\api.security.test.js:4686:95
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:533:5
+    at runTest (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1056:11)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runFiles (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1262:5)
+    at startTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1271:3)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:126:11
+    at withEnv (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:90:5)
+    at run (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:112:3)
+    at runBaseTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/base.BZZh4cSm.js:29:3)
+    at ForksBaseWorker.executeTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/workers/forks.js:27:7)
+    at execute (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/worker.js:127:5)
+    at onMessage (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/tinypool/dist/entry/process.js:39:18)
+
+stdout | test/api.security.test.js > Phase 4 durable catalog and personal inbox revisions > toggle product rolls back on revision failure and publishes exactly one committed revision
+18:45:53 [31merror[39m: [31mPATCH /api/v1/products/6b116b8909c84a2b719f8df7/toggle/isFeatured - Phase 4 revision fault[39m
+Error: Phase 4 revision fault
+    at D:\Backup\DESKTOP\Personal Project\ecomstore_2\server\test\api.security.test.js:4686:95
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:533:5
+    at runTest (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1056:11)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runFiles (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1262:5)
+    at startTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1271:3)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:126:11
+    at withEnv (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:90:5)
+    at run (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:112:3)
+    at runBaseTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/base.BZZh4cSm.js:29:3)
+    at ForksBaseWorker.executeTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/workers/forks.js:27:7)
+    at execute (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/worker.js:127:5)
+    at onMessage (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/tinypool/dist/entry/process.js:39:18)
+
+stdout | test/api.security.test.js > Phase 4 durable catalog and personal inbox revisions > archive product rolls back on revision failure and publishes exactly one committed revision
+18:45:53 [31merror[39m: [31mDELETE /api/v1/products/6b116b8909c84a2b719f8e62 - Phase 4 revision fault[39m
+Error: Phase 4 revision fault
+    at D:\Backup\DESKTOP\Personal Project\ecomstore_2\server\test\api.security.test.js:4686:95
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:533:5
+    at runTest (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1056:11)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runFiles (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1262:5)
+    at startTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1271:3)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:126:11
+    at withEnv (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:90:5)
+    at run (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:112:3)
+    at runBaseTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/base.BZZh4cSm.js:29:3)
+    at ForksBaseWorker.executeTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/workers/forks.js:27:7)
+    at execute (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/worker.js:127:5)
+    at onMessage (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/tinypool/dist/entry/process.js:39:18)
+
+stdout | test/api.security.test.js > Phase 4 durable catalog and personal inbox revisions > stock product rolls back on revision failure and publishes exactly one committed revision
+18:45:53 [31merror[39m: [31mPATCH /api/v1/products/6b116b8909c84a2b719f8ecb/variants/6b116b8909c84a2b719f8ecc/stock - Phase 4 revision fault[39m
+Error: Phase 4 revision fault
+    at D:\Backup\DESKTOP\Personal Project\ecomstore_2\server\test\api.security.test.js:4686:95
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:533:5
+    at runTest (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1056:11)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runFiles (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1262:5)
+    at startTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1271:3)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:126:11
+    at withEnv (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:90:5)
+    at run (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:112:3)
+    at runBaseTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/base.BZZh4cSm.js:29:3)
+    at ForksBaseWorker.executeTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/workers/forks.js:27:7)
+    at execute (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/worker.js:127:5)
+    at onMessage (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/tinypool/dist/entry/process.js:39:18)
+
+stdout | test/api.security.test.js > Phase 4 durable catalog and personal inbox revisions > prices product rolls back on revision failure and publishes exactly one committed revision
+18:45:53 [31merror[39m: [31mPOST /api/v1/products/bulk/prices - Phase 4 revision fault[39m
+Error: Phase 4 revision fault
+    at D:\Backup\DESKTOP\Personal Project\ecomstore_2\server\test\api.security.test.js:4686:95
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:533:5
+    at runTest (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1056:11)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runFiles (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1262:5)
+    at startTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1271:3)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:126:11
+    at withEnv (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:90:5)
+    at run (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:112:3)
+    at runBaseTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/base.BZZh4cSm.js:29:3)
+    at ForksBaseWorker.executeTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/workers/forks.js:27:7)
+    at execute (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/worker.js:127:5)
+    at onMessage (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/tinypool/dist/entry/process.js:39:18)
+
+stdout | test/api.security.test.js > Phase 4 durable catalog and personal inbox revisions > create category and revision commit or roll back together
+18:45:53 [31merror[39m: [31mPOST /api/v1/categories - Phase 4 category revision fault[39m
+Error: Phase 4 category revision fault
+    at D:\Backup\DESKTOP\Personal Project\ecomstore_2\server\test\api.security.test.js:4711:95
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:533:5
+    at runTest (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1056:11)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runFiles (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1262:5)
+    at startTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1271:3)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:126:11
+    at withEnv (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:90:5)
+    at run (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:112:3)
+    at runBaseTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/base.BZZh4cSm.js:29:3)
+    at ForksBaseWorker.executeTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/workers/forks.js:27:7)
+    at execute (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/worker.js:127:5)
+    at onMessage (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/tinypool/dist/entry/process.js:39:18)
+
+stdout | test/api.security.test.js > Phase 4 durable catalog and personal inbox revisions > edit category and revision commit or roll back together
+18:45:53 [31merror[39m: [31mPUT /api/v1/categories/6b116b8909c84a2b719f900f - Phase 4 category revision fault[39m
+Error: Phase 4 category revision fault
+    at D:\Backup\DESKTOP\Personal Project\ecomstore_2\server\test\api.security.test.js:4711:95
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:533:5
+    at runTest (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1056:11)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runFiles (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1262:5)
+    at startTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1271:3)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:126:11
+    at withEnv (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:90:5)
+    at run (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:112:3)
+    at runBaseTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/base.BZZh4cSm.js:29:3)
+    at ForksBaseWorker.executeTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/workers/forks.js:27:7)
+    at execute (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/worker.js:127:5)
+    at onMessage (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/tinypool/dist/entry/process.js:39:18)
+
+stdout | test/api.security.test.js > Phase 4 durable catalog and personal inbox revisions > delete category and revision commit or roll back together
+18:45:53 [31merror[39m: [31mDELETE /api/v1/categories/6b116b8909c84a2b719f9075 - Phase 4 category revision fault[39m
+Error: Phase 4 category revision fault
+    at D:\Backup\DESKTOP\Personal Project\ecomstore_2\server\test\api.security.test.js:4711:95
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:533:5
+    at runTest (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1056:11)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runFiles (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1262:5)
+    at startTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1271:3)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:126:11
+    at withEnv (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:90:5)
+    at run (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:112:3)
+    at runBaseTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/base.BZZh4cSm.js:29:3)
+    at ForksBaseWorker.executeTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/workers/forks.js:27:7)
+    at execute (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/worker.js:127:5)
+    at onMessage (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/tinypool/dist/entry/process.js:39:18)
+
+stdout | test/api.security.test.js > Phase 4 durable catalog and personal inbox revisions > reorder category and revision commit or roll back together
+18:45:53 [31merror[39m: [31mPATCH /api/v1/categories/reorder - Phase 4 category revision fault[39m
+Error: Phase 4 category revision fault
+    at D:\Backup\DESKTOP\Personal Project\ecomstore_2\server\test\api.security.test.js:4711:95
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:533:5
+    at runTest (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1056:11)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runFiles (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1262:5)
+    at startTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1271:3)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:126:11
+    at withEnv (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:90:5)
+    at run (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:112:3)
+    at runBaseTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/base.BZZh4cSm.js:29:3)
+    at ForksBaseWorker.executeTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/workers/forks.js:27:7)
+    at execute (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/worker.js:127:5)
+    at onMessage (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/tinypool/dist/entry/process.js:39:18)
+
+stdout | test/api.security.test.js > Phase 4 durable catalog and personal inbox revisions > mark one read commits a recipient-only revision and rolls back on failure
+18:45:54 [31merror[39m: [31mPATCH /api/v1/notifications/6b116b8a09c84a2b719f9141/read - Phase 4 personal revision fault[39m
+Error: Phase 4 personal revision fault
+    at D:\Backup\DESKTOP\Personal Project\ecomstore_2\server\test\api.security.test.js:4724:95
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:533:5
+    at runTest (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1056:11)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runFiles (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1262:5)
+    at startTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1271:3)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:126:11
+    at withEnv (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:90:5)
+    at run (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:112:3)
+    at runBaseTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/base.BZZh4cSm.js:29:3)
+    at ForksBaseWorker.executeTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/workers/forks.js:27:7)
+    at execute (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/worker.js:127:5)
+    at onMessage (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/tinypool/dist/entry/process.js:39:18)
+
+stdout | test/api.security.test.js > Phase 4 durable catalog and personal inbox revisions > mark all read commits a recipient-only revision and rolls back on failure
+18:45:54 [31merror[39m: [31mPOST /api/v1/notifications/mark-all-read - Phase 4 personal revision fault[39m
+Error: Phase 4 personal revision fault
+    at D:\Backup\DESKTOP\Personal Project\ecomstore_2\server\test\api.security.test.js:4724:95
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:533:5
+    at runTest (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1056:11)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runFiles (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1262:5)
+    at startTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1271:3)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:126:11
+    at withEnv (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:90:5)
+    at run (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:112:3)
+    at runBaseTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/base.BZZh4cSm.js:29:3)
+    at ForksBaseWorker.executeTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/workers/forks.js:27:7)
+    at execute (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/worker.js:127:5)
+    at onMessage (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/tinypool/dist/entry/process.js:39:18)
+
+stdout | test/api.security.test.js > Phase 4 durable catalog and personal inbox revisions > import preview publishes no revision; failed publication rolls import stock and products back
+18:45:54 [31merror[39m: [31mPOST /api/v1/products/import - Phase 4 import revision fault[39m
+Error: Phase 4 import revision fault
+    at D:\Backup\DESKTOP\Personal Project\ecomstore_2\server\test\api.security.test.js:4754:95
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:533:5
+    at runTest (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1056:11)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runFiles (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1262:5)
+    at startTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1271:3)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:126:11
+    at withEnv (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:90:5)
+    at run (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:112:3)
+    at runBaseTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/base.BZZh4cSm.js:29:3)
+    at ForksBaseWorker.executeTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/workers/forks.js:27:7)
+    at execute (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/worker.js:127:5)
+    at onMessage (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/tinypool/dist/entry/process.js:39:18)
+
+stdout | test/api.security.test.js > Phase 10 commit, replay and invariant fault gates > revision persistence failure rolls back a POS receipt, Udhar debit and stock as one unit
+18:45:57 [31merror[39m: [31mPOST /api/v1/pos/order - Phase 10 publication fault[39m
+Error: Phase 10 publication fault
+    at D:\Backup\DESKTOP\Personal Project\ecomstore_2\server\test\api.security.test.js:4839:77
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:533:5
+    at runTest (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1056:11)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runFiles (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1262:5)
+    at startTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1271:3)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:126:11
+    at withEnv (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:90:5)
+    at run (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:112:3)
+    at runBaseTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/base.BZZh4cSm.js:29:3)
+    at ForksBaseWorker.executeTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/workers/forks.js:27:7)
+    at execute (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/worker.js:127:5)
+    at onMessage (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/tinypool/dist/entry/process.js:39:18)
+
+stdout | test/api.security.test.js > Phase 10 commit, replay and invariant fault gates > notification failure rolls packing acceptance back, including actor history and revisions
+18:45:57 [31merror[39m: [31mPOST /api/v1/packing/orders/6b116b8d09c84a2b719f9562/accept - Phase 10 packing inbox fault[39m
+Error: Phase 10 packing inbox fault
+    at D:\Backup\DESKTOP\Personal Project\ecomstore_2\server\test\api.security.test.js:4858:74
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:533:5
+    at runTest (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1056:11)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runFiles (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1262:5)
+    at startTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1271:3)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:126:11
+    at withEnv (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:90:5)
+    at run (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:112:3)
+    at runBaseTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/base.BZZh4cSm.js:29:3)
+    at ForksBaseWorker.executeTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/workers/forks.js:27:7)
+    at execute (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/worker.js:127:5)
+    at onMessage (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/tinypool/dist/entry/process.js:39:18)
+
+stdout | test/api.security.test.js > Phase 10 stock, salary and recovery reconciliation > audit failure rolls expense and stock posting back; original operations remain retryable
+18:46:00 [31merror[39m: [31mPOST /api/v1/expenses - Phase 10 audit persistence fault[39m
+Error: Phase 10 audit persistence fault
+    at D:\Backup\DESKTOP\Personal Project\ecomstore_2\server\test\api.security.test.js:4933:70
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:146:14
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:533:11
+    at runWithTimeout (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:39:7)
+    at runTest (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1056:17)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runFiles (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1262:5)
+    at startTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1271:3)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:126:11
+    at withEnv (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:90:5)
+    at run (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:112:3)
+    at runBaseTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/base.BZZh4cSm.js:29:3)
+    at ForksBaseWorker.executeTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/workers/forks.js:27:7)
+    at execute (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/worker.js:127:5)
+    at onMessage (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/tinypool/dist/entry/process.js:39:18)
+
+stdout | test/api.security.test.js > Phase 05 store provisioning > rejection and cancellation cannot provision, and failed notification rolls transaction back
+18:46:18 [31merror[39m: [31mPOST /api/v1/super-admin/store-requests/6b116ba209c84a2b719f9d60/approve - injected notification failure[39m
+Error: injected notification failure
+    at D:\Backup\DESKTOP\Personal Project\ecomstore_2\server\test\api.security.test.js:5265:76
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:533:5
+    at runTest (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1056:11)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runSuite (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1205:15)
+    at runFiles (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1262:5)
+    at startTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/@vitest/runner/dist/index.js:1271:3)
+    at file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:126:11
+    at withEnv (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:90:5)
+    at run (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:112:3)
+    at runBaseTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/chunks/base.BZZh4cSm.js:29:3)
+    at ForksBaseWorker.executeTests (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/workers/forks.js:27:7)
+    at execute (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/vitest/dist/worker.js:127:5)
+    at onMessage (file:///D:/Backup/DESKTOP/Personal%20Project/ecomstore_2/server/node_modules/tinypool/dist/entry/process.js:39:18)
+
+ ✓ test/api.security.test.js (218 tests) 79577ms
+   ✓ Phase 08 protected permanent store deletion > rejects other roles, wrong ID, and wrong password; deletes only one empty archived store 336ms
+   ✓ Phase 06 common customer identity > one verified customer keeps store profiles, sessions, orders and addresses isolated 334ms
+   ✓ Phase 06 common customer identity > new registration reuses a password-proven ID and password recovery revokes the old session 1971ms
+   ✓ Phase 06 common customer identity > a store recovery archive includes its linked profile without foreign store fields 1097ms
+   ✓ Phase 2 additive organization foundation > password rotation retains the selected store and revokes the old REST token 363ms
+   ✓ Phase 2 additive organization foundation > new registration creates an organization and membership without changing login response 539ms
+   ✓ API request budgets > cashier bills, product searches and owner polling share an IP without sharing an account budget 2732ms
+   ✓ API request budgets > public exhaustion retains signed access and a separate refresh budget 407ms
+   ✓ API request budgets > an account cap survives token rotation and leaves another account on the same IP available 484ms
+   ✓ API request budgets > an exhausted owner page budget keeps session, revision and new order inbox reads available 567ms
+   ✓ API request budgets > live reads have a bounded account budget and cannot be used to bypass anonymous limits 1179ms
+   ✓ authentication and authorization > registers a store owner without a phone, establishes a session, and rejects a duplicate store URL 325ms
+   ✓ authentication and authorization > rotates refresh tokens, honors remember-me, and invalidates old access tokens after password change 324ms
+   ✓ customer refunds against the original paid bill > consumes legacy over-refunds against the remaining order cap across variants 701ms
+   ✓ durable order submission idempotency > replays committed POS and customer orders through a fresh API process 3668ms
+   ✓ daily closing finalization and corrections > counts only recorded salary payments and cash transfer legs, preserves incomplete drafts, and rejects stale reviews 350ms
+   ✓ store business dates > reports legacy key collisions by tenant without changing stored dates 1378ms
+   ✓ POS pricing and transaction safety > uses server pricing and rejects unauthorized price and discount manipulation 365ms
+   ✓ encrypted tenant backup and isolated restore > exports the full tenant, files and 5,001 ledger rows and verifies the recovered state 8947ms
+   ✓ encrypted tenant backup and isolated restore > rejects corrupted data, cross-tenant records and interrupted restores before publication 1109ms
+   ✓ saved-data revision checks > reconciles satisfied packing work without regressions, duplicate activity, or weakening quantity and workflow checks 310ms
+   ✓ Phase 7 stock ledger and concurrent report reconciliation > simultaneous POS writes and report reads reconcile final stock, ledger, money and foreign tenant state 386ms
+   ✓ Phase 4 durable catalog and personal inbox revisions > a process death after catalog commit preserves the changed data and recovery counters 2358ms
+   ✓ Phase 10 commit, replay and invariant fault gates > a real API process dies after commit; a new process recovers the receipt, inbox and revision without duplicate stock 3603ms
+   ✓ Phase 10 stock, salary and recovery reconciliation > isolated restore retains private mutation receipts and the exact authoritative reconciliation 1513ms
+   ✓ Phase 10 restart and recovered receipt gates > purchase receipt survives process death before HTTP confirmation and replays in a fresh process 3644ms
+   ✓ Phase 10 restart and recovered receipt gates > adjustment receipt survives process death before HTTP confirmation and replays in a fresh process 3747ms
+   ✓ Phase 10 restart and recovered receipt gates > return receipt survives process death before HTTP confirmation and replays in a fresh process 3999ms
+   ✓ Phase 10 restart and recovered receipt gates > a restored purchase receipt replays over HTTP in a fresh process without duplicating stock or money 3142ms
+ ✓ test/phase7QueryPlan.test.js (2 tests) 1012ms
+   ✓ the product-wide ledger index removes sorting while preserving pages, variants, counts and tenant scope 395ms
+ ✓ test/productSpreadsheet.test.js (10 tests) 148ms
+ ✓ test/performanceDiagnostics.test.js (2 tests) 8ms
+ ✓ test/deployment-config.test.js (4 tests) 247ms
+
+ Test Files  5 passed (5)
+      Tests  236 passed (236)
+   Start at  18:44:59
+   Duration  82.36s (transform 560ms, setup 0ms, collect 1.05s, tests 80.99s, environment 0ms, prepare 92ms)
+

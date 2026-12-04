@@ -5,6 +5,7 @@ import { SUPPORT_WRITE_OPERATIONS, validSupportGrant } from '../services/support
 import StoreMembership from '../models/StoreMembership.js';
 import { evaluateStoredPolicy } from '../services/storePolicy.service.js';
 import User from '../models/User.js';
+import { claimStoreSlug, requireNewStoreSlug } from '../services/storeSlug.service.js';
 import Plan from '../models/Plan.js';
 import Order from '../models/Order.js';
 import Product from '../models/Product.js';
@@ -17,6 +18,7 @@ import { runInTransaction } from '../utils/transaction.js';
 import { escapeRegex, parsePagination } from '../utils/query.js';
 import { disconnectTenantSockets } from '../config/socket.js';
 import { provisionStore } from '../services/storeProvisioning.service.js';
+import StoreDeletion from '../models/StoreDeletion.js';
 
 export const getSystemStats = asyncHandler(async (req, res) => {
   const [
@@ -210,6 +212,7 @@ export const createStore = asyncHandler(async (req, res, next) => {
   if (!ownerPhone || !ownerEmail || !ownerPassword || !storeName || !storeSlug) {
     return next(new AppError('Owner phone, email, password, store name, and slug are required.', 400));
   }
+  requireNewStoreSlug(storeSlug);
   const result = await runInTransaction(async (session) => {
     if (await User.exists({ email: ownerEmail }).session(session)) {
       throw new AppError('Owner email is already registered.', 409);
@@ -238,6 +241,7 @@ export const createStore = asyncHandler(async (req, res, next) => {
       },
       ...(planDoc?.limits ? { limits: planDoc.limits } : {}),
     }], { session });
+    await claimStoreSlug(store.slug, store._id, session);
     const [owner] = await User.create([{
       name: String(ownerName || `${storeName} Owner`).trim(),
       phone: ownerPhone,
@@ -320,6 +324,9 @@ export const toggleStoreStatus = asyncHandler(async (req, res, next) => {
 export const updateStorePolicy = asyncHandler(async (req, res, next) => {
   const store = await Store.findById(req.params.id);
   if (!store) return next(new AppError('Store not found.', 404));
+    if (await StoreDeletion.exists({ _id: store._id, state: { $ne: 'complete' } })) {
+      return next(new AppError('Store deletion is in progress; restore is unavailable.', 409));
+    }
   if (req.body.administrativeStatus !== undefined) {
     store.administrativeStatus = req.body.administrativeStatus;
     store.isActive = req.body.administrativeStatus === 'active';

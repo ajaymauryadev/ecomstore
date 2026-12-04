@@ -8,6 +8,7 @@ for (const operator of ['owner', 'employee']) {
     test.setTimeout(90000);
     await page.setViewportSize({ width: 1280, height: 900 });
     const slug = 'combined-duties-' + operator;
+    const phone = operator === 'owner' ? '9876543215' : '9876543216';
     const email = operator + '-owner@example.com';
     const { product } = await storefront.seedStore(slug, { email, password });
     const api = storefront.origin + '/api/v1';
@@ -15,7 +16,7 @@ for (const operator of ['owner', 'employee']) {
     expect(ownerLogin.status()).toBe(200);
     const ownerToken = (await ownerLogin.json()).data.accessToken;
     const customer = await request.post(api + '/storefront/' + slug + '/auth/register', {
-      data: { name: 'Shop Buyer', phone: '9876543210', password },
+      data: { name: 'Shop Buyer', phone, password },
     });
     expect(customer.status()).toBe(201);
     const customerToken = (await customer.json()).data.accessToken;
@@ -23,7 +24,7 @@ for (const operator of ['owner', 'employee']) {
       headers: { Authorization: 'Bearer ' + customerToken },
       data: {
         orderType: 'home_delivery', paymentMethod: 'cod',
-        customerInfo: { name: 'Shop Buyer', phone: '9876543210', address: { line1: '12 Market Road', city: 'Pune' } },
+        customerInfo: { name: 'Shop Buyer', phone, address: { line1: '12 Market Road', city: 'Pune' } },
         items: [{ productId: String(product._id), variantId: String(product.variants[0]._id), quantity: 1 }],
       },
     });

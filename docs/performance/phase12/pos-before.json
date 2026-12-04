@@ -1,0 +1,100 @@
+{
+  "node": "v24.14.1",
+  "mongo": "7.0.14",
+  "fixture": {
+    "tenants": 2,
+    "productsPerTenant": 12,
+    "itemsPerBill": 12,
+    "bills": 10,
+    "pool": 10
+  },
+  "samples": [
+    {
+      "ms": 218.105,
+      "commands": 59,
+      "status": 201,
+      "bytes": 6261
+    },
+    {
+      "ms": 131.738,
+      "commands": 59,
+      "status": 201,
+      "bytes": 6261
+    },
+    {
+      "ms": 100.87,
+      "commands": 59,
+      "status": 201,
+      "bytes": 6261
+    },
+    {
+      "ms": 80.861,
+      "commands": 59,
+      "status": 201,
+      "bytes": 6261
+    },
+    {
+      "ms": 75.787,
+      "commands": 59,
+      "status": 201,
+      "bytes": 6261
+    },
+    {
+      "ms": 76.693,
+      "commands": 59,
+      "status": 201,
+      "bytes": 6261
+    },
+    {
+      "ms": 73.498,
+      "commands": 59,
+      "status": 201,
+      "bytes": 6261
+    },
+    {
+      "ms": 72.125,
+      "commands": 59,
+      "status": 201,
+      "bytes": 6261
+    },
+    {
+      "ms": 71.508,
+      "commands": 59,
+      "status": 201,
+      "bytes": 6261
+    },
+    {
+      "ms": 66.948,
+      "commands": 59,
+      "status": 201,
+      "bytes": 6261
+    }
+  ],
+  "p50Ms": 75.787,
+  "p95Ms": 218.105,
+  "p99Ms": 218.105,
+  "throughputPerSecond": 10.33,
+  "dbFailures": 0,
+  "memoryBefore": {
+    "rss": 181665792,
+    "heapTotal": 199217152,
+    "heapUsed": 75997464,
+    "external": 21859204,
+    "arrayBuffers": 18964838
+  },
+  "memoryAfter": {
+    "rss": 250716160,
+    "heapTotal": 206700544,
+    "heapUsed": 90592088,
+    "external": 23767667,
+    "arrayBuffers": 19651987
+  },
+  "cpuMs": 937,
+  "eventLoopLagP99Ms": 26.607615,
+  "invariants": {
+    "orders": 10,
+    "otherTenantOrders": 0,
+    "ledgerRows": 120,
+    "stockPerProduct": 90
+  }
+}

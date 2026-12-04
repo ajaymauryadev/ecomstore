@@ -1,3 +1,4 @@
+import { publicStoreRoot } from '../../constants/routes';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Search, X, ChevronRight, LayoutGrid } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -79,7 +80,7 @@ export default function CategoryBrowser({ categories, activeId, onSelect, loadin
   return <section aria-label="Browse categories" className="category-browser">
     <div className="category-masthead">
       <div className="category-heading-row">
-        <Link to={`/s/${storeSlug}`} aria-label="Back to store" className="category-round-button"><ArrowLeft size={20} /></Link>
+        <Link to={`${publicStoreRoot(storeSlug)}`} aria-label="Back to store" className="category-round-button"><ArrowLeft size={20} /></Link>
         <div><p className="category-eyebrow">{storeName || 'Your local store'}</p><h1>All Categories</h1></div>
         <button type="button" aria-label="Find a category" className="category-round-button" onClick={() => searchRef.current?.focus()}><Search size={20} /></button>
       </div>

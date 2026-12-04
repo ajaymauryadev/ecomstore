@@ -1,0 +1,42 @@
+name: Quality
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            client/package-lock.json
+            server/package-lock.json
+      - name: Install pinned dependencies
+        run: |
+          npm ci --prefix client
+          npm ci --prefix server
+      - name: Check tracked source for credential patterns
+        run: node scripts/scan-source-secrets.mjs
+      - name: Audit dependency graph
+        run: |
+          npm audit --prefix client --audit-level=high
+          npm audit --prefix server --audit-level=high
+      - name: Frontend lint and tests
+        run: |
+          npm run lint --prefix client
+          npm test --prefix client -- --reporter=dot
+      - name: Backend lint and tests
+        run: |
+          npm run lint --prefix server
+          npm test --prefix server -- --reporter=dot
+      - name: Production frontend build
+        env:
+          VITE_API_URL: /api/v1
+          VITE_WS_URL: ''
+          VITE_DISABLE_WEBSOCKETS: 'false'
+        run: npm run build --prefix client

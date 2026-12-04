@@ -6,6 +6,7 @@ import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import mongoSanitize from 'express-mongo-sanitize';
 import path from 'path';
+import { randomUUID } from 'node:crypto';
 import { mkdirSync, existsSync } from 'fs';
 import { apiTrafficLimiter } from './middleware/rateLimiter.js';
 import { errorHandler } from './middleware/errorHandler.js';
@@ -25,6 +26,11 @@ mkdirSync(PRIVATE_PAYMENT_ROOT, { recursive: true, mode: 0o700 });
 
 export const app = express();
 app.set('trust proxy', env.TRUSTED_PROXY_CIDRS);
+app.use('/api', (req, res, next) => {
+  req.id = randomUUID();
+  res.set('X-Request-ID', req.id);
+  next();
+});
 app.use('/api', performanceDiagnostics);
 
 app.use(helmet({

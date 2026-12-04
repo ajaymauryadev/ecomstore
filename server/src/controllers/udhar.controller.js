@@ -85,7 +85,7 @@ export const updateCustomer = asyncHandler(async (req, res) => {
   sendSuccess(res, { customer });
 });
 
-export const getCustomerLedger = asyncHandler(async (req, res, next) => {
+export const getCustomerLedger = asyncHandler(async (req, res, _next) => {
   const customer = await prepareCustomer(req.tenantId, req.params.id);
   const { page, limit, skip } = parsePagination(req.query, { defaultLimit: 5, maxLimit: 100 });
   const filter = { tenantId: req.tenantId, customerId: customer._id };

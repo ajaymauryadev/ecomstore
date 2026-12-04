@@ -1,6 +1,5 @@
 import Store from '../models/Store.js';
 import { disconnectTenantSockets } from '../config/socket.js';
-import User from '../models/User.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { evaluateStoredPolicy } from '../services/storePolicy.service.js';
 import { AppError } from '../utils/AppError.js';

@@ -110,15 +110,22 @@ const routes = {
 
 function routeLoader(pathname) {
   if (routes[pathname]) return routes[pathname];
+  if (pathname === '/owner' || pathname === '/owner/stores' || pathname === '/owner/store-requests' ||
+      pathname === '/owner/subscriptions') return pageLoaders.MyStores;
+  const ownerChild = /^\/owner\/stores\/[^/]+\/(.+)$/.exec(pathname)?.[1];
+  if (ownerChild) return routeLoader(`/store/${ownerChild}`);
   if (/^\/store\/products\/[^/]+\/edit$/.test(pathname)) return pageLoaders.ProductForm;
   if (/^\/store\/purchases\/[^/]+$/.test(pathname)) return pageLoaders.PurchaseForm;
   if (/^\/(?:staff\/packing|store\/packing\/work)\/[^/]+$/.test(pathname)) return pageLoaders.StaffPackingPage;
   if (/^\/super-admin\/stores\/[^/]+$/.test(pathname)) return pageLoaders.TenantDetailPage;
   if (/^\/super-admin\/organizations\/[^/]+$/.test(pathname)) return pageLoaders.OrganizationsPage;
   if (/^\/s\/[^/]+\/orders\/[^/]+$/.test(pathname)) return pageLoaders.OrderTracking;
+  if (/^\/store\/[^/]+\/orders\/[^/]+$/.test(pathname)) return pageLoaders.OrderTracking;
   if (/^\/s\/[^/]+(?:\/(?:search|categories))?$/.test(pathname)) return pageLoaders.StoreFront;
+  if (/^\/store\/[^/]+(?:\/(?:search|categories|products))?$/.test(pathname)) return pageLoaders.StoreFront;
   if (/^\/s\/[^/]+\/p\/[^/]+$/.test(pathname)) return pageLoaders.ProductDetail;
-  const customerPage = pathname.match(/^\/s\/[^/]+\/(cart|checkout|orders|account|favourites|auth)$/)?.[1];
+  if (/^\/store\/[^/]+\/(?:product|p)\/[^/]+$/.test(pathname)) return pageLoaders.ProductDetail;
+  const customerPage = pathname.match(/^\/(?:s|store)\/[^/]+\/(cart|checkout|orders|account|favourites|auth)$/)?.[1];
   return ({ cart: pageLoaders.CartPage, checkout: pageLoaders.Checkout,
     orders: pageLoaders.OrderHistory, account: pageLoaders.AccountPage, favourites: pageLoaders.FavoritesPage, auth: pageLoaders.CustomerAuth })[customerPage];
 }

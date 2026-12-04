@@ -8,7 +8,7 @@ import { offlineShellPlugin } from '../../offlineShellPlugin';
 const shell = (name, code) => {
   let source;
   offlineShellPlugin().generateBundle.call({ emitFile: (asset) => { source = asset.source; } }, {}, {
-    [name]: { code }, 'index.html': { source: '<html></html>' },
+    [name]: { code, isEntry: true }, 'index.html': { source: '<html></html>' },
   });
   return source;
 };
@@ -16,7 +16,7 @@ const shell = (name, code) => {
 test('precache excludes CSS-only JavaScript chunks removed from the build output', () => {
   let source;
   offlineShellPlugin().generateBundle.call({ emitFile: asset => { source = asset.source; } }, {}, {
-    'assets/app-aaaaaaaa.js': { code: 'app' },
+    'assets/app-aaaaaaaa.js': { code: 'app', isEntry: true, viteMetadata: { importedCss: new Set(['assets/marketing-cccccccc.css']) } },
     'assets/marketing-bbbbbbbb.js': { code: '' },
     'assets/marketing-cccccccc.css': { source: 'body{}' },
     'index.html': { source: '<html></html>' },
@@ -24,6 +24,48 @@ test('precache excludes CSS-only JavaScript chunks removed from the build output
   expect(source).toContain('/assets/app-aaaaaaaa.js');
   expect(source).toContain('/assets/marketing-cccccccc.css');
   expect(source).not.toContain('/assets/marketing-bbbbbbbb.js');
+});
+
+test('public install defers workspace chunks while keeping public dependencies', () => {
+  let source;
+  offlineShellPlugin().generateBundle.call({ emitFile: asset => { source = asset.source; } }, {}, {
+    'assets/main-aaaaaaaa.js': { code: 'main', isEntry: true, imports: ['assets/shared-bbbbbbbb.js'] },
+    'assets/shared-bbbbbbbb.js': { code: 'shared' },
+    'assets/customer-cccccccc.js': { code: 'customer', facadeModuleId: '/repo/src/pages/customer/StoreFront.jsx', imports: ['assets/shared-bbbbbbbb.js'] },
+    'assets/POSPage-dddddddd.js': { code: 'pos', facadeModuleId: '/repo/src/pages/store-owner/POSPage.jsx', imports: ['assets/shared-bbbbbbbb.js'] },
+  });
+  expect(source).toContain('const PRECACHE = [');
+  const precache = JSON.parse(source.split('const PRECACHE = ')[1].split(';')[0]);
+  const workspace = JSON.parse(source.split('const WORKSPACE_ASSETS = ')[1].split(';')[0]);
+  expect(precache).toContain('/assets/customer-cccccccc.js');
+  expect(precache).toContain('/assets/shared-bbbbbbbb.js');
+  expect(precache).not.toContain('/assets/POSPage-dddddddd.js');
+  expect(workspace).toContain('/assets/POSPage-dddddddd.js');
+  expect(workspace).not.toContain('/assets/shared-bbbbbbbb.js');
+});
+
+test('workspace preparation fills the current versioned shell without replacing public assets', async () => {
+  const stored = new Map(); const fetches = [];
+  const instance = runtime(stored, fetches);
+  let source;
+  offlineShellPlugin().generateBundle.call({ emitFile: asset => { source = asset.source; } }, {}, {
+    'assets/main-aaaaaaaa.js': { code: 'main', isEntry: true },
+    'assets/POSPage-bbbbbbbb.js': { code: 'pos', facadeModuleId: '/repo/src/pages/store-owner/pos/POSPage.jsx' },
+  });
+  runInNewContext(source, { ...instance, URL });
+  await fire(instance.listeners.install);
+  const cache = [...stored.values()][0];
+  expect(cache.has('/assets/main-aaaaaaaa.js')).toBe(true);
+  expect(cache.has('/assets/POSPage-bbbbbbbb.js')).toBe(false);
+  let ready;
+  await new Promise((resolve, reject) => instance.listeners.message({
+    data: { type: 'CACHE_WORKSPACE_ASSETS' },
+    ports: [{ postMessage: (result) => { ready = result.ready; } }],
+    waitUntil: (work) => work.then(resolve, reject),
+  }));
+  expect(ready).toBe(true);
+  expect(cache.has('/assets/POSPage-bbbbbbbb.js')).toBe(true);
+  expect(fetches.filter((path) => path === '/assets/main-aaaaaaaa.js')).toHaveLength(1);
 });
 
 test('public-only shell changes update the worker version; unchanged builds stay stable', () => {
@@ -36,7 +78,7 @@ test('public-only shell changes update the worker version; unchanged builds stay
       const plugin = offlineShellPlugin();
       plugin.configResolved?.({ publicDir });
       plugin.generateBundle.call({ emitFile: asset => { worker = asset.source; } }, {}, {
-        'assets/app-aaaaaaaa.js': { code: 'unchanged app' }, 'index.html': { source: '<html>same entry</html>' },
+        'assets/app-aaaaaaaa.js': { code: 'unchanged app', isEntry: true }, 'index.html': { source: '<html>same entry</html>' },
       });
       return worker;
     };

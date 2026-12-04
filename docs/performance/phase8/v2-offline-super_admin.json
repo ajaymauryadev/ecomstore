@@ -2,31 +2,31 @@
   {
     "path": "/super-admin/dashboard",
     "condition": "first-install; no prior business download required; unavailable data is allowed",
-    "heading": "System Overview",
+    "heading": "Connection interrupted",
     "result": "PASS"
   },
   {
     "path": "/super-admin/stores",
     "condition": "first-install; no prior business download required; unavailable data is allowed",
-    "heading": "All Stores",
+    "heading": "Connection interrupted",
     "result": "PASS"
   },
   {
     "path": "/super-admin/plans",
     "condition": "first-install; no prior business download required; unavailable data is allowed",
-    "heading": "Plans & Pricing",
+    "heading": "Connection interrupted",
     "result": "PASS"
   },
   {
     "path": "/super-admin/audit-logs",
     "condition": "first-install; no prior business download required; unavailable data is allowed",
-    "heading": "System Audit Logs",
+    "heading": "Connection interrupted",
     "result": "PASS"
   },
   {
-    "path": "/super-admin/stores/6b0af1af1616ace3b48ede6f",
+    "path": "/super-admin/stores/6b11b5a5eb333be15ab15272",
     "condition": "first-install; no prior business download required; unavailable data is allowed",
-    "heading": "This view is waiting for its first download",
+    "heading": "Connection interrupted",
     "result": "PASS"
   },
   {
@@ -54,7 +54,7 @@
     "result": "PASS"
   },
   {
-    "path": "/super-admin/stores/6b0af1af1616ace3b48ede6f",
+    "path": "/super-admin/stores/6b11b5a5eb333be15ab15272",
     "condition": "online visit",
     "heading": "Connection interrupted",
     "result": "PASS"
@@ -62,31 +62,31 @@
   {
     "path": "/super-admin/dashboard",
     "condition": "visited offline reload",
-    "heading": "System Overview",
+    "heading": "Connection interrupted",
     "result": "PASS"
   },
   {
     "path": "/super-admin/stores",
     "condition": "visited offline reload",
-    "heading": "All Stores",
+    "heading": "Connection interrupted",
     "result": "PASS"
   },
   {
     "path": "/super-admin/plans",
     "condition": "visited offline reload",
-    "heading": "Plans & Pricing",
+    "heading": "Connection interrupted",
     "result": "PASS"
   },
   {
     "path": "/super-admin/audit-logs",
     "condition": "visited offline reload",
-    "heading": "System Audit Logs",
+    "heading": "Connection interrupted",
     "result": "PASS"
   },
   {
-    "path": "/super-admin/stores/6b0af1af1616ace3b48ede6f",
+    "path": "/super-admin/stores/6b11b5a5eb333be15ab15272",
     "condition": "visited offline reload",
-    "heading": "This view is waiting for its first download",
+    "heading": "Connection interrupted",
     "result": "PASS"
   }
 ]

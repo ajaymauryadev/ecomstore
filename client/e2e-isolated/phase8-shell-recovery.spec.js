@@ -19,7 +19,7 @@ test('public-only update repairs a reused chunk and waits for both tabs before o
     for (const path of manifest) {
       const name = path.slice(1), source = await readFile(join(dist, name));
       if (publicFiles.includes(name)) await writeFile(join(publicDir, name), source);
-      else bundle[name] = { source };
+      else bundle[name] = { source, isEntry: true };
     }
     // Keep the complete production manifest and every app chunk identical.
     // Only a public CSS file changes between these two generated workers.

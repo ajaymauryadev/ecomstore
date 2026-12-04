@@ -2,6 +2,7 @@ import { verifyAccessToken } from '../utils/jwt.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import User from '../models/User.js';
+import { hasCustomerStore } from '../services/customerProfile.service.js';
 import Store from '../models/Store.js';
 import RefreshToken from '../models/RefreshToken.js';
 import { hasCurrentStoreAccess, scopeUserToStore } from '../services/storeMembership.service.js';
@@ -59,7 +60,7 @@ export const protect = asyncHandler(async (req, res, next) => {
   if (decoded.tenantId && !req.allowStoreMetadataOnly) {
     const store = await Store.findById(decoded.tenantId);
     if (user.role === 'customer'
-      ? String(user.tenantId || '') !== String(store?._id || '')
+      ? !store || !await hasCustomerStore(user, store._id)
       : !await hasCurrentStoreAccess(user, store)) {
       return next(new AppError('Store membership is unavailable.', 403));
     }
@@ -86,7 +87,7 @@ export const optionalAuth = asyncHandler(async (req, res, next) => {
         Number(decoded.tokenVersion || 0) === Number(user.tokenVersion || 0) &&
         !user.changedPasswordAfter(decoded.iat) &&
         decoded.role === user.role &&
-        (!decoded.tenantId || (((user.role === 'customer' && String(user.tenantId) === String(store?._id)) ||
+        (!decoded.tenantId || (((user.role === 'customer' && store && await hasCustomerStore(user, store._id)) ||
           await hasCurrentStoreAccess(user, store)) &&
           (await evaluateStoredPolicy(store, { activity: 'read' })).allowed))) {
       req.user = user;

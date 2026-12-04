@@ -61,12 +61,20 @@ export async function captureTenantBackup(tenantId, {
     const store = encodeDocument(rawStore, kind);
     reserve(Buffer.byteLength(JSON.stringify(store)));
     collectionManifest.store = entryMetadata(store, 1);
+    const linkedProfiles = await connection.db.collection(collections.customerProfiles.collection.name)
+      .find({ storeId: id }, { session, projection: { userId: 1 } }).toArray();
     for (const [key, model] of Object.entries(collections)) {
-      const filter = key === 'plans' ? { _id: rawStore.subscription?.planId || null } : { tenantId: id };
+      const filter = key === 'plans' ? { _id: rawStore.subscription?.planId || null }
+        : key === 'customerProfiles' ? { storeId: id }
+          : key === 'users' ? { $or: [{ tenantId: id },
+            { _id: { $in: linkedProfiles.map((profile) => profile.userId) } }] } : { tenantId: id };
       const cursor = connection.db.collection(model.collection.name).find(filter, { session, ...orderedBson, batchSize: 500 });
       const rows = [];
       for await (const rawRow of cursor) {
-        const row = encodeDocument(rawRow, kind);
+        const scopedRow = key === 'users' && rawRow.role === 'customer' &&
+          String(rawRow.tenantId) !== String(id)
+          ? { ...rawRow, tenantId: id, savedAddresses: [], favoriteProductIds: [] } : rawRow;
+        const row = encodeDocument(scopedRow, kind);
         reserve(Buffer.byteLength(JSON.stringify(row)) + 1);
         rows.push(row);
       }

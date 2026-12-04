@@ -1,4 +1,5 @@
 import Store from '../models/Store.js';
+import { hasCustomerStore } from '../services/customerProfile.service.js';
 import Order from '../models/Order.js';
 import crypto from 'crypto';
 import mongoose from 'mongoose';
@@ -21,7 +22,7 @@ export const requireCustomerOrderAccess = asyncHandler(async (req, res, next) =>
   if (!order) return next(notFound());
 
   if (req.user) {
-    const sameTenant = req.user.tenantId?.toString() === store._id.toString();
+    const sameTenant = String(req.tenantId) === String(store._id) && await hasCustomerStore(req.user, store._id);
     const ownsOrder = order.customerId?.toString() === req.user._id.toString();
     if (req.user.role !== 'customer' || !sameTenant || !ownsOrder) return next(notFound());
   } else {

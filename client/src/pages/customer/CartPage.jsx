@@ -1,3 +1,4 @@
+import { publicStoreRoot } from '../../constants/routes';
 import { useSavedViewState } from '../../offline/useSavedViewState';
 import { useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -73,7 +74,7 @@ export default function CartPage() {
       <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4 text-slate-500">
         <ShoppingCart size={56} strokeWidth={1} />
         <p className="font-medium text-slate-400 text-lg">Your cart is empty</p>
-        <Link to={`/s/${storeSlug}`} className="btn btn-primary btn-md gap-2">
+        <Link to={`${publicStoreRoot(storeSlug)}`} className="btn btn-primary btn-md gap-2">
           <ArrowLeft size={16} /> Continue Shopping
         </Link>
       </div>
@@ -85,7 +86,7 @@ export default function CartPage() {
       {provisional && <p role="status" className="workspace-feedback mb-4">Saved cart — prices, stock and coupons need online confirmation. These items are not reserved.</p>}
       {/* Header */}
       <div className="flex items-center gap-3 mb-5">
-        <Link to={`/s/${storeSlug}`} aria-label="Back to store" className="workspace-row-action rounded-xl hover:bg-navy-800 text-slate-400 transition-colors">
+        <Link to={`${publicStoreRoot(storeSlug)}`} aria-label="Back to store" className="workspace-row-action rounded-xl hover:bg-navy-800 text-slate-400 transition-colors">
           <ArrowLeft size={18} />
         </Link>
         <div>
@@ -239,13 +240,13 @@ export default function CartPage() {
             </div>
 
             <button
-              onClick={() => navigate(`/s/${storeSlug}/checkout`)}
+              onClick={() => navigate(`${publicStoreRoot(storeSlug)}/checkout`)}
               className="btn btn-primary btn-lg w-full gap-2"
             >
               Proceed to Checkout <ChevronRight size={16} />
             </button>
 
-            <Link to={`/s/${storeSlug}`} className="flex items-center justify-center gap-1.5 text-xs text-slate-400 hover:text-slate-300 transition-colors">
+            <Link to={`${publicStoreRoot(storeSlug)}`} className="flex items-center justify-center gap-1.5 text-xs text-slate-400 hover:text-slate-300 transition-colors">
               <ArrowLeft size={12} /> Continue shopping
             </Link>
           </div>

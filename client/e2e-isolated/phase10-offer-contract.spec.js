@@ -1,0 +1,30 @@
+import { expect } from '@playwright/test';
+import { test } from './storefront-fixture.js';
+
+test('owner sees managed offers as drafts and cannot advertise an unpriced discount', async ({ page, storefront }) => {
+  const credentials = { email: 'offer-contract@example.com', password: 'OfferContract123!' };
+  await storefront.seedStore('offer-contract', credentials);
+  const apiLogin = await page.request.post(storefront.apiOrigin + '/api/v1/auth/login', { data: credentials });
+  expect(apiLogin.status()).toBe(200);
+  await page.goto(storefront.origin + '/login');
+  await page.getByRole('textbox', { name: 'Email Address' }).fill(credentials.email);
+  await page.getByRole('textbox', { name: 'Password' }).fill(credentials.password);
+  await expect(page.getByRole('textbox', { name: 'Password' })).toHaveValue(credentials.password);
+  const loginResponse = page.waitForResponse((response) => response.url().endsWith('/api/v1/auth/login'));
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  const signedIn = await loginResponse;
+  expect(signedIn.request().postDataJSON()).toMatchObject(credentials);
+  expect(signedIn.status()).toBe(200);
+  await expect(page).toHaveURL(/\/owner\/stores\/offer-contract\/dashboard/);
+  await page.goto(storefront.origin + '/owner/stores/offer-contract/offers');
+  await expect(page.getByText('Managed offers are saved as drafts.')).toBeVisible();
+  await page.getByRole('button', { name: 'New Offer' }).click();
+  const dialog = page.getByRole('dialog', { name: 'New Offer' });
+  await expect(dialog.getByText('Activation is unavailable')).toBeVisible();
+  await dialog.getByPlaceholder('e.g. Festival Combo Pack').fill('Unpriced combo');
+  await dialog.getByRole('button', { name: 'Create' }).click();
+  await expect(page.getByText('Pricing unavailable')).toBeVisible();
+  const revision = await page.request.get(storefront.origin + '/api/v1/storefront/offer-contract/sync-revision');
+  expect(revision.status()).toBe(200);
+  expect((await revision.json()).data.versions.Offer).toBeGreaterThan(0);
+});

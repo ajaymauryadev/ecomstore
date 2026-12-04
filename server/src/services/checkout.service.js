@@ -11,6 +11,7 @@ import {
   toMinorUnits,
 } from '../utils/money.js';
 import { env } from '../config/env.js';
+import { variantSellingPrice, calculateBillTotals } from './pricing.service.js';
 
 export const PUBLIC_ORDER_TYPES = Object.freeze([
   'home_delivery', 'self_pickup',
@@ -44,23 +45,6 @@ const normalizeCart = (items) => {
   return [...grouped.values()];
 };
 
-const getSellingPrice = (variant, orderType) => {
-  const retailMinor = toMinorUnits(variant.retailPrice, 'retail price', { allowZero: false });
-  if (orderType === 'wholesale' && variant.wholesalePrice != null) {
-    return {
-      priceMinor: toMinorUnits(variant.wholesalePrice, 'wholesale price', { allowZero: false }),
-      mrpMinor: retailMinor,
-    };
-  }
-
-  if (variant.offerPrice != null) {
-    const offerMinor = toMinorUnits(variant.offerPrice, 'offer price', { allowZero: false });
-    if (offerMinor > retailMinor) throw new AppError('Product offer price configuration is invalid.', 409);
-    return { priceMinor: offerMinor, mrpMinor: retailMinor };
-  }
-  return { priceMinor: retailMinor, mrpMinor: retailMinor };
-};
-
 const getCustomerKey = ({ tenantId, customerId, customerPhone }) => {
   const identity = customerId ? `user:${customerId}` : `guest:${String(customerPhone || '').trim()}`;
   return crypto.createHmac('sha256', env.COOKIE_SECRET)
@@ -71,7 +55,7 @@ const getCustomerKey = ({ tenantId, customerId, customerPhone }) => {
 const validateCouponDocument = ({ coupon, subtotalMinor, orderType, orderItems, customerId }) => {
   const now = Date.now();
   if (!coupon?.isActive || (coupon.startsAt && coupon.startsAt.getTime() > now) ||
-      (coupon.expiresAt && coupon.expiresAt.getTime() < now)) {
+      (coupon.expiresAt && coupon.expiresAt.getTime() <= now)) {
     throw new AppError('Coupon is expired or inactive.', 400);
   }
 
@@ -120,6 +104,11 @@ const validateCouponDocument = ({ coupon, subtotalMinor, orderType, orderItems, 
 
 const claimCouponUsage = async ({ coupon, tenantId, customerKey, session }) => {
   const totalFilter = { _id: coupon._id, tenantId, isActive: true };
+  const now = new Date();
+  totalFilter.$and = [
+    { $or: [{ startsAt: null }, { startsAt: { $lte: now } }] },
+    { $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }] },
+  ];
   if (coupon.usageLimitTotal != null) totalFilter.usedCount = { $lt: coupon.usageLimitTotal };
   const claimed = await Coupon.updateOne(totalFilter, { $inc: { usedCount: 1 } }, { session });
   if (claimed.modifiedCount !== 1) throw new AppError('Coupon usage limit has been reached.', 409);
@@ -214,7 +203,7 @@ export const calculateOrderQuote = async ({
     if (!Number.isFinite(variant.stock) || variant.stock < cartItem.quantity) {
       throw new AppError(`Insufficient stock for ${product.name} (${variant.name}).`, 409);
     }
-    const { priceMinor, mrpMinor } = getSellingPrice(variant, orderType);
+    const { priceMinor, mrpMinor } = variantSellingPrice(variant, { wholesale: orderType === 'wholesale' });
     const totalMinor = priceMinor * cartItem.quantity;
     if (!Number.isSafeInteger(totalMinor) || totalMinor <= 0) {
       throw new AppError('Calculated line total is invalid.', 409);
@@ -269,22 +258,19 @@ export const calculateOrderQuote = async ({
   const taxPercent = taxSettings.enableGST
     ? Number(taxSettings.cgstPercent || 0) + Number(taxSettings.sgstPercent || 0)
     : 0;
-  const taxMinor = percentOf(discountedSubtotalMinor, taxPercent, 'total tax percentage');
-  const grandTotalMinor = discountedSubtotalMinor + deliveryMinor + taxMinor;
-  if (!Number.isSafeInteger(grandTotalMinor) || grandTotalMinor < 0) {
-    throw new AppError('Calculated order total is invalid.', 409);
-  }
+  const pricingTotals = calculateBillTotals({
+    subtotalMinor, discountMinor: couponDiscountMinor, deliveryMinor, taxPercent,
+  });
+  const pricing = {
+    subtotal: pricingTotals.subtotal, couponDiscount: pricingTotals.couponDiscount,
+    deliveryCharge: pricingTotals.deliveryCharge, tax: pricingTotals.tax,
+    grandTotal: pricingTotals.grandTotal,
+  };
 
   return {
     orderItems,
     coupon,
     deliveryArea: area,
-    pricing: {
-      subtotal: fromMinorUnits(subtotalMinor),
-      couponDiscount: fromMinorUnits(couponDiscountMinor),
-      deliveryCharge: fromMinorUnits(deliveryMinor),
-      tax: fromMinorUnits(taxMinor),
-      grandTotal: fromMinorUnits(grandTotalMinor),
-    },
+    pricing,
   };
 };

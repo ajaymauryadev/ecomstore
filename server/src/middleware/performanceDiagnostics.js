@@ -1,5 +1,4 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { randomUUID } from 'node:crypto';
 
 const requests = new AsyncLocalStorage();
 const pendingCommands = new Map();
@@ -15,6 +14,9 @@ export function routeTemplate(path) {
   path = path.replace(/^\/api(?=\/v1(?:\/|$))/, '');
   if (/^\/v1\/auth\/refresh\/?$/.test(path)) return '/api/v1/auth/refresh';
   if (/^\/v1\/storefront\/[^/]+\/products\/?$/.test(path)) return '/api/v1/storefront/:slug/products';
+  if (/^\/v1\/storefront\/[^/]+\/orders\/?$/.test(path)) return '/api/v1/storefront/:slug/orders';
+  if (/^\/v1\/products\/?$/.test(path)) return '/api/v1/products';
+  if (/^\/v1\/pos\/order\/?$/.test(path)) return '/api/v1/pos/order';
   if (/^\/v1\/storefront\/[^/]+\/sync-revision\/?$/.test(path)) return '/api/v1/storefront/:slug/sync-revision';
   if (/^\/v1\/dashboard\/?$/.test(path)) return '/api/v1/dashboard';
   if (/^\/v1\/notifications(?:\/unread-count)?\/?$/.test(path)) return path.replace(/^\/v1/, '/api/v1');
@@ -27,7 +29,7 @@ export function performanceDiagnostics(req, res, next) {
   if (!enabled() || Math.floor(Math.random() * sampleRate()) !== 0) return next();
   const started = process.hrtime.bigint();
   const sample = { dbCommands: 0, dbDurationMs: 0, dbFailures: 0, commandKeys: new Set(), closed: false };
-  const id = randomUUID();
+  const id = req.id;
   const route = routeTemplate(req.path);
   let responseBytes = 0;
   const count = (chunk, encoding) => {
@@ -38,7 +40,6 @@ export function performanceDiagnostics(req, res, next) {
   const end = res.end;
   res.write = function (chunk, encoding) { count(chunk, encoding); return write.apply(this, arguments); };
   res.end = function (chunk, encoding) { count(chunk, encoding); return end.apply(this, arguments); };
-  res.setHeader('X-Request-ID', id);
   res.once('finish', () => {
     sample.closed = true;
     for (const key of sample.commandKeys) pendingCommands.delete(key);

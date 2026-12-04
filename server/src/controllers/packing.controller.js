@@ -39,7 +39,7 @@ const safeEmitUser = (userId, event, data, tenantId) => {
    STAFF ENDPOINTS
    ───────────────────────────────────────────────── */
 
-export const getMyOrders = asyncHandler(async (req, res, next) => {
+export const getMyOrders = asyncHandler(async (req, res, _next) => {
   const filter = {
     tenantId: req.tenantId,
     ...(!managesPacking(req) && { assignedTo: req.user._id }),
@@ -474,7 +474,7 @@ export const completePackingSession = asyncHandler(async (req, res) => {
 
   sendSuccess(res, { session: result.packing });
 });
-export const getPackingQueue = asyncHandler(async (req, res, next) => {
+export const getPackingQueue = asyncHandler(async (req, res, _next) => {
   const { page, limit, skip } = parsePagination(req.query, { defaultLimit: 20, maxLimit: 100 });
   const filter = { tenantId: req.tenantId, status: 'completed' };
 
@@ -621,7 +621,7 @@ export const verifyPackingSession = asyncHandler(async (req, res, next) => {
   sendSuccess(res, { session: result.packing, order: result.order });
 });
 
-export const getStaffActivityLogs = asyncHandler(async (req, res, next) => {
+export const getStaffActivityLogs = asyncHandler(async (req, res, _next) => {
   const { staffId, action, highValueOnly, dateFrom, dateTo } = req.query;
   const { page, limit, skip } = parsePagination(req.query, { defaultLimit: 50, maxLimit: 100 });
   const filter = { tenantId: req.tenantId };
@@ -643,7 +643,7 @@ export const getStaffActivityLogs = asyncHandler(async (req, res, next) => {
   sendPaginated(res, logs, total, page, limit);
 });
 
-export const getMissingItemsReport = asyncHandler(async (req, res, next) => {
+export const getMissingItemsReport = asyncHandler(async (req, res, _next) => {
   const { dateFrom, dateTo } = req.query;
   const { page, limit, skip } = parsePagination(req.query, { defaultLimit: 20, maxLimit: 100 });
   const matchFilter = {
@@ -677,7 +677,7 @@ export const getMissingItemsReport = asyncHandler(async (req, res, next) => {
   sendSuccess(res, { report: report[0]?.rows || [] }, 200, { meta: { page, limit, total: report[0]?.count[0]?.total || 0, totalPages: Math.ceil((report[0]?.count[0]?.total || 0) / limit) } });
 });
 
-export const getHighValueAlerts = asyncHandler(async (req, res, next) => {
+export const getHighValueAlerts = asyncHandler(async (req, res, _next) => {
   // Recent high-value missing items (last 7 days)
   const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
   const { page, limit, skip } = parsePagination(req.query, { defaultLimit: 20, maxLimit: 100 });
@@ -692,7 +692,7 @@ export const getHighValueAlerts = asyncHandler(async (req, res, next) => {
   sendSuccess(res, { alerts }, 200, { meta: { page, limit, total, totalPages: Math.ceil(total / limit) } });
 });
 
-export const getStaffPackingSessions = asyncHandler(async (req, res, next) => {
+export const getStaffPackingSessions = asyncHandler(async (req, res, _next) => {
   const { staffId, status } = req.query;
   const { page, limit, skip } = parsePagination(req.query, { defaultLimit: 20, maxLimit: 100 });
   const filter = { tenantId: req.tenantId };

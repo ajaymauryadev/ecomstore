@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import Product from '../models/Product.js';
 import Order from '../models/Order.js';
 import User from '../models/User.js';
+import CustomerProfile from '../models/CustomerProfile.js';
 import StockLedger from '../models/StockLedger.js';
 import UdharCustomer from '../models/UdharCustomer.js';
 import Expense from '../models/Expense.js';
@@ -35,7 +36,7 @@ export const exportTenant = asyncHandler(async (req, res) => {
   }
 });
 
-export const exportProducts = asyncHandler(async (req, res, next) => {
+export const exportProducts = asyncHandler(async (req, res, _next) => {
   const tenantId = req.tenantId;
   const products = await Product.find(tenantFilter(tenantId)).lean();
 
@@ -44,7 +45,7 @@ export const exportProducts = asyncHandler(async (req, res, next) => {
   res.json({ exportedAt: new Date().toISOString(), count: products.length, products });
 });
 
-export const exportOrders = asyncHandler(async (req, res, next) => {
+export const exportOrders = asyncHandler(async (req, res, _next) => {
   const { from, to } = req.query;
   const filter = tenantFilter(req.tenantId);
   if (from || to) filter.createdAt = accountingDateFilter(from, to, req.storeTimeZone);
@@ -55,11 +56,18 @@ export const exportOrders = asyncHandler(async (req, res, next) => {
 });
 
 export const exportCustomers = asyncHandler(async (req, res) => {
-  const customers = await User.find({ tenantId: req.tenantId, role: 'customer' })
+  const profiles = await CustomerProfile.find({ storeId: req.tenantId })
+    .select('userId favoriteProductIds').lean();
+  const linked = new Map(profiles.map((profile) => [String(profile.userId), profile]));
+  const customers = await User.find({ role: 'customer', $or: [
+    { tenantId: req.tenantId }, { _id: { $in: profiles.map((profile) => profile.userId) } },
+  ] })
     .select('-password -savedAddresses').lean();
+  const scoped = customers.map((user) => ({ ...user, tenantId: req.tenantId,
+    favoriteProductIds: linked.get(String(user._id))?.favoriteProductIds || [] }));
   res.setHeader('Content-Type', 'application/json');
   res.setHeader('Content-Disposition', `attachment; filename="customers-${Date.now()}.json"`);
-  res.json({ exportedAt: new Date().toISOString(), count: customers.length, customers });
+  res.json({ exportedAt: new Date().toISOString(), count: scoped.length, customers: scoped });
 });
 
 export const exportInventory = asyncHandler(async (req, res) => {

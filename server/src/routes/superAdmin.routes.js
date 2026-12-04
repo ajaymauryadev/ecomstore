@@ -15,11 +15,15 @@ import { validate } from '../middleware/validate.js';
 import { listAdminRequests, approveRequest, rejectRequest,
   getAdminRequestNotifications, readAdminRequestNotification } from '../controllers/storeRequest.controller.js';
 import { STORE_MODULES } from '../services/storeProvisioning.service.js';
+import { previewDeletion, deleteArchivedStore, retryStoreDeletion } from '../controllers/storeDeletion.controller.js';
 
 const router = Router();
 router.use(protect, requireRole('super_admin'));
 
 router.get('/stats', getSystemStats);
+router.get('/stores/:id/deletion-preview', previewDeletion);
+router.post('/stores/:id/permanent-deletion', deleteArchivedStore);
+router.post('/stores/:id/permanent-deletion/retry', retryStoreDeletion);
 router.get('/organizations', getOrganizations);
 router.get('/store-requests', listAdminRequests);
 router.get('/store-request-notifications', getAdminRequestNotifications);

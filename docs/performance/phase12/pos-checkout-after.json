@@ -1,0 +1,172 @@
+{
+  "node": "v24.14.1",
+  "mongo": "7.0.14",
+  "fixture": {
+    "tenants": 2,
+    "productsPerTenant": 12,
+    "itemsPerBill": 12,
+    "bills": 10,
+    "pool": 10
+  },
+  "samples": [
+    {
+      "ms": 159.203,
+      "commands": 48,
+      "status": 201,
+      "bytes": 6261
+    },
+    {
+      "ms": 78.216,
+      "commands": 48,
+      "status": 201,
+      "bytes": 6261
+    },
+    {
+      "ms": 64.884,
+      "commands": 48,
+      "status": 201,
+      "bytes": 6261
+    },
+    {
+      "ms": 68.554,
+      "commands": 48,
+      "status": 201,
+      "bytes": 6261
+    },
+    {
+      "ms": 67.104,
+      "commands": 48,
+      "status": 201,
+      "bytes": 6261
+    },
+    {
+      "ms": 60.505,
+      "commands": 48,
+      "status": 201,
+      "bytes": 6261
+    },
+    {
+      "ms": 58.385,
+      "commands": 48,
+      "status": 201,
+      "bytes": 6261
+    },
+    {
+      "ms": 57.185,
+      "commands": 48,
+      "status": 201,
+      "bytes": 6261
+    },
+    {
+      "ms": 59.016,
+      "commands": 48,
+      "status": 201,
+      "bytes": 6261
+    },
+    {
+      "ms": 57.466,
+      "commands": 48,
+      "status": 201,
+      "bytes": 6261
+    }
+  ],
+  "p50Ms": 60.505,
+  "p95Ms": 159.203,
+  "p99Ms": 159.203,
+  "throughputPerSecond": 13.69,
+  "dbFailures": 0,
+  "memoryBefore": {
+    "rss": 186884096,
+    "heapTotal": 196333568,
+    "heapUsed": 62924424,
+    "external": 21420570,
+    "arrayBuffers": 18526204
+  },
+  "memoryAfter": {
+    "rss": 242995200,
+    "heapTotal": 205389824,
+    "heapUsed": 118632792,
+    "external": 23883566,
+    "arrayBuffers": 19767886
+  },
+  "cpuMs": 875,
+  "eventLoopLagP99Ms": 22.298623,
+  "invariants": {
+    "orders": 10,
+    "otherTenantOrders": 0,
+    "ledgerRows": 120,
+    "stockPerProduct": 90
+  },
+  "checkout": {
+    "samples": [
+      {
+        "ms": 29.15,
+        "commands": 17,
+        "status": 201,
+        "bytes": 1142
+      },
+      {
+        "ms": 27.809,
+        "commands": 17,
+        "status": 201,
+        "bytes": 1142
+      },
+      {
+        "ms": 24.454,
+        "commands": 17,
+        "status": 201,
+        "bytes": 1142
+      },
+      {
+        "ms": 24.765,
+        "commands": 17,
+        "status": 201,
+        "bytes": 1142
+      },
+      {
+        "ms": 25.113,
+        "commands": 17,
+        "status": 201,
+        "bytes": 1142
+      },
+      {
+        "ms": 23.25,
+        "commands": 17,
+        "status": 201,
+        "bytes": 1142
+      },
+      {
+        "ms": 25.117,
+        "commands": 17,
+        "status": 201,
+        "bytes": 1142
+      },
+      {
+        "ms": 24.059,
+        "commands": 17,
+        "status": 201,
+        "bytes": 1142
+      },
+      {
+        "ms": 23.69,
+        "commands": 17,
+        "status": 201,
+        "bytes": 1142
+      },
+      {
+        "ms": 25.043,
+        "commands": 17,
+        "status": 201,
+        "bytes": 1142
+      }
+    ],
+    "p50Ms": 24.765,
+    "p95Ms": 29.15,
+    "p99Ms": 29.15,
+    "errorCount": 0,
+    "invariants": {
+      "customerOrders": 10,
+      "remainingStock": 80
+    }
+  }
+}

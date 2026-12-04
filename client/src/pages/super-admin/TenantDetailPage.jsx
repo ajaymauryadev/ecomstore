@@ -19,6 +19,7 @@ import Badge from '../../components/ui/Badge';
 import { SkeletonCard } from '../../components/ui/Skeleton';
 import { cn } from '../../utils/cn';
 import { useAuth } from '../../hooks/useAuth';
+import StoreDeletionPanel from './StoreDeletionPanel';
 
 const ALL_MODULES = ['pos', 'inventory', 'purchases', 'suppliers', 'packing', 'returns', 'daily_closing', 'accounting', 'reports', 'storefront', 'coupons', 'offers'];
 
@@ -77,7 +78,8 @@ export default function TenantDetailPage() {
   );
 
   if (!store) return (
-    <div className="p-8 text-center text-slate-400">Store not found.</div>
+    <div className="space-y-4"><div className="p-8 text-center text-slate-400">Store not found or deletion complete.</div>
+      <StoreDeletionPanel store={{ _id: id, slug: '(deleted)' }} /></div>
   );
 
   const expired = store.subscription?.expiresAt && new Date(store.subscription.expiresAt) < new Date();
@@ -452,6 +454,7 @@ export default function TenantDetailPage() {
       )}
       {activeTab === 'audit' && <Pagination meta={auditPaging.meta} page={auditPaging.page} onPageChange={auditPaging.setPage} label="audit logs" />}
       {activeTab === 'support' && <Pagination meta={supportPaging.meta} page={supportPaging.page} onPageChange={supportPaging.setPage} label="support logs" />}
+      {store.administrativeStatus === 'archived' && <StoreDeletionPanel store={store} />}
     </div>
   );
 }

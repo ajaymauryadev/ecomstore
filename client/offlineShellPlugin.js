@@ -12,12 +12,25 @@ export function offlineShellPlugin() {
     apply: 'build',
     configResolved(config) { publicDir = config.publicDir; },
     generateBundle(_, bundle) {
-      // Keep every emitted runtime asset: never-visited routes remain offline
-      // capable. Source maps and build metadata have no runtime consumers.
+      const runtime = (name) => !name.endsWith('.map') && !name.startsWith('.vite/') &&
+        !(name.endsWith('.js') && bundle[name]?.code === '');
+      const allAssets = Object.keys(bundle).filter(runtime);
+      const publicChunks = new Set();
+      const includeChunk = (name) => {
+        if (publicChunks.has(name) || !bundle[name]) return;
+        publicChunks.add(name);
+        for (const dependency of bundle[name].imports ?? []) includeChunk(dependency);
+        for (const asset of bundle[name].viteMetadata?.importedCss ?? []) publicChunks.add(asset);
+        for (const asset of bundle[name].viteMetadata?.importedAssets ?? []) publicChunks.add(asset);
+      };
+      for (const [name, item] of Object.entries(bundle)) {
+        const source = item.facadeModuleId?.replaceAll('\\', '/') ?? '';
+        if (item.isEntry || /\/src\/(?:pages\/(?:customer|auth)\/|components\/layout\/CustomerLayout\.|pages\/NotFound\.)/.test(source)) includeChunk(name);
+      }
       const assets = ['/index.html', ...publicShellFiles.map(name => '/' + name),
-        ...Object.keys(bundle).filter((name) => !name.endsWith('.map') && !name.startsWith('.vite/') &&
-          !(name.endsWith('.js') && bundle[name].code === '')).map((name) => `/${name}`)];
-      const hash = createHash('sha256').update('shell-policy-v5\n');
+        ...allAssets.filter((name) => publicChunks.has(name)).map((name) => `/${name}`)];
+      const workspaceAssets = allAssets.filter((name) => !publicChunks.has(name)).map((name) => `/${name}`);
+      const hash = createHash('sha256').update('shell-policy-v6\n');
       const include = (name, source) => {
         const bytes = Buffer.from(source);
         hash.update(name).update('\0').update(String(bytes.length)).update('\0').update(bytes);
@@ -32,6 +45,7 @@ export function offlineShellPlugin() {
 const SHELL = 'kirana-shell-${version}';
 const IMAGES = 'kirana-public-images-v1';
 const PRECACHE = ${JSON.stringify([...new Set(assets)])};
+const WORKSPACE_ASSETS = ${JSON.stringify(workspaceAssets)};
 const validAsset = (path, response) => {
   const type = response.headers.get('content-type') || '';
   return response.ok && response.type !== 'opaque' &&
@@ -72,6 +86,19 @@ self.addEventListener('activate', (event) => event.waitUntil((async () => {
   for (const name of previous.slice(0, -1)) await caches.delete(name);
   await self.clients.claim();
 })()));
+self.addEventListener('message', (event) => {
+  if (event.data?.type !== 'CACHE_WORKSPACE_ASSETS') return;
+  event.waitUntil((async () => {
+    const cache = await caches.open(SHELL);
+    const results = await Promise.allSettled(WORKSPACE_ASSETS.map(async (path) => {
+      if (await cache.match(path)) return;
+      const response = await fetch(path, { cache: 'force-cache' });
+      if (!validAsset(path, response)) throw new Error('Invalid offline asset: ' + path);
+      await cache.put(path, response);
+    }));
+    event.ports?.[0]?.postMessage({ ready: results.every((result) => result.status === 'fulfilled') });
+  })());
+});
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
@@ -79,13 +106,13 @@ self.addEventListener('fetch', (event) => {
   const remotePublicImage = request.destination === 'image' && url.hostname === 'ik.imagekit.io' && url.pathname.includes('/public/') && !signed;
   if (request.method !== 'GET' || (url.origin !== self.location.origin && !remotePublicImage) || request.headers.has('authorization') ||
       url.pathname.startsWith('/api/') || url.pathname.startsWith('/socket.io')) return;
-  if (request.mode === 'navigate' && new RegExp('^/(?:s|store|staff|super-admin)(?:/|$)|^/(?:login|register)?$').test(url.pathname)) {
+  if (request.mode === 'navigate' && new RegExp('^/(?:s|store|owner|staff|super-admin)(?:/|$)|^/(?:login|register)?$').test(url.pathname)) {
     // All app routes share the versioned shell, including supplier-payments.
     // Opening a saved view must never wait on a stalled navigation request.
     event.respondWith(caches.open(SHELL).then(async (cache) => (await cache.match('/index.html')) || fetch(request)));
     return;
   }
-  if (PRECACHE.includes(url.pathname)) {
+  if (PRECACHE.includes(url.pathname) || WORKSPACE_ASSETS.includes(url.pathname)) {
     event.respondWith(caches.open(SHELL).then(async (cache) => (await cache.match(request)) || fetch(request)));
     return;
   }

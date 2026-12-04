@@ -1,10 +1,11 @@
 import { lazy } from 'react';
-import { Route, Navigate } from 'react-router-dom';
+import { Route, Navigate, useParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { Toaster } from 'react-hot-toast';
 import { selectCurrentUser } from './features/auth/authSlice';
 import StartupShell from './components/layout/StartupShell';
 import AuthInit from './components/shared/AuthInit';
+import OwnerStoreGate from './components/shared/OwnerStoreGate';
 import ProtectedRoute from './components/shared/ProtectedRoute';
 import UnauthorizedPage from './components/shared/UnauthorizedPage';
 import ErrorBoundary from './components/shared/ErrorBoundary';
@@ -14,7 +15,7 @@ import SavedDataStatus from './offline/SavedDataStatus';
 import StableRoutes from './components/layout/StableRoutes';
 import { ROLES } from './constants/roles';
 import { PERMISSIONS, hasAnyPermission } from './constants/permissions';
-import { dashboardRouteForRole, ROUTES } from './constants/routes';
+import { dashboardRouteForRole, ownerStorePath, ROUTES, RESERVED_PUBLIC_STORE_SLUGS } from './constants/routes';
 import { pageLoaders } from './app/routePrefetch';
 
 const SuperAdminLayout = lazy(pageLoaders.SuperAdminLayout);
@@ -84,11 +85,13 @@ function Access({ children, permission, roles }) {
 
 function RoleRedirect() {
   const user = useSelector(selectCurrentUser);
+  const store = useSelector((state) => state.auth.store);
   const ready = useSelector((state) => (state.savedData?.identityReady ?? true) &&
     (state.auth.isInitialized || (state.auth.offlineSession && state.savedData?.offline)));
   if (!ready) return <StartupShell />;
   if (!user) return <Navigate to={ROUTES.LOGIN} replace />;
-  return <Navigate to={dashboardRouteForRole(user.role)} replace />;
+  return <Navigate to={user.role === ROLES.STORE_OWNER && store?.slug
+    ? ownerStorePath(store.slug) : dashboardRouteForRole(user.role)} replace />;
 }
 
 function StaffOrderAccess() {
@@ -102,30 +105,13 @@ function StaffOrderAccess() {
 const storeRoles = [ROLES.STORE_OWNER, ROLES.STAFF, ROLES.PACKER, ROLES.DELIVERY];
 const staffRoles = [ROLES.STAFF, ROLES.PACKER, ROLES.DELIVERY];
 
-export default function App() {
-  return (
-    <ErrorBoundary>
-      <AuthInit>
-        <SocketProvider>
-        <LiveUpdates />
-        <SavedDataStatus />
-        <StableRoutes>
-            <Route path={ROUTES.LOGIN} element={<Login />} />
-            <Route path={ROUTES.REGISTER} element={<Register />} />
-            <Route path="/" element={<RoleRedirect />} />
+function CanonicalCustomerGate() {
+  const { storeSlug } = useParams();
+  return RESERVED_PUBLIC_STORE_SLUGS.has(storeSlug) ? <NotFound /> : <CustomerLayout />;
+}
 
-            <Route path="/super-admin" element={<Access roles={[ROLES.SUPER_ADMIN]}><SuperAdminLayout /></Access>}>
-              <Route path="dashboard" element={<SuperAdminDashboard />} />
-              <Route path="stores" element={<StoresPage />} />
-              <Route path="stores/:id" element={<TenantDetailPage />} />
-              <Route path="organizations" element={<OrganizationsPage />} />
-              <Route path="organizations/:id" element={<OrganizationDetailPage />} />
-              <Route path="plans" element={<PlansPage />} />
-              <Route path="audit-logs" element={<SAuditLogsPage />} />
-              <Route index element={<Navigate to="dashboard" replace />} />
-            </Route>
-
-            <Route path="/store" element={<Access roles={storeRoles}><StoreOwnerLayout /></Access>}>
+function workspaceRoutes(owner = false) {
+  return <>
               <Route path="my-stores" element={<Access roles={[ROLES.STORE_OWNER]}><MyStores /></Access>} />
               <Route path="dashboard" element={<Access roles={[ROLES.STORE_OWNER]}><StoreOwnerDashboard /></Access>} />
               <Route path="pos" element={<Access permission={PERMISSIONS.POS_ACCESS}><POSPage /></Access>} />
@@ -163,7 +149,44 @@ export default function App() {
               <Route path="notifications" element={<Access permission={PERMISSIONS.NOTIFICATIONS_VIEW}><NotificationsPage /></Access>} />
               <Route path="backup" element={<Access permission={PERMISSIONS.BACKUP_EXPORT}><BackupPage /></Access>} />
               <Route path="audit-logs" element={<Access permission={PERMISSIONS.AUDIT_LOGS_VIEW}><AuditLogsStorePage /></Access>} />
-              <Route index element={<RoleRedirect />} />
+              <Route index element={owner ? <Navigate to="dashboard" replace /> : <RoleRedirect />} />
+  </>;
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <AuthInit>
+        <SocketProvider>
+        <LiveUpdates />
+        <SavedDataStatus />
+        <StableRoutes>
+            <Route path={ROUTES.LOGIN} element={<Login />} />
+            <Route path={ROUTES.REGISTER} element={<Register />} />
+            <Route path="/" element={<RoleRedirect />} />
+
+            <Route path="/super-admin" element={<Access roles={[ROLES.SUPER_ADMIN]}><SuperAdminLayout /></Access>}>
+              <Route path="dashboard" element={<SuperAdminDashboard />} />
+              <Route path="stores" element={<StoresPage />} />
+              <Route path="stores/:id" element={<TenantDetailPage />} />
+              <Route path="organizations" element={<OrganizationsPage />} />
+              <Route path="organizations/:id" element={<OrganizationDetailPage />} />
+              <Route path="plans" element={<PlansPage />} />
+              <Route path="audit-logs" element={<SAuditLogsPage />} />
+              <Route index element={<Navigate to="dashboard" replace />} />
+            </Route>
+
+            <Route path="/owner" element={<Access roles={[ROLES.STORE_OWNER]}><StoreOwnerLayout /></Access>}>
+              <Route index element={<Navigate to="stores" replace />} />
+              <Route path="stores" element={<MyStores />} />
+              <Route path="store-requests" element={<MyStores />} />
+              <Route path="subscriptions" element={<MyStores />} />
+            </Route>
+            <Route path="/owner/stores/:storeSlug" element={<Access roles={[ROLES.STORE_OWNER]}><OwnerStoreGate /></Access>}>
+              {workspaceRoutes(true)}
+            </Route>
+            <Route path="/store" element={<Access roles={storeRoles}><StoreOwnerLayout /></Access>}>
+              {workspaceRoutes()}
             </Route>
 
             <Route path="/staff" element={<Access roles={staffRoles}><StaffLayout /></Access>}>
@@ -186,6 +209,22 @@ export default function App() {
               <Route path="orders" element={<OrderHistory />} />
               <Route path="orders/:orderId" element={<OrderTracking />} />
               <Route path="account" element={<AccountPage />} />
+              <Route path="favourites" element={<FavoritesPage />} />
+              <Route path="auth" element={<CustomerAuth />} />
+            </Route>
+
+            <Route path="/store/:storeSlug" element={<CanonicalCustomerGate />}>
+              <Route index element={<StoreFront />} />
+              <Route path="categories" element={<StoreFront showCategories />} />
+              <Route path="products" element={<StoreFront />} />
+              <Route path="product/:productId" element={<ProductDetail />} />
+              <Route path="p/:productId" element={<ProductDetail />} />
+              <Route path="search" element={<StoreFront />} />
+              <Route path="cart" element={<CartPage />} />
+              <Route path="checkout" element={<Checkout />} />
+              <Route path="account" element={<AccountPage />} />
+              <Route path="orders" element={<OrderHistory />} />
+              <Route path="orders/:orderId" element={<OrderTracking />} />
               <Route path="favourites" element={<FavoritesPage />} />
               <Route path="auth" element={<CustomerAuth />} />
             </Route>

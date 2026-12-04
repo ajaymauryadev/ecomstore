@@ -1,0 +1,121 @@
+
+> smart-kirana-client@1.0.0 test
+> vitest run --reporter=dot
+
+
+ RUN  v2.1.9 D:/Backup/DESKTOP/Personal Project/ecomstore_2/client
+
+ ✓ src/test/offlineShellPlugin.test.js (16 tests) 366ms
+ ✓ src/offline/storage.test.js (8 tests) 545ms
+ ✓ src/hooks/useIdempotentSubmission.test.js (8 tests) 271ms
+ ✓ src/features/notifications/notificationApi.test.js (4 tests) 1090ms
+ ✓ src/components/shared/__tests__/LiveUpdates.test.jsx (9 tests) 791ms
+   ✓ live query refreshes > an inbox read update refreshes notifications without redownloading all saved business views 320ms
+Browserslist: browsers data (caniuse-lite) is 7 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+ ✓ src/offline/packingOutbox.test.js (17 tests) 1709ms
+ ✓ src/components/shared/__tests__/AuthInit.test.jsx (11 tests) 1764ms
+   ✓ saved content is visible before session refresh resolves and survives a network error 598ms
+ ✓ src/pages/staff/StaffPackingPage.test.jsx (4 tests) 4077ms
+   ✓ identifies a conflicting packed draft on its product card and clears dependent drafts using fresh server state 1549ms
+   ✓ failed reconciliation keeps the conflict and both saved changes visible 359ms
+   ✓ an initial checklist download keeps the page heading and navigation visible 344ms
+ ✓ src/offline/savedData.test.jsx (28 tests) 7192ms
+   ✓ six unchanged minutes check tiny counters without re-fetching saved pages; a product change refreshes its page 413ms
+   ✓ reconnect probes missed revisions and refreshes only affected active keys 499ms
+   ✓ a reconnect during an older revision probe schedules one follow-up and recovers missed changes 417ms
+   ✓ stopping synchronization discards a queued reconnect and an older probe result 344ms
+   ✓ a mutation leaves a closed page saved and refreshes it behind the same UI only when opened 585ms
+   ✓ an older in-flight read cannot overwrite data after a successful mutation 357ms
+   ✓ many dormant filters stay cached without creating a read storm after a write 818ms
+ ✓ src/pages/store-owner/products/ProductForm.test.jsx (2 tests) 5564ms
+   ✓ keeps saved variant IDs and the draft revision until a stale edit is explicitly reloaded 4439ms
+   ✓ creates a product with just its name and selling price, using safe defaults 1120ms
+ ✓ src/pages/store-owner/pos/POSPage.test.jsx (10 tests) 7846ms
+   ✓ keeps the cashier bill intact during a 429 countdown and retries the same bill once 2447ms
+   ✓ adds packs directly, keeps search, and bills a cash customer without any form 950ms
+   ✓ rapid repeated taps stay on one line and cannot exceed available stock 376ms
+   ✓ shows each pack without a modal and disables empty packs 300ms
+   ✓ cached matches remain clickable during remote fetching and unrelated stale matches disappear 624ms
+   ✓ queues scanner Enter until search settles and adds the exact barcode once 678ms
+   ✓ direct quantity entry is clamped and Udhar offers customer selection 448ms
+   ✓ saves cash and UPI portions against a selected account and adds only the remainder to Udhar 669ms
+   ✓ requires an account for pending Udhar and blocks an overpaid bill 797ms
+   ✓ accepts fully paid cash plus UPI without requiring an Udhar account 553ms
+ ✓ src/offline/storage.policy.test.js (5 tests) 129ms
+ ✓ src/components/shared/__tests__/SocketProvider.test.jsx (3 tests) 354ms
+   ✓ shared socket lifecycle > retains early subscriptions through token rotation and closes the connection on logout 308ms
+stdout | src/hooks/useNavigationPrefetch.test.jsx > an old hover cannot start a speculative read under a different account or store
+{"scenario":"scope-changed-during-hover","speculativeReads":0}
+
+ ✓ src/hooks/useNavigationPrefetch.test.jsx (5 tests) 673ms
+ ✓ src/components/shared/__tests__/ProtectedRoute.test.jsx (5 tests) 830ms
+   ✓ ProtectedRoute > a previous saved role cannot redirect the destination before the current login is confirmed 441ms
+ ✓ src/components/layout/StableRoutes.test.jsx (3 tests) 1293ms
+   ✓ keeps the current UI, draft and shell until a delayed route chunk is ready 947ms
+ ✓ src/pages/store-owner/accounting/UdharPage.test.jsx (4 tests) 2608ms
+   ✓ opens a customer ledger with purchased items, recorder and history pagination 1982ms
+   ✓ submits an address and shows it on the selected customer 311ms
+ ✓ src/components/pos/BillReceipt.test.jsx (9 tests) 1505ms
+   ✓ shows a credit purchase clearly and safely renders customer-provided text 507ms
+ ✓ src/offline/outbox.test.jsx (3 tests) 480ms
+   ✓ an uncertain financial request survives restart and retries only its original payload and ID 333ms
+ ✓ src/pages/store-owner/purchases/PurchaseForm.test.jsx (7 tests) 6077ms
+   ✓ selects an active out-of-stock variant from the paginated response and saves its IDs and prices 2153ms
+   ✓ passes product search text to the query 821ms
+   ✓ does not silently discard a selected purchase row with missing quantity 1850ms
+   ✓ shows loading while products are being fetched instead of an empty result 301ms
+   ✓ shows request failures and lets the user retry 392ms
+ ✓ src/pages/store-owner/daily-closing/DailyClosingPage.test.jsx (3 tests) 2750ms
+   ✓ shows the finalized drawer count read-only and offers the owner a correction 1329ms
+   ✓ blocks saving local draft edits against a newer version until the saved draft is loaded 1014ms
+   ✓ waits for a real count and never reports extra cash against a negative drawer balance 397ms
+ ✓ src/app/backgroundTasks.test.js (7 tests) 46ms
+ ✓ src/components/orders/OrderResponsibility.test.jsx (3 tests) 1625ms
+   ✓ Order responsibility > supports owner self assignment and finding employees beyond the first page 1446ms
+ ✓ src/pages/store-owner/reports/SalesOverviewPage.test.jsx (1 test) 1150ms
+   ✓ shows POS, delivery and Udhar sources separately and links receipts to their records 1148ms
+ ✓ src/offline/revisionChanges.test.js (3 tests) 125ms
+ ✓ src/offline/SavedReadBoundary.test.jsx (2 tests) 730ms
+   ✓ an offline miss leaves the page UI and inputs visible while explaining the missing download 600ms
+ ✓ src/pages/store-owner/categories/CategoriesPage.test.jsx (2 tests) 1995ms
+   ✓ offers archive for a parent in use and sends only the visibility change 951ms
+   ✓ shows a legacy orphan and offers a valid parent or top level for explicit repair 1041ms
+ ✓ src/hooks/usePagination.test.jsx (7 tests) 155ms
+ ✓ src/app/workspaceReadPlan.test.js (6 tests) 118ms
+ ✓ src/constants/__tests__/routes.test.js (3 tests) 28ms
+ ✓ src/pages/customer/CartPage.test.jsx (1 test) 1101ms
+   ✓ switches delivery options and leaves a pickup cart for checkout without a cleanup crash 1098ms
+ ✓ src/constants/__tests__/permissions.test.js (6 tests) 51ms
+ ✓ src/components/orders/UpiPaymentDetails.test.jsx (3 tests) 714ms
+   ✓ shows the owner uploaded QR image alongside their UPI ID 442ms
+ ✓ src/components/shared/__tests__/UnauthorizedPage.test.jsx (6 tests) 1067ms
+   ✓ provides a working recovery link for staff 442ms
+stdout | src/app/networkScheduling.test.js > records speculative request volume on a constrained connection
+{"requests":0,"payloadBytes":0}
+
+ ✓ src/app/networkScheduling.test.js (1 test) 75ms
+ ✓ src/pages/customer/OrderTracking.test.jsx (4 tests) 243ms
+ ✓ src/pages/store-owner/returns/ReturnsPage.test.jsx (4 tests) 1580ms
+   ✓ restricts returns statistics and actions for {"role":"staff"} 733ms
+   ✓ restricts returns statistics and actions for {"role":"store_owner"} 375ms
+ ✓ src/components/ui/__tests__/Modal.test.jsx (1 test) 1128ms
+   ✓ Modal > labels the dialog, traps focus, closes with Escape, restores focus, and has no serious axe violations 1125ms
+ ✓ src/pages/super-admin/Dashboard.test.jsx (2 tests) 843ms
+   ✓ shows unavailable metrics instead of fabricated zeros after an initial failure 745ms
+ ✓ src/utils/imageSrc.test.js (4 tests) 89ms
+ ✓ src/pages/store-owner/orders/PaymentVerificationPage.test.jsx (2 tests) 922ms
+   ✓ renders pending payments safely with item data undefined 800ms
+ ✓ src/api/baseApi.test.js (21 tests) 1760ms
+stdout | src/offline/storage.performance.test.js > 240 retained filters serialize within the existing budget
+{"samplesMs":[54.37,0.623,0.543,0.379,0.312,0.299,0.349],"entries":240,"snapshotBytes":11635716}
+
+ ✓ src/offline/storage.performance.test.js (1 test) 102ms
+ ✓ src/components/ui/__tests__/Input.test.jsx (1 test) 170ms
+
+ Test Files  44 passed (44)
+      Tests  255 passed (255)
+   Start at  18:48:25
+   Duration  52.61s (transform 12.74s, setup 98.62s, collect 44.70s, tests 63.73s, environment 255.48s, prepare 29.88s)
+

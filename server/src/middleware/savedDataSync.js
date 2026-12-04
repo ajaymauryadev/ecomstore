@@ -5,7 +5,7 @@ import { logger } from '../config/logger.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { AppError } from '../utils/AppError.js';
 import { changeTags } from '../utils/changeTags.js';
-import { revisionScope, incrementSyncRevision } from '../services/syncRevision.service.js';
+import { affectsPlatformViews, revisionScope, incrementSyncRevision } from '../services/syncRevision.service.js';
 import { evaluateStoredPolicy } from '../services/storePolicy.service.js';
 
 const pending = new Set();
@@ -57,8 +57,8 @@ export function trackSavedDataChanges(req, res, next) {
       const slug = /^\/api\/v1\/storefront\/([^/]+)/.exec(pathname)?.[1];
       if (slug && !tenantId) tenantId = (await Store.findOne({ slug }).select('_id').lean())?._id;
       const personal = /^\/api\/v1\/notifications(?:\/|$)/.test(pathname);
-      const scopes = new Set(personal ? [`user:${req.user._id}:tenant:${tenantId}`] : [revisionScope(tenantId), 'platform']);
-      // Platform lists/counters can change after a tenant action, too.
+      const scopes = new Set(personal ? [`user:${req.user._id}:tenant:${tenantId}`]
+        : [revisionScope(tenantId), ...(affectsPlatformViews(pathname) ? ['platform'] : [])]);
       for (const scope of scopes) {
         if (req.recordedRevisionScopes?.has(scope)) continue;
         if (req.tenantRevisionRecorded && scope === revisionScope(tenantId)) continue;

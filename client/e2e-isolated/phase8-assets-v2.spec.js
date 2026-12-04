@@ -42,7 +42,8 @@ test('records matched first install, warm revisit, CPU and offline chunk coverag
   await new Promise((done) => server.listen(0, '127.0.0.1', done));
   const origin = `http://127.0.0.1:${server.address().port}`;
   try {
-    for (let sample = 0; sample < 5; sample++) {
+    const sampleCount = Number(process.env.PHASE11_INSTALL_SAMPLES || 5);
+    for (let sample = 0; sample < sampleCount; sample++) {
       traffic = [];
       const context = await browser.newContext({ viewport: { width: 1365, height: 768 } });
       await context.route('https://fonts.googleapis.com/**', (route) => route.fulfill({ contentType: 'text/css', body: '' }));
@@ -91,6 +92,6 @@ test('records matched first install, warm revisit, CPU and offline chunk coverag
     }
     const percentile = (key, p) => [...rows].map((r) => r[key]).sort((a, b) => a - b)[Math.ceil(rows.length * p) - 1];
     const summary = Object.fromEntries(['headingMs', 'installMs', 'workerInstallMs', 'warmMs', 'scriptDurationMs', 'taskDurationMs', 'initialJsBytes', 'initialJsGzipBytes', 'firstBytes', 'firstRequests', 'warmBytes'].map((key) => [key, { p50: percentile(key, .5), p95: percentile(key, .95) }]));
-    await writeFile(process.env.PHASE8_METRICS || '../docs/performance/phase8/v2-browser-after.json', JSON.stringify({ conditions: '5 fresh Chromium contexts; 1365x768; loopback gzip static server; immutable assets; no network/CPU throttle; empty external font CSS; local disposable API; encoded response bodies exclude headers; CPU is page only, excludes worker', summary, rows }, null, 2));
+    await writeFile(process.env.PHASE8_METRICS || '../docs/performance/phase8/v2-browser-after.json', JSON.stringify({ conditions: `${sampleCount} fresh Chromium contexts; 1365x768; loopback gzip static server; immutable assets; no network/CPU throttle; empty external font CSS; local disposable API; encoded response bodies exclude headers; CPU is page only, excludes worker`, summary, rows }, null, 2));
   } finally { await new Promise((done) => server.close(done)); }
 });

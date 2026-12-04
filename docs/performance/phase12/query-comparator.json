@@ -1,0 +1,1612 @@
+{
+  "scope": "Local disposable single-member WiredTiger replica set, warm sequential reads, 5k products and 10k packing sessions per tenant; not hosted p95",
+  "sampleCount": 30,
+  "before": [
+    {
+      "name": "search",
+      "ids": [
+        "6b11af0682934c8918c8f36b",
+        "6b11af0682934c8918c8f394",
+        "6b11af0682934c8918c8f3bd",
+        "6b11af0682934c8918c8f3e6",
+        "6b11af0682934c8918c8f40f",
+        "6b11af0682934c8918c8f438",
+        "6b11af0682934c8918c8f461",
+        "6b11af0682934c8918c8f48a",
+        "6b11af0682934c8918c8f4b3",
+        "6b11af0682934c8918c8f4dc",
+        "6b11af0682934c8918c8f505",
+        "6b11af0682934c8918c8f52e",
+        "6b11af0682934c8918c8f557",
+        "6b11af0682934c8918c8f580",
+        "6b11af0682934c8918c8f5a9",
+        "6b11af0682934c8918c8f5d2",
+        "6b11af0682934c8918c8f5fb",
+        "6b11af0682934c8918c8f624",
+        "6b11af0682934c8918c8f64d",
+        "6b11af0682934c8918c8f676",
+        "6b11af0682934c8918c8f69f",
+        "6b11af0682934c8918c8f6c8",
+        "6b11af0682934c8918c8f6f1",
+        "6b11af0682934c8918c8f71a"
+      ],
+      "nReturned": 24,
+      "keysExamined": 944,
+      "docsExamined": 944,
+      "blockingSort": false,
+      "winningPlan": "catalog_recent_page",
+      "samplesMs": [
+        2.877,
+        2.954,
+        2.987,
+        3.032,
+        3.041,
+        3.047,
+        3.051,
+        3.054,
+        3.076,
+        3.079,
+        3.085,
+        3.116,
+        3.13,
+        3.13,
+        3.151,
+        3.162,
+        3.167,
+        3.19,
+        3.195,
+        3.247,
+        3.271,
+        3.274,
+        3.355,
+        3.369,
+        3.377,
+        3.463,
+        3.518,
+        3.518,
+        3.69,
+        25.672
+      ],
+      "p50Ms": 3.151,
+      "p95Ms": 3.69
+    },
+    {
+      "name": "price",
+      "ids": [
+        "6b11af0682934c8918c8f374",
+        "6b11af0682934c8918c8f37d",
+        "6b11af0682934c8918c8f386",
+        "6b11af0682934c8918c8f38f",
+        "6b11af0682934c8918c8f398",
+        "6b11af0682934c8918c8f3a1",
+        "6b11af0682934c8918c8f3b3",
+        "6b11af0682934c8918c8f3bc",
+        "6b11af0682934c8918c8f3ce",
+        "6b11af0682934c8918c8f3d7",
+        "6b11af0682934c8918c8f3e0",
+        "6b11af0682934c8918c8f3f2",
+        "6b11af0682934c8918c8f3fb",
+        "6b11af0682934c8918c8f404",
+        "6b11af0682934c8918c8f40d",
+        "6b11af0682934c8918c8f416",
+        "6b11af0682934c8918c8f431",
+        "6b11af0682934c8918c8f43a",
+        "6b11af0682934c8918c8f443",
+        "6b11af0682934c8918c8f44c",
+        "6b11af0682934c8918c8f455",
+        "6b11af0682934c8918c8f45e",
+        "6b11af0682934c8918c8f470",
+        "6b11af0682934c8918c8f482"
+      ],
+      "nReturned": 24,
+      "keysExamined": 3857,
+      "docsExamined": 3857,
+      "blockingSort": true,
+      "winningPlan": "tenantId_1_isActive_1_isOnline_1",
+      "samplesMs": [
+        12.213,
+        12.273,
+        12.621,
+        12.655,
+        12.673,
+        12.696,
+        12.748,
+        12.827,
+        12.836,
+        12.836,
+        12.855,
+        12.875,
+        12.879,
+        12.937,
+        12.943,
+        12.969,
+        13.006,
+        13.016,
+        13.032,
+        13.043,
+        13.069,
+        13.077,
+        13.164,
+        13.185,
+        13.263,
+        13.31,
+        13.436,
+        13.55,
+        13.601,
+        15.571
+      ],
+      "p50Ms": 12.943,
+      "p95Ms": 13.601
+    },
+    {
+      "name": "deep",
+      "ids": [
+        "6b11af0682934c8918c904c8",
+        "6b11af0682934c8918c904c9",
+        "6b11af0682934c8918c904ca",
+        "6b11af0682934c8918c904cb",
+        "6b11af0682934c8918c904cc",
+        "6b11af0682934c8918c904ce",
+        "6b11af0682934c8918c904cf",
+        "6b11af0682934c8918c904d0",
+        "6b11af0682934c8918c904d1",
+        "6b11af0682934c8918c904d2",
+        "6b11af0682934c8918c904d3",
+        "6b11af0682934c8918c904d4",
+        "6b11af0682934c8918c904d5",
+        "6b11af0682934c8918c904d6",
+        "6b11af0682934c8918c904d8",
+        "6b11af0682934c8918c904d9",
+        "6b11af0682934c8918c904da",
+        "6b11af0682934c8918c904db",
+        "6b11af0682934c8918c904dc",
+        "6b11af0682934c8918c904dd",
+        "6b11af0682934c8918c904de",
+        "6b11af0682934c8918c904df",
+        "6b11af0682934c8918c904e0",
+        "6b11af0682934c8918c904e2"
+      ],
+      "nReturned": 24,
+      "keysExamined": 4024,
+      "docsExamined": 24,
+      "blockingSort": false,
+      "winningPlan": "catalog_counter_page",
+      "samplesMs": [
+        2.744,
+        2.796,
+        2.819,
+        2.82,
+        2.84,
+        2.872,
+        2.903,
+        2.903,
+        2.929,
+        2.932,
+        2.934,
+        2.944,
+        2.951,
+        2.989,
+        2.994,
+        3.015,
+        3.018,
+        3.018,
+        3.022,
+        3.031,
+        3.044,
+        3.056,
+        3.177,
+        3.193,
+        3.194,
+        3.211,
+        3.228,
+        3.271,
+        3.307,
+        84.199
+      ],
+      "p50Ms": 2.994,
+      "p95Ms": 3.307
+    },
+    {
+      "name": "packing",
+      "ids": [
+        "6b11af0682934c8918c9645b",
+        "6b11af0682934c8918c973a2",
+        "6b11af0682934c8918c95bd9",
+        "6b11af0682934c8918c96b20",
+        "6b11af0682934c8918c97a67",
+        "6b11af0682934c8918c9629e",
+        "6b11af0682934c8918c971e5",
+        "6b11af0682934c8918c95a1c",
+        "6b11af0682934c8918c96963",
+        "6b11af0682934c8918c960e1",
+        "6b11af0682934c8918c97028",
+        "6b11af0682934c8918c9585f",
+        "6b11af0682934c8918c967a6",
+        "6b11af0682934c8918c976ed",
+        "6b11af0682934c8918c95f24",
+        "6b11af0682934c8918c96e6b",
+        "6b11af0682934c8918c956a2",
+        "6b11af0682934c8918c965e9",
+        "6b11af0682934c8918c95d67",
+        "6b11af0682934c8918c96cae"
+      ],
+      "nReturned": 20,
+      "keysExamined": 9000,
+      "docsExamined": 9000,
+      "blockingSort": true,
+      "winningPlan": "tenantId_1_status_1_createdAt_-1",
+      "samplesMs": [
+        10.534,
+        10.855,
+        10.872,
+        10.953,
+        11.071,
+        11.335,
+        11.378,
+        11.446,
+        11.496,
+        11.529,
+        11.555,
+        11.605,
+        11.613,
+        11.662,
+        11.663,
+        11.715,
+        11.733,
+        11.733,
+        11.737,
+        11.823,
+        11.831,
+        11.846,
+        11.92,
+        11.934,
+        11.941,
+        12.015,
+        13.052,
+        16.971,
+        18.751,
+        47.833
+      ],
+      "p50Ms": 11.663,
+      "p95Ms": 18.751
+    },
+    {
+      "name": "inventory",
+      "ids": [
+        "null"
+      ],
+      "nReturned": 1,
+      "keysExamined": 4500,
+      "docsExamined": 4500,
+      "blockingSort": false,
+      "winningPlan": "tenantId_1_isActive_1_isOnline_1",
+      "samplesMs": [
+        15.085,
+        15.315,
+        15.456,
+        15.462,
+        15.503,
+        15.653,
+        15.661,
+        15.705,
+        15.728,
+        15.78,
+        15.822,
+        15.946,
+        15.974,
+        15.978,
+        16.041,
+        16.103,
+        16.117,
+        16.247,
+        16.253,
+        16.263,
+        16.276,
+        16.316,
+        16.394,
+        16.453,
+        16.463,
+        16.487,
+        16.57,
+        16.62,
+        17.097,
+        18.159
+      ],
+      "p50Ms": 16.041,
+      "p95Ms": 17.097
+    },
+    {
+      "name": "reportSales",
+      "ids": [
+        "null"
+      ],
+      "nReturned": 1,
+      "keysExamined": 2160,
+      "docsExamined": 2160,
+      "blockingSort": false,
+      "winningPlan": "tenantId_1_status_1_deliveredAt_1",
+      "samplesMs": [
+        3.205,
+        3.206,
+        3.215,
+        3.257,
+        3.268,
+        3.282,
+        3.284,
+        3.285,
+        3.285,
+        3.287,
+        3.297,
+        3.372,
+        3.396,
+        3.399,
+        3.406,
+        3.415,
+        3.417,
+        3.45,
+        3.479,
+        3.488,
+        3.518,
+        3.545,
+        3.589,
+        3.592,
+        3.595,
+        3.679,
+        3.734,
+        3.859,
+        3.928,
+        8.072
+      ],
+      "p50Ms": 3.406,
+      "p95Ms": 3.928
+    },
+    {
+      "name": "notificationOwner",
+      "ids": [
+        "6b11af0682934c8918c9c082",
+        "6b11af0682934c8918c9c086",
+        "6b11af0682934c8918c9c08a",
+        "6b11af0682934c8918c9c08e",
+        "6b11af0682934c8918c9c092",
+        "6b11af0682934c8918c9c096",
+        "6b11af0682934c8918c9c09a",
+        "6b11af0682934c8918c9c09e",
+        "6b11af0682934c8918c9c0a2",
+        "6b11af0682934c8918c9c0a6",
+        "6b11af0682934c8918c9c0aa",
+        "6b11af0682934c8918c9c0ae",
+        "6b11af0682934c8918c9c0b2",
+        "6b11af0682934c8918c9c0b6",
+        "6b11af0682934c8918c9c0ba",
+        "6b11af0682934c8918c9c0be",
+        "6b11af0682934c8918c9c0c2",
+        "6b11af0682934c8918c9c0c6",
+        "6b11af0682934c8918c9c0ca",
+        "6b11af0682934c8918c9c0ce",
+        "6b11af0682934c8918c9c0d2",
+        "6b11af0682934c8918c9c0d6",
+        "6b11af0682934c8918c9c0da",
+        "6b11af0682934c8918c9c0de",
+        "6b11af0682934c8918c9c0e2",
+        "6b11af0682934c8918c9c0e6",
+        "6b11af0682934c8918c9c0ea",
+        "6b11af0682934c8918c9c0ee",
+        "6b11af0682934c8918c9c0f2",
+        "6b11af0682934c8918c9c0f6"
+      ],
+      "nReturned": 30,
+      "keysExamined": 117,
+      "docsExamined": 117,
+      "blockingSort": false,
+      "winningPlan": "tenantId_1_createdAt_-1__id_-1",
+      "samplesMs": [
+        0.783,
+        0.801,
+        0.801,
+        0.813,
+        0.819,
+        0.823,
+        0.824,
+        0.828,
+        0.828,
+        0.835,
+        0.838,
+        0.838,
+        0.841,
+        0.852,
+        0.858,
+        0.866,
+        0.867,
+        0.871,
+        0.877,
+        0.886,
+        0.891,
+        0.893,
+        0.899,
+        0.904,
+        0.942,
+        0.999,
+        1,
+        1.156,
+        1.156,
+        5.723
+      ],
+      "p50Ms": 0.858,
+      "p95Ms": 1.156
+    }
+  ],
+  "after": [
+    {
+      "name": "price",
+      "ids": [
+        "6b11af0682934c8918c8f374",
+        "6b11af0682934c8918c8f37d",
+        "6b11af0682934c8918c8f386",
+        "6b11af0682934c8918c8f38f",
+        "6b11af0682934c8918c8f398",
+        "6b11af0682934c8918c8f3a1",
+        "6b11af0682934c8918c8f3b3",
+        "6b11af0682934c8918c8f3bc",
+        "6b11af0682934c8918c8f3ce",
+        "6b11af0682934c8918c8f3d7",
+        "6b11af0682934c8918c8f3e0",
+        "6b11af0682934c8918c8f3f2",
+        "6b11af0682934c8918c8f3fb",
+        "6b11af0682934c8918c8f404",
+        "6b11af0682934c8918c8f40d",
+        "6b11af0682934c8918c8f416",
+        "6b11af0682934c8918c8f431",
+        "6b11af0682934c8918c8f43a",
+        "6b11af0682934c8918c8f443",
+        "6b11af0682934c8918c8f44c",
+        "6b11af0682934c8918c8f455",
+        "6b11af0682934c8918c8f45e",
+        "6b11af0682934c8918c8f470",
+        "6b11af0682934c8918c8f482"
+      ],
+      "nReturned": 24,
+      "keysExamined": 3857,
+      "docsExamined": 3857,
+      "blockingSort": true,
+      "winningPlan": "tenantId_1_isActive_1_isOnline_1",
+      "samplesMs": [
+        15.186,
+        15.491,
+        15.522,
+        15.586,
+        15.611,
+        15.611,
+        15.782,
+        15.804,
+        15.849,
+        15.865,
+        15.914,
+        15.956,
+        15.989,
+        16.065,
+        16.099,
+        16.113,
+        16.114,
+        16.129,
+        16.194,
+        16.288,
+        16.408,
+        16.464,
+        16.988,
+        17.182,
+        17.731,
+        18.383,
+        18.875,
+        20.057,
+        23.876,
+        24.11
+      ],
+      "p50Ms": 16.099,
+      "p95Ms": 23.876
+    },
+    {
+      "name": "inventory",
+      "ids": [
+        "null"
+      ],
+      "nReturned": 1,
+      "keysExamined": 4500,
+      "docsExamined": 4500,
+      "blockingSort": false,
+      "winningPlan": "tenantId_1_isActive_1_isOnline_1",
+      "samplesMs": [
+        15.551,
+        15.593,
+        15.597,
+        15.628,
+        15.685,
+        15.687,
+        15.71,
+        15.748,
+        15.915,
+        16.017,
+        16.035,
+        16.082,
+        16.084,
+        16.109,
+        16.154,
+        16.17,
+        16.191,
+        16.202,
+        16.257,
+        16.414,
+        16.469,
+        16.946,
+        18.152,
+        18.337,
+        18.641,
+        19.751,
+        23.324,
+        26.072,
+        28.662,
+        31.002
+      ],
+      "p50Ms": 16.154,
+      "p95Ms": 28.662
+    },
+    {
+      "name": "packing",
+      "ids": [
+        "6b11af0682934c8918c9645b",
+        "6b11af0682934c8918c973a2",
+        "6b11af0682934c8918c95bd9",
+        "6b11af0682934c8918c96b20",
+        "6b11af0682934c8918c97a67",
+        "6b11af0682934c8918c9629e",
+        "6b11af0682934c8918c971e5",
+        "6b11af0682934c8918c95a1c",
+        "6b11af0682934c8918c96963",
+        "6b11af0682934c8918c960e1",
+        "6b11af0682934c8918c97028",
+        "6b11af0682934c8918c9585f",
+        "6b11af0682934c8918c967a6",
+        "6b11af0682934c8918c976ed",
+        "6b11af0682934c8918c95f24",
+        "6b11af0682934c8918c96e6b",
+        "6b11af0682934c8918c956a2",
+        "6b11af0682934c8918c965e9",
+        "6b11af0682934c8918c95d67",
+        "6b11af0682934c8918c96cae"
+      ],
+      "nReturned": 20,
+      "keysExamined": 20,
+      "docsExamined": 20,
+      "blockingSort": false,
+      "winningPlan": "packing_completed_queue",
+      "samplesMs": [
+        0.611,
+        0.611,
+        0.614,
+        0.619,
+        0.619,
+        0.635,
+        0.635,
+        0.637,
+        0.65,
+        0.658,
+        0.659,
+        0.661,
+        0.663,
+        0.664,
+        0.677,
+        0.677,
+        0.693,
+        0.699,
+        0.702,
+        0.702,
+        0.714,
+        0.714,
+        0.717,
+        0.722,
+        0.723,
+        0.796,
+        0.799,
+        0.874,
+        0.921,
+        1.673
+      ],
+      "p50Ms": 0.677,
+      "p95Ms": 0.921
+    }
+  ],
+  "packingWriteBatch500Ms": {
+    "before": [
+      44.95,
+      22.631,
+      13.265,
+      10.822,
+      11.261
+    ],
+    "after": [
+      11.569,
+      10.507,
+      11.261,
+      10.475,
+      11.514
+    ]
+  },
+  "packingConcurrent40ReadWrite": {
+    "before": {
+      "readP50Ms": 72.289,
+      "readP95Ms": 94.374,
+      "writeP50Ms": 12.195,
+      "writeP95Ms": 61.406
+    },
+    "after": {
+      "readP50Ms": 13.113,
+      "readP95Ms": 21.272,
+      "writeP50Ms": 10.271,
+      "writeP95Ms": 17.044
+    }
+  },
+  "packingIndexBytesAdded": 200704,
+  "indexUsage": {
+    "products": [
+      {
+        "name": "tenantId_1_name_1",
+        "key": {
+          "tenantId": 1,
+          "name": 1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 0,
+          "since": "2026-12-03T18:03:52.031Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "tenantId": 1,
+            "name": 1
+          },
+          "name": "tenantId_1_name_1",
+          "background": true
+        }
+      },
+      {
+        "name": "catalog_recent_page",
+        "key": {
+          "tenantId": 1,
+          "updatedAt": -1,
+          "_id": 1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 31,
+          "since": "2026-12-03T18:03:52.602Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "tenantId": 1,
+            "updatedAt": -1,
+            "_id": 1
+          },
+          "name": "catalog_recent_page",
+          "background": true
+        }
+      },
+      {
+        "name": "catalog_counter",
+        "key": {
+          "tenantId": 1,
+          "isActive": 1,
+          "name": 1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 0,
+          "since": "2026-12-03T18:03:52.457Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "tenantId": 1,
+            "isActive": 1,
+            "name": 1
+          },
+          "name": "catalog_counter",
+          "background": true
+        }
+      },
+      {
+        "name": "catalog_recent",
+        "key": {
+          "tenantId": 1,
+          "updatedAt": -1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 0,
+          "since": "2026-12-03T18:03:52.337Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "tenantId": 1,
+            "updatedAt": -1
+          },
+          "name": "catalog_recent",
+          "background": true
+        }
+      },
+      {
+        "name": "catalog_counter_page",
+        "key": {
+          "tenantId": 1,
+          "isActive": 1,
+          "name": 1,
+          "_id": 1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 31,
+          "since": "2026-12-03T18:03:52.738Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "tenantId": 1,
+            "isActive": 1,
+            "name": 1,
+            "_id": 1
+          },
+          "name": "catalog_counter_page",
+          "background": true
+        }
+      },
+      {
+        "name": "tenantId_1",
+        "key": {
+          "tenantId": 1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 0,
+          "since": "2026-12-03T18:03:51.475Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "tenantId": 1
+          },
+          "name": "tenantId_1",
+          "background": true
+        }
+      },
+      {
+        "name": "tenantId_1_isActive_1_isOnline_1",
+        "key": {
+          "tenantId": 1,
+          "isActive": 1,
+          "isOnline": 1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 130,
+          "since": "2026-12-03T18:03:51.607Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "tenantId": 1,
+            "isActive": 1,
+            "isOnline": 1
+          },
+          "name": "tenantId_1_isActive_1_isOnline_1",
+          "background": true
+        }
+      },
+      {
+        "name": "tenantId_1_variants.sku_1",
+        "key": {
+          "tenantId": 1,
+          "variants.sku": 1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 0,
+          "since": "2026-12-03T18:03:52.170Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "tenantId": 1,
+            "variants.sku": 1
+          },
+          "name": "tenantId_1_variants.sku_1",
+          "background": true
+        }
+      },
+      {
+        "name": "tenantId_1_categoryId_1",
+        "key": {
+          "tenantId": 1,
+          "categoryId": 1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 0,
+          "since": "2026-12-03T18:03:51.764Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "tenantId": 1,
+            "categoryId": 1
+          },
+          "name": "tenantId_1_categoryId_1",
+          "background": true
+        }
+      },
+      {
+        "name": "tenantId_1_isFeatured_1",
+        "key": {
+          "tenantId": 1,
+          "isFeatured": 1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 0,
+          "since": "2026-12-03T18:03:51.896Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "tenantId": 1,
+            "isFeatured": 1
+          },
+          "name": "tenantId_1_isFeatured_1",
+          "background": true
+        }
+      },
+      {
+        "name": "_id_",
+        "key": {
+          "_id": 1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 768,
+          "since": "2026-12-03T18:03:50.749Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        }
+      },
+      {
+        "name": "catalog_storefront",
+        "key": {
+          "tenantId": 1,
+          "isActive": 1,
+          "isOnline": 1,
+          "isFeatured": -1,
+          "updatedAt": -1,
+          "_id": 1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 0,
+          "since": "2026-12-03T18:03:52.889Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "tenantId": 1,
+            "isActive": 1,
+            "isOnline": 1,
+            "isFeatured": -1,
+            "updatedAt": -1,
+            "_id": 1
+          },
+          "name": "catalog_storefront",
+          "background": true
+        }
+      }
+    ],
+    "orders": [
+      {
+        "name": "tenantId_1_status_1_createdAt_-1",
+        "key": {
+          "tenantId": 1,
+          "status": 1,
+          "createdAt": -1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 0,
+          "since": "2026-12-03T18:03:53.322Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "tenantId": 1,
+            "status": 1,
+            "createdAt": -1
+          },
+          "name": "tenantId_1_status_1_createdAt_-1",
+          "background": true
+        }
+      },
+      {
+        "name": "tenantId_1_udharCustomerId_1_createdAt_-1__id_-1",
+        "key": {
+          "tenantId": 1,
+          "udharCustomerId": 1,
+          "createdAt": -1,
+          "_id": -1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 0,
+          "since": "2026-12-03T18:03:54.979Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "tenantId": 1,
+            "udharCustomerId": 1,
+            "createdAt": -1,
+            "_id": -1
+          },
+          "name": "tenantId_1_udharCustomerId_1_createdAt_-1__id_-1",
+          "background": true
+        }
+      },
+      {
+        "name": "tenantId_1_orderSubmission.keyHash_1",
+        "key": {
+          "tenantId": 1,
+          "orderSubmission.keyHash": 1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 0,
+          "since": "2026-12-03T18:03:54.427Z"
+        },
+        "spec": {
+          "v": 2,
+          "unique": true,
+          "key": {
+            "tenantId": 1,
+            "orderSubmission.keyHash": 1
+          },
+          "name": "tenantId_1_orderSubmission.keyHash_1",
+          "partialFilterExpression": {
+            "orderSubmission.keyHash": {
+              "$exists": true
+            }
+          },
+          "background": true
+        }
+      },
+      {
+        "name": "tenantId_1_customerId_1_createdAt_-1",
+        "key": {
+          "tenantId": 1,
+          "customerId": 1,
+          "createdAt": -1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 0,
+          "since": "2026-12-03T18:03:53.480Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "tenantId": 1,
+            "customerId": 1,
+            "createdAt": -1
+          },
+          "name": "tenantId_1_customerId_1_createdAt_-1",
+          "background": true
+        }
+      },
+      {
+        "name": "tenantId_1",
+        "key": {
+          "tenantId": 1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 0,
+          "since": "2026-12-03T18:03:53.030Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "tenantId": 1
+          },
+          "name": "tenantId_1",
+          "background": true
+        }
+      },
+      {
+        "name": "tenantId_1_checkoutPayments.paidAt_-1",
+        "key": {
+          "tenantId": 1,
+          "checkoutPayments.paidAt": -1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 0,
+          "since": "2026-12-03T18:03:55.266Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "tenantId": 1,
+            "checkoutPayments.paidAt": -1
+          },
+          "name": "tenantId_1_checkoutPayments.paidAt_-1",
+          "background": true
+        }
+      },
+      {
+        "name": "tenantId_1_orderType_1",
+        "key": {
+          "tenantId": 1,
+          "orderType": 1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 0,
+          "since": "2026-12-03T18:03:53.619Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "tenantId": 1,
+            "orderType": 1
+          },
+          "name": "tenantId_1_orderType_1",
+          "background": true
+        }
+      },
+      {
+        "name": "tenantId_1_orderNumber_1",
+        "key": {
+          "tenantId": 1,
+          "orderNumber": 1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 0,
+          "since": "2026-12-03T18:03:54.246Z"
+        },
+        "spec": {
+          "v": 2,
+          "unique": true,
+          "key": {
+            "tenantId": 1,
+            "orderNumber": 1
+          },
+          "name": "tenantId_1_orderNumber_1",
+          "background": true
+        }
+      },
+      {
+        "name": "tenantId_1_createdAt_-1__id_-1",
+        "key": {
+          "tenantId": 1,
+          "createdAt": -1,
+          "_id": -1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 0,
+          "since": "2026-12-03T18:03:55.424Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "tenantId": 1,
+            "createdAt": -1,
+            "_id": -1
+          },
+          "name": "tenantId_1_createdAt_-1__id_-1",
+          "background": true
+        }
+      },
+      {
+        "name": "tenantId_1_assignedTo_1_status_1_createdAt_-1__id_-1",
+        "key": {
+          "tenantId": 1,
+          "assignedTo": 1,
+          "status": 1,
+          "createdAt": -1,
+          "_id": -1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 0,
+          "since": "2026-12-03T18:03:54.816Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "tenantId": 1,
+            "assignedTo": 1,
+            "status": 1,
+            "createdAt": -1,
+            "_id": -1
+          },
+          "name": "tenantId_1_assignedTo_1_status_1_createdAt_-1__id_-1",
+          "background": true
+        }
+      },
+      {
+        "name": "_id_",
+        "key": {
+          "_id": 1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 0,
+          "since": "2026-12-03T18:03:50.767Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        }
+      },
+      {
+        "name": "pending_customer_bills",
+        "key": {
+          "tenantId": 1,
+          "udharCustomerId": 1,
+          "createdAt": -1,
+          "_id": -1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 0,
+          "since": "2026-12-03T18:03:55.136Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "tenantId": 1,
+            "udharCustomerId": 1,
+            "createdAt": -1,
+            "_id": -1
+          },
+          "name": "pending_customer_bills",
+          "partialFilterExpression": {
+            "settlement.pending": {
+              "$gt": 0
+            }
+          },
+          "background": true
+        }
+      },
+      {
+        "name": "tenantId_1_paidAt_1",
+        "key": {
+          "tenantId": 1,
+          "paidAt": 1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 0,
+          "since": "2026-12-03T18:03:53.936Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "tenantId": 1,
+            "paidAt": 1
+          },
+          "name": "tenantId_1_paidAt_1",
+          "background": true
+        }
+      },
+      {
+        "name": "tenantId_1_paymentStatus_1",
+        "key": {
+          "tenantId": 1,
+          "paymentStatus": 1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 0,
+          "since": "2026-12-03T18:03:53.774Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "tenantId": 1,
+            "paymentStatus": 1
+          },
+          "name": "tenantId_1_paymentStatus_1",
+          "background": true
+        }
+      },
+      {
+        "name": "tenantId_1_status_1_deliveredAt_1",
+        "key": {
+          "tenantId": 1,
+          "status": 1,
+          "deliveredAt": 1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 31,
+          "since": "2026-12-03T18:03:54.084Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "tenantId": 1,
+            "status": 1,
+            "deliveredAt": 1
+          },
+          "name": "tenantId_1_status_1_deliveredAt_1",
+          "background": true
+        }
+      },
+      {
+        "name": "orderNumber_1",
+        "key": {
+          "orderNumber": 1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 0,
+          "since": "2026-12-03T18:03:53.172Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "orderNumber": 1
+          },
+          "name": "orderNumber_1",
+          "background": true
+        }
+      },
+      {
+        "name": "tenantId_1_deliveryAssignedTo_1_status_1",
+        "key": {
+          "tenantId": 1,
+          "deliveryAssignedTo": 1,
+          "status": 1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 0,
+          "since": "2026-12-03T18:03:54.662Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "tenantId": 1,
+            "deliveryAssignedTo": 1,
+            "status": 1
+          },
+          "name": "tenantId_1_deliveryAssignedTo_1_status_1",
+          "background": true
+        }
+      }
+    ],
+    "packing": [
+      {
+        "name": "_id_",
+        "key": {
+          "_id": 1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 0,
+          "since": "2026-12-03T18:03:50.763Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        }
+      },
+      {
+        "name": "orderId_1",
+        "key": {
+          "orderId": 1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 0,
+          "since": "2026-12-03T18:03:57.133Z"
+        },
+        "spec": {
+          "v": 2,
+          "unique": true,
+          "key": {
+            "orderId": 1
+          },
+          "name": "orderId_1",
+          "background": true
+        }
+      },
+      {
+        "name": "tenantId_1",
+        "key": {
+          "tenantId": 1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 0,
+          "since": "2026-12-03T18:03:56.670Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "tenantId": 1
+          },
+          "name": "tenantId_1",
+          "background": true
+        }
+      },
+      {
+        "name": "tenantId_1_staffId_1_createdAt_-1",
+        "key": {
+          "tenantId": 1,
+          "staffId": 1,
+          "createdAt": -1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 0,
+          "since": "2026-12-03T18:03:56.980Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "tenantId": 1,
+            "staffId": 1,
+            "createdAt": -1
+          },
+          "name": "tenantId_1_staffId_1_createdAt_-1",
+          "background": true
+        }
+      },
+      {
+        "name": "tenantId_1_status_1_createdAt_-1",
+        "key": {
+          "tenantId": 1,
+          "status": 1,
+          "createdAt": -1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 71,
+          "since": "2026-12-03T18:03:56.819Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "tenantId": 1,
+            "status": 1,
+            "createdAt": -1
+          },
+          "name": "tenantId_1_status_1_createdAt_-1",
+          "background": true
+        }
+      },
+      {
+        "name": "packing_completed_queue",
+        "key": {
+          "tenantId": 1,
+          "completedAt": -1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 71,
+          "since": "2026-12-03T18:04:00.781Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "tenantId": 1,
+            "completedAt": -1
+          },
+          "name": "packing_completed_queue",
+          "partialFilterExpression": {
+            "status": "completed"
+          }
+        }
+      }
+    ],
+    "notifications": [
+      {
+        "name": "tenantId_1_userId_1_createdAt_-1__id_-1",
+        "key": {
+          "tenantId": 1,
+          "userId": 1,
+          "createdAt": -1,
+          "_id": -1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 0,
+          "since": "2026-12-03T18:03:56.198Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "tenantId": 1,
+            "userId": 1,
+            "createdAt": -1,
+            "_id": -1
+          },
+          "name": "tenantId_1_userId_1_createdAt_-1__id_-1",
+          "background": true
+        }
+      },
+      {
+        "name": "userId_1_isRead_1",
+        "key": {
+          "userId": 1,
+          "isRead": 1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 0,
+          "since": "2026-12-03T18:03:56.040Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "userId": 1,
+            "isRead": 1
+          },
+          "name": "userId_1_isRead_1",
+          "background": true
+        }
+      },
+      {
+        "name": "tenantId_1_role_1_createdAt_-1",
+        "key": {
+          "tenantId": 1,
+          "role": 1,
+          "createdAt": -1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 0,
+          "since": "2026-12-03T18:03:55.875Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "tenantId": 1,
+            "role": 1,
+            "createdAt": -1
+          },
+          "name": "tenantId_1_role_1_createdAt_-1",
+          "background": true
+        }
+      },
+      {
+        "name": "tenantId_1_role_1_userId_1_createdAt_-1__id_-1_isRead_1",
+        "key": {
+          "tenantId": 1,
+          "role": 1,
+          "userId": 1,
+          "createdAt": -1,
+          "_id": -1,
+          "isRead": 1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 0,
+          "since": "2026-12-03T18:03:56.341Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "tenantId": 1,
+            "role": 1,
+            "userId": 1,
+            "createdAt": -1,
+            "_id": -1,
+            "isRead": 1
+          },
+          "name": "tenantId_1_role_1_userId_1_createdAt_-1__id_-1_isRead_1",
+          "background": true
+        }
+      },
+      {
+        "name": "tenantId_1_createdAt_-1__id_-1",
+        "key": {
+          "tenantId": 1,
+          "createdAt": -1,
+          "_id": -1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 31,
+          "since": "2026-12-03T18:03:56.518Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "tenantId": 1,
+            "createdAt": -1,
+            "_id": -1
+          },
+          "name": "tenantId_1_createdAt_-1__id_-1",
+          "background": true
+        }
+      },
+      {
+        "name": "tenantId_1",
+        "key": {
+          "tenantId": 1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 0,
+          "since": "2026-12-03T18:03:55.580Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "tenantId": 1
+          },
+          "name": "tenantId_1",
+          "background": true
+        }
+      },
+      {
+        "name": "userId_1",
+        "key": {
+          "userId": 1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 0,
+          "since": "2026-12-03T18:03:55.729Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "userId": 1
+          },
+          "name": "userId_1",
+          "background": true
+        }
+      },
+      {
+        "name": "_id_",
+        "key": {
+          "_id": 1
+        },
+        "host": "Ajay_Maurya:57619",
+        "accesses": {
+          "ops": 0,
+          "since": "2026-12-03T18:03:50.772Z"
+        },
+        "spec": {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        }
+      }
+    ]
+  }
+}
