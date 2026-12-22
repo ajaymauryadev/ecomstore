@@ -47,6 +47,27 @@ test('paid Hindi uses speech segments, fast interpretation and browser TTS after
   expect(understanding.interpret.mock.calls[0][0]).toMatchObject({ fastBrowser: true, text: 'रस्क एक पीस' });
   expect(events.at(-1).payload).toMatchObject({ text: 'जोड़ दिया।', fallback: true });
 });
+test.each(['add_items', 'remove_item'])('production reports only safe timing fields for %s', async kind => {
+  vi.stubEnv('NODE_ENV', 'production');
+  vi.stubEnv('VOICE_PAID_HINDI', 'true');
+  stt.status.mockReturnValue({ ready: true, paidHindi: true });
+  stt.transcribe.mockResolvedValue({ text: 'private transcript' });
+  understanding.interpret.mockImplementation(({ onInference }) => {
+    onInference();
+    return { status: 'proposal', action: { kind } };
+  });
+  billing.execute.mockResolvedValue({ status: 'applied', message: 'private bill' });
+  const { handlers } = fakeSocket();
+  const log = vi.spyOn(console, 'info').mockImplementation(() => {});
+  try {
+    handlers.get('voice:session')({ action: 'start' });
+    await handlers.get('voice:utterance')({ utteranceId: '12345678-1234-1234-1234-123456789abc',
+      audio: Buffer.alloc(1200), mimeType: 'audio/wav', durationSeconds: 1 });
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(log.mock.calls[0][0])).toEqual({ event: 'voice_turn', action: kind, result: 'applied',
+      sttMs: expect.any(Number), billingMs: expect.any(Number), llmCalls: 1, serverMs: expect.any(Number) });
+  } finally { log.mockRestore(); }
+});
 test('audio vocabulary is scoped to recent successful server bills and resets on pause', async () => {
   stt.status.mockReturnValue({ ready: true });
   stt.transcribe.mockResolvedValue({ text: 'दस का जी रह' });

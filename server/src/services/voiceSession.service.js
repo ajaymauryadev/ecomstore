@@ -134,6 +134,8 @@ export function registerVoiceSession(socket) {
     const captured = generation;
     const requestController = new AbortController();
     controller = requestController;
+    const started = Date.now();
+    let sttMs = null, billingMs = null, llmCalls = 0, action = 'none', status = 'cancelled';
     ack?.({ ok: true, utteranceId });
     try {
       // Browser finals are untrusted text. Only the authenticated server may derive actions.
@@ -144,10 +146,10 @@ export function registerVoiceSession(socket) {
       }
       const recentProductIds = recent?.until > Date.now() ? recent.ids : [];
       recent = null;
-      const started = Date.now();
       const hindiAudio = !browser && voiceStatus().paidHindi;
       const result = browser ? { text: event.text.trim() } : await transcribeVoice({ file: { buffer: bytes, size: bytes.length, mimetype: mimeType },
         durationSeconds, tenantId: socket.user.tenantId, recentProductIds });
+      sttMs = Date.now() - started;
       if (!active || generation !== captured || !socket.connected) return;
       socket.emit('voice:transcript', { type: 'transcript.final', utteranceId, text: result.text, mode });
       const fastBrowser = hindiAudio || browser && process.env.VOICE_FAST_BROWSER === 'true';
@@ -164,7 +166,6 @@ export function registerVoiceSession(socket) {
           const alternatives = browser && Array.isArray(event.alternatives) && event.alternatives.length <= 2 &&
             event.alternatives.every(value => typeof value === 'string' && value.length <= 80) ? event.alternatives : [];
           const suggestions = new Map();
-          let llmCalls = 0;
           const interpretation = await understandVoiceUtterance({ tenantId: socket.user.tenantId,
             onInference: () => { llmCalls++; },
             actorId: socket.user.userId, counterId, sessionId, utteranceId, text: result.text, alternatives, fastBrowser,
@@ -174,8 +175,15 @@ export function registerVoiceSession(socket) {
             understood: interpretation.corrected, llmCalls,
             products: interpretation.action?.items?.map(i => i.productText), ms: Date.now() - started });
           if (interpretation.status === 'proposal') {
-            const applied = await executeVoiceBilling({ tenantId: user.tenantId, user,
-              method: 'POST', originalUrl: '/api/v1/pos/bills/voice' }, counterId, interpretation, utteranceId);
+            const kind = interpretation.action?.kind;
+            action = ['add_items', 'remove_item', 'set_item_quantity', 'undo_last_action', 'replace_item'].includes(kind) ? kind : 'other';
+            const billingStart = Date.now();
+            let applied;
+            try {
+              applied = await executeVoiceBilling({ tenantId: user.tenantId, user,
+                method: 'POST', originalUrl: '/api/v1/pos/bills/voice' }, counterId, interpretation, utteranceId);
+              status = applied.status;
+            } finally { billingMs = Date.now() - billingStart; }
             if (!active || generation !== captured || !socket.connected) return null;
             // Only learn names and wording from committed additions. Keep them local to
             // this socket and invalidate on manual edits, undo or bill switch.
@@ -208,6 +216,7 @@ export function registerVoiceSession(socket) {
           return { status: 'no_action', message: 'कोई बिल बदलाव नहीं हुआ। साफ़ कमांड बोलिए।' };
         });
       } catch (error) { outcome = { status: 'error', message: error.status ? error.message : 'Bill nahi badla. Phir se boliye.' }; }
+      if (outcome) status = outcome.status;
       if (!outcome || !active || generation !== captured || !socket.connected) return;
       if (!browser && outcome.status === 'applied' && outcome.bill?.active && outcome.bill.status === 'open') {
         recent = { ids: outcome.bill.lines.slice(-3).reverse().map(line => String(line.productId)), until: Date.now() + 60_000 };
@@ -235,12 +244,18 @@ export function registerVoiceSession(socket) {
           socket.emit('voice:audio', { type: 'audio.response', utteranceId, text: outcome.message, mimeType: null, fallback: true });
       }
     } catch (error) {
+      status = error.status === 429 ? 'limited' : 'error';
       if (active && generation === captured && socket.connected)
         socket.emit('voice:error', { type: 'error', utteranceId,
           ...(error.status === 429 && error.resetAt ? { code: error.code, resetAt: error.resetAt } : {}),
           message: error.status ? error.message : 'Speech unavailable. Use manual POS.' });
     } finally {
       if (controller === requestController) { busy = false; controller = null; }
+      // Only fixed labels and timings. Never log speech, IDs, products or bill data.
+      if (process.env.NODE_ENV === 'production' && !browser && process.env.VOICE_PAID_HINDI === 'true') {
+        const result = ['applied', 'clarify', 'duplicate', 'lookup', 'no_action', 'error', 'limited', 'cancelled'].includes(status) ? status : 'other';
+        console.info(JSON.stringify({ event: 'voice_turn', action, result, sttMs, billingMs, llmCalls, serverMs: Date.now() - started }));
+      }
     }
   });
   socket.on('disconnect', cancel);
