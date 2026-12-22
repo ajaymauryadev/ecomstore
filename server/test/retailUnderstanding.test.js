@@ -135,6 +135,22 @@ describe('Phase 05 interpretation', () => {
     expect(resolveCandidates(customerCandidates('ajay', [{ _id: 'c1', name: 'Ajay' }, { _id: 'c2', name: 'Ajay' }])).status)
       .toBe('ambiguous');
   });
+  test('spoken sugar names use only a unique tenant catalog चीनी label', () => {
+    const sugar = { _id: 'sugar', name: 'Sugar', aliases: ['चीनी'], variants: [
+      { _id: 'loose', name: 'Loose', measurement: { dimension: 'mass' } }] };
+    const item = productText => ({ kind: 'amount', amountMinor: 2000, productText });
+    for (const spoken of ['शक्कर', 'सक्कर', 'shakkar', 'sakkar'])
+      expect(resolveCandidates(productCandidates(item(spoken), [sugar]))).toMatchObject({
+        status: 'resolved', candidate: { productId: 'sugar', id: 'loose' } });
+    expect(productCandidates(item('शक्कर'), [{ ...sugar, aliases: [] }])).toEqual([]);
+    const named = { _id: 'named', name: 'शक्कर', variants: [{ _id: 'named-loose', name: 'Loose',
+      measurement: { dimension: 'mass' } }] };
+    expect(resolveCandidates(productCandidates(item('शक्कर'), [sugar, named])).candidate.productId).toBe('named');
+    const second = { ...sugar, _id: 'second', variants: [{ ...sugar.variants[0], _id: 'second-loose' }] };
+    expect(resolveCandidates(productCandidates(item('शक्कर'), [sugar, second])).status).toBe('ambiguous');
+    sugar.variants[0].isActive = false;
+    expect(productCandidates(item('शक्कर'), [sugar])).toEqual([]);
+  });
   test('Hindi spelling drift and spoken English drift resolve only the catalog item', () => {
     const products = [
       { _id: 'jeera', name: 'Jeera', aliases: ['जीरा'], variants: [{ _id: 'j', name: 'Loose' }] },

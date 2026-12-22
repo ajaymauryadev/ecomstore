@@ -190,6 +190,17 @@ test.each(['jira', 'jeera', 'जीरा', 'chini', 'sugar', 'sakkar', 'शक�
     expect(fetch).not.toHaveBeenCalled();
   });
 
+test('a spoken शक्कर amount resolves the current store चीनी without a model call', async () => {
+  hindiCatalog();
+  const fetch = vi.fn();
+  vi.stubGlobal('fetch', fetch);
+  expect(await call(807, 'बीस रुपये की शक्कर')).toMatchObject({ status: 'proposal',
+    action: { kind: 'add_items', items: [{ amountMinor: 2000, productText: 'शक्कर' }],
+      resolvedItems: [{ productId: 'Sugar', variantId: 'Sugar-loose' }] } });
+  expect(fixture.productFilter).toEqual({ tenantId: 'store1', isActive: true });
+  expect(fetch).not.toHaveBeenCalled();
+});
+
 test.each(['nonstick pan', 'नॉनस्टिक पैन', 'नॉन स्टिक पैन', 'नॉन-स्टिक पैन'])(
   'recognizes compound names in a single order and over two turns %s', async name => {
     hindiCatalog();
@@ -225,9 +236,9 @@ test('reusing a local name requires the same bill version and a current unique c
   hindiCatalog();
   vi.stubEnv('RETAIL_INTENT_LLM_ENABLED', 'false');
   const entry = { terms: ['Sugar', 'चीनी'], id: 'Sugar-loose', productId: 'Sugar', kind: 'amount', until: Date.now() + 20000 };
-  const vocabulary = { billId: 'bill1', version: 3, labels: new Map([['शक्कर', entry]]) };
+  const vocabulary = { billId: 'bill1', version: 3, labels: new Map([['शकर', entry]]) };
   const ask = n => understandVoiceUtterance({ ...base, utteranceId: '12345678-1234-1234-1234-123456789ab' + n,
-    text: n + ' की शक्कर', vocabulary });
+    text: n + ' की शकर', vocabulary });
   expect((await ask(1)).action.resolvedItems[0].productId).toBe('Sugar');
   vocabulary.version = 2;
   expect((await ask(2)).action).toBeUndefined();
@@ -800,18 +811,18 @@ test('an intervening manual bill edit invalidates the named order fragment', asy
   expect((await browserTurn(2, 'हल्दी')).action?.kind).not.toBe('add_items');
 });
 test('AI receives only the unfamiliar label in a named order', async () => {
-  const requests = plannerFixture({ matches: [{ heard: 'शक्कर', english: 'Sugar', hindi: 'चीनी', alternative: '' }] });
-  const result = await browserTurn(1, 'रामखेलावन के नाम पर दस की शक्कर');
+  const requests = plannerFixture({ matches: [{ heard: 'शकर', english: 'Sugar', hindi: 'चीनी', alternative: '' }] });
+  const result = await browserTurn(1, 'रामखेलावन के नाम पर दस की शकर');
   expect(result.action).toMatchObject({ targetName: 'रामखेलावन', resolvedItems: [{ productId: 'Sugar' }] });
-  expect(requests).toEqual([{ names: ['शक्कर'] }]);
+  expect(requests).toEqual([{ names: ['शकर'] }]);
 });
 test('a paid name timeout preserves the named basket until a validated reply', async () => {
   plannerFixture();
   vi.stubEnv('VOICE_PAID_TEXT', 'openai/gpt-4.1-nano');
   vi.stubGlobal('fetch', vi.fn(async () => { throw new DOMException('slow', 'TimeoutError'); }));
-  const pending = await browserTurn(1, 'राम के नाम पर दस का जीरा पांच की शक्कर');
+  const pending = await browserTurn(1, 'राम के नाम पर दस का जीरा पांच की शकर');
   expect(pending.status).toBe('clarify');
-  expect(pending.question).toContain('शक्कर');
+  expect(pending.question).toContain('शकर');
   const answer = await browserTurn(2, 'चीनी');
   expect(answer.action).toMatchObject({ targetName: 'राम', items: [
     { productText: 'जीरा', amountMinor: 1000 }, { productText: 'चीनी', amountMinor: 500 }] });
