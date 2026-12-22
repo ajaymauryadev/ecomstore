@@ -69,6 +69,10 @@ const fitsSale = (variant, item) => item.kind === 'count' ? !variant.measurement
 const candidate = (product, variant, score) => ({ id: String(variant._id), productId: String(product._id),
   name: product.name, variant: variant.name, score });
 
+// Common spoken names may be used only when this store explicitly labels the
+// product as चीनी. An exact catalog name always takes precedence.
+const sugarNames = new Set(['शक्कर', 'सक्कर', 'shakkar', 'sakkar', 'शुगर', 'chini', 'cheeni']);
+
 // Search all spoken names in one tenant-local pass before doing any edit-distance work.
 // A translated name can only match a product label or an explicit store alias.
 export function exactCatalogMatches(items, products, translations = null) {
@@ -180,6 +184,14 @@ export function productCandidates(item, products, { semantic = () => [], labelsO
     }
   }
   const lexical = candidates.sort((a, b) => a.score - b.score || a.name.localeCompare(b.name)).slice(0, 5);
+  if (lexical[0]?.score > 1 || !lexical.length) {
+    if (sugarNames.has(needle)) {
+      const labeled = products.filter(product => [product.name, ...(product.aliases || [])]
+        .some(label => norm(label) === 'चीनी'));
+      const [synonyms] = exactCatalogMatches([{ ...item, productText: 'चीनी' }], labeled);
+      if (synonyms.length) return synonyms;
+    }
+  }
   if (lexical.length) return lexical;
   // The optional retriever must already enforce tenant isolation and returns IDs only.
   return semantic(needle).slice(0, 5).filter((entry) => typeof entry.id === 'string' && typeof entry.productId === 'string');

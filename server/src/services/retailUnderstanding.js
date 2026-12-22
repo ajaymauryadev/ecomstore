@@ -114,12 +114,18 @@ export function historyRequest(raw) {
 // Screen unsafe turns before any model sees them. Keep complete item lists, short
 // labels, addressed orders and corrections on their dedicated low-latency paths.
 export function conversationalInput(raw) {
-  const text = normalizeCommand(raw);
-  if (/[?？]/u.test(raw) || [paymentCue, questionCue, negation].some(re => re.test(text)) ||
+  const normalized = normalizeCommand(raw);
+  const addressed = /^(?:भैया|bhaiya) .+? (?:के|का|की|ke|ka|ki) (?:बिल|bill)(?: |$)/u.test(normalized);
+  const text = normalized.replace(addressed ? /^(?:भैया|bhaiya) /u : /^(?:please|प्लीज) /u, '');
+  const remove = removalCue.test(text);
+  const noLongerWanted = /(?:^| )(?:नहीं|नही|nahi|nahin|nhi) (?:चाहिए|chahiye)(?: |$)/u.test(text);
+  if (/[?？]/u.test(raw) || [paymentCue, questionCue].some(re => re.test(text)) ||
+      negation.test(text) && !(remove && noLongerWanted) ||
       /(?:^|\s)(?:paid|pay|नकद|भुगतान|discount|छूट|balance|रद्द|cancel|undo|वापस|बकाया)(?:\s|$)/u.test(text)) return null;
   const bill = /(?:^|\s)(?:bill|बिल|billing|बिलिंग)(?:\s|$)/u.test(text);
-  const remove = removalCue.test(text);
-  if (splitItems(text).length !== 1 || text.length > 220) return null;
+  const parts = splitItems(text);
+  if (parts.length !== 1 && !(remove && noLongerWanted && parts.length === 2 &&
+      !removalCue.test(parts[0]) && removalCue.test(parts[1]) && !numbersIn(text)) || text.length > 220) return null;
   if (!bill && (recipient.test(text) || !remove && (countMeasure.test(text) ||
       itemFromClause(text) && text.split(' ').length <= 4))) return null;
   if (!bill && !remove && !numbersIn(text)) return null;

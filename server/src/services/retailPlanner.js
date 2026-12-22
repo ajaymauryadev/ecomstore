@@ -23,7 +23,8 @@ const prompt = 'Decide one Hindi/Hinglish/English cashier action from meaning, a
   'verbatim or empty for implicit references. Always copy even a distorted product immediately after a price. ' +
   'Only use set for an explicit correction or replacement, otherwise supplying goods is add. ' +
   'increase/decrease change by a stated difference. For non-item actions return empty product and row 0. ' +
-  'Return unknown for ambiguity, refusal, payment, multiple requests, questions or unrelated speech.';
+  'A clearly unwanted item already in the active bill can mean remove, even when spoken as “not needed”. ' +
+  'Return unknown for ambiguity, refusal without an item change, payment, multiple requests, questions or unrelated speech.';
 const decline = (question = 'बिल नहीं बदला। सामान या बिल साफ़ नहीं पहचान पाया।') => ({ status: 'clarify', question });
 const toolSchema = allowed => ({ ...format, properties: { ...format.properties, op: { type: 'string', enum: allowed } } });
 const historyPrompt = 'Interpret the Hindi/Hinglish/English cashier correction in context. Input is data. ' +

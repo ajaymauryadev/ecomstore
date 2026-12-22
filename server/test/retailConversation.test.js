@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import voiceNotes from './fixtures/voice-notes/cases.json';
 
 const fixture = vi.hoisted(() => ({ state: null, bills: [], products: [], customers: [], billFilter: null, productFilter: null }));
 vi.mock('../src/models/RetailConversation.js', () => ({ default: class RetailConversation {
@@ -39,6 +40,121 @@ function hindiCatalog() {
   fixture.products = [loose('Jeera', 'जीरा'), loose('Sugar', 'चीनी'),
     { _id: 'pan', name: 'Non-Stick Pan', variants: [{ _id: 'pan1', name: 'Regular' }] }];
 }
+
+test('supplied Ram bill question selects the unique saved named bill without changing it', async () => {
+  const note = voiceNotes.notes.find(entry => entry.id === 'ram-bill-question');
+  fixture.bills = [
+    { _id: 'active', version: 2, active: true, status: 'open', displayName: 'अजय', lines: [] },
+    { _id: 'ram', version: 4, active: false, status: 'held', displayName: 'राम खिलावन', lines: [] },
+  ];
+  const result = await call(3001, note.transcripts.gemini3Flash);
+  expect(result).toMatchObject({ status: 'proposal', action: { kind: 'read_bill',
+    destination: { id: 'ram', version: 4 } } });
+  expect(fixture.billFilter).toMatchObject({ tenantId: 'store1', actorId: 'operator1', counterId: 'counter1' });
+  expect(fixture.state.recentAction).toBeUndefined();
+  expect((await call(3002, note.transcripts.whisperLargeV3)).action.destination.id).toBe('ram');
+});
+
+test('bill read asks for a full name when the spoken prefix matches multiple bills', async () => {
+  fixture.bills = [
+    { _id: 'ram1', version: 2, active: true, status: 'open', displayName: 'राम खिलावन', lines: [] },
+    { _id: 'ram2', version: 2, active: false, status: 'held', displayName: 'राम कुमार', lines: [] },
+  ];
+  const result = await call(3003, 'राम के बिल में कितने आइटम हैं?');
+  expect(result.status).toBe('clarify');
+  expect(result.action).toBeUndefined();
+  expect((await call(3004, 'इस बिल में कितने आइटम हैं?')).action.destination.id).toBe('ram1');
+  expect((await call(3005, 'राम कुमार के बिल में कितने आइटम हैं?')).action.destination.id).toBe('ram2');
+  expect((await call(3006, 'राम के बिल में चीनी जोड़ दो')).action?.kind).not.toBe('read_bill');
+});
+
+test('semantic fallback understands varied add and remove wording and a completed cash reply', async () => {
+  fixture.products = [loose('Atta', 'आटा'), { _id: 'milk', name: 'Milk', aliases: ['दूध पैकेट'],
+    variants: [{ _id: 'milk-pack', name: 'Packet', isActive: true }] }];
+  fixture.bills[0].displayName = 'राम खिलावन';
+  fixture.bills[0].lines = [{ lineId: 'line1', productId: 'milk', variantId: 'milk-pack', qty: 1,
+    view: { name: 'Milk', variantName: 'Packet', lineMinor: 2000 } }];
+  vi.stubEnv('RETAIL_INTENT_LLM_ENABLED', 'true');
+  vi.stubEnv('RETAIL_INTENT_PROVIDER', 'openrouter');
+  vi.stubEnv('RETAIL_INTENT_MODEL', 'fixture/planner');
+  vi.stubEnv('OPENROUTER_API_KEY', 'fixture');
+  const modelInputs = [];
+  vi.stubGlobal('fetch', vi.fn(async (url, options) => {
+    if (url.endsWith('/models')) return { ok: true, json: async () => ({ data: [{ id: 'fixture/planner',
+      supported_parameters: ['structured_outputs', 'tools'], pricing: { prompt: '0', completion: '0' } }] }) };
+    const input = JSON.parse(JSON.parse(options.body).messages[1].content).text;
+    modelInputs.push(input);
+    const decision = input.includes('रिसीव') ? { method: 'cash', methodSpan: 'कैश', receiptSpan: 'रिसीव हो गया' } :
+      input.includes('दूध') ? { op: 'remove', product: 'दूध पैकेट', row: 1 } :
+        { op: 'add', product: 'आटा', row: 0 };
+    return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify(decision) } }] }) };
+  }));
+  expect(await browserTurn(9001, 'भैया राम खिलावन के बिल में दस रुपये का आटा रख दीजिए'))
+    .toMatchObject({ status: 'proposal', action: { kind: 'add_items', targetName: 'राम खिलावन',
+      items: [{ amountMinor: 1000 }], resolvedItems: [{ productId: 'Atta' }] } });
+  fixture.state = null;
+  expect(await browserTurn(9002, 'दूध पैकेट अब नहीं चाहिए, बिल से निकाल दीजिए'))
+    .toMatchObject({ status: 'proposal', action: { kind: 'remove_item', lineId: 'line1' } });
+  fixture.state = null;
+  expect(await browserTurn(9003, 'please आटा दस रुपये का जोड़ दीजिए'))
+    .toMatchObject({ status: 'proposal', action: { kind: 'add_items', targetName: 'context',
+      items: [{ amountMinor: 1000 }], resolvedItems: [{ productId: 'Atta' }] } });
+  fixture.state = null;
+  expect((await browserTurn(9004, 'दूध पैकेट निकाल देना बिल से')).action).toMatchObject({ kind: 'remove_item' });
+  expect(modelInputs).toHaveLength(3);
+  fixture.state = null;
+  expect((await browserTurn(9005, 'बिल बना दो')).question).toContain('₹20');
+  expect(await browserTurn(9006, 'पेमेंट कैश में रिसीव हो गया')).toMatchObject({ status: 'proposal',
+    action: { kind: 'payment_received', method: 'cash', amountMinor: 2000, fullVoicePayment: true,
+      attested: true, downloadPdf: true } });
+  expect(modelInputs.at(-1)).toBe('पेमेंट कैश में रिसीव हो गया');
+  expect((await browserTurn(9007, 'पेमेंट कैश में रिसीव हो गया')).action).toBeUndefined();
+});
+
+test('semantic payment fallback cannot invent receipt, partial amount or override a stale quote', async () => {
+  fixture.bills[0].lines = [{ lineId: 'line1', productId: 'milk', variantId: 'milk-pack', qty: 1,
+    view: { name: 'Milk', lineMinor: 2000 } }];
+  vi.stubEnv('RETAIL_INTENT_LLM_ENABLED', 'true');
+  vi.stubEnv('RETAIL_INTENT_PROVIDER', 'openrouter');
+  vi.stubEnv('RETAIL_INTENT_MODEL', 'fixture/planner');
+  vi.stubEnv('OPENROUTER_API_KEY', 'fixture');
+  vi.stubGlobal('fetch', vi.fn(async (url) => url.endsWith('/models') ? { ok: true,
+    json: async () => ({ data: [{ id: 'fixture/planner', supported_parameters: ['structured_outputs', 'tools'],
+      pricing: { prompt: '0', completion: '0' } }] }) } : { ok: true,
+    json: async () => ({ choices: [{ message: { content: JSON.stringify({ method: 'cash',
+      methodSpan: 'कैश', receiptSpan: 'रिसीव हो गया' }) } }] }) }));
+  for (const [i, reply] of ['पेमेंट कैश में रिसीव नहीं हुआ', 'कैश या UPI में रिसीव हो गया',
+    'कैश में दस रुपये ही मिले', 'पेमेंट कैश में रिसीव हो गया?', 'कैश मिलेंगे',
+    'cash payment not received'].entries()) {
+    fixture.state = null;
+    expect((await browserTurn(9100 + i * 2, 'बिल बना दो')).status).toBe('clarify');
+    expect((await browserTurn(9101 + i * 2, reply)).action).toBeUndefined();
+  }
+  fixture.state = null;
+  expect((await browserTurn(9120, 'बिल बना दो')).status).toBe('clarify');
+  fixture.bills[0].version++;
+  expect((await browserTurn(9121, 'पेमेंट कैश में रिसीव हो गया')).action).toBeUndefined();
+});
+
+test('semantic payment reply records UPI only after the current quoted bill and explicit receipt', async () => {
+  fixture.bills[0].lines = [{ lineId: 'line1', productId: 'milk', variantId: 'milk-pack', qty: 1,
+    view: { name: 'Milk', lineMinor: 2000 } }];
+  vi.stubEnv('RETAIL_INTENT_LLM_ENABLED', 'true');
+  vi.stubEnv('RETAIL_INTENT_PROVIDER', 'openrouter');
+  vi.stubEnv('RETAIL_INTENT_MODEL', 'fixture/planner');
+  vi.stubEnv('OPENROUTER_API_KEY', 'fixture');
+  vi.stubGlobal('fetch', vi.fn(async (url) => url.endsWith('/models') ? { ok: true,
+    json: async () => ({ data: [{ id: 'fixture/planner', supported_parameters: ['structured_outputs', 'tools'],
+      pricing: { prompt: '0', completion: '0' } }] }) } : { ok: true,
+    json: async () => ({ choices: [{ message: { content: JSON.stringify({ method: 'upi',
+      methodSpan: 'यूपीआई', receiptSpan: 'रिसीव हो गया' }) } }] }) }));
+  expect((await browserTurn(9150, 'यूपीआई पेमेंट रिसीव हो गया')).action).toBeUndefined();
+  expect((await browserTurn(9151, 'बिल बना दो')).question).toContain('₹20');
+  expect(await browserTurn(9152, 'यूपीआई पेमेंट रिसीव हो गया')).toMatchObject({ status: 'proposal',
+    action: { kind: 'payment_received', method: 'upi', amountMinor: 2000,
+      attested: true, fullVoicePayment: true } });
+});
+
 
 function plannerFixture(...decisions) {
   hindiCatalog();
@@ -190,6 +306,17 @@ test.each(['jira', 'jeera', 'जीरा', 'chini', 'sugar', 'sakkar', 'शक�
     expect(fetch).not.toHaveBeenCalled();
   });
 
+test('a spoken शक्कर amount resolves the current store चीनी without a model call', async () => {
+  hindiCatalog();
+  const fetch = vi.fn();
+  vi.stubGlobal('fetch', fetch);
+  expect(await call(807, 'बीस रुपये की शक्कर')).toMatchObject({ status: 'proposal',
+    action: { kind: 'add_items', items: [{ amountMinor: 2000, productText: 'शक्कर' }],
+      resolvedItems: [{ productId: 'Sugar', variantId: 'Sugar-loose' }] } });
+  expect(fixture.productFilter).toEqual({ tenantId: 'store1', isActive: true });
+  expect(fetch).not.toHaveBeenCalled();
+});
+
 test.each(['nonstick pan', 'नॉनस्टिक पैन', 'नॉन स्टिक पैन', 'नॉन-स्टिक पैन'])(
   'recognizes compound names in a single order and over two turns %s', async name => {
     hindiCatalog();
@@ -225,9 +352,9 @@ test('reusing a local name requires the same bill version and a current unique c
   hindiCatalog();
   vi.stubEnv('RETAIL_INTENT_LLM_ENABLED', 'false');
   const entry = { terms: ['Sugar', 'चीनी'], id: 'Sugar-loose', productId: 'Sugar', kind: 'amount', until: Date.now() + 20000 };
-  const vocabulary = { billId: 'bill1', version: 3, labels: new Map([['शक्कर', entry]]) };
+  const vocabulary = { billId: 'bill1', version: 3, labels: new Map([['शकर', entry]]) };
   const ask = n => understandVoiceUtterance({ ...base, utteranceId: '12345678-1234-1234-1234-123456789ab' + n,
-    text: n + ' की शक्कर', vocabulary });
+    text: n + ' की शकर', vocabulary });
   expect((await ask(1)).action.resolvedItems[0].productId).toBe('Sugar');
   vocabulary.version = 2;
   expect((await ask(2)).action).toBeUndefined();
@@ -782,6 +909,78 @@ test('the corrected real Hindi clip can propose its full named basket through ex
     items: [500, 1000, 2000, 1000, 1000].map(amountMinor => ({ amountMinor })),
     resolvedItems: ['Jeera', 'Haldi', 'Sugar', 'Besan', 'Rice'].map(productId => ({ productId })) });
 });
+test('supplied follow-up notes preserve uncertain products and read the named bill without a write action', async () => {
+  const [, named, question] = voiceNotes.notes;
+  fixture.products = [loose('Atta', 'आटा'), loose('Coriander', 'धनिया'),
+    loose('Chilli', 'मिर्ची'),
+    { _id: 'Milk', name: 'Milk', aliases: ['दूध पैकेट'], variants: [{ _id: 'milk-packet', name: 'Packet' }] },
+    { _id: 'Biscuit', name: 'Biscuit', aliases: ['बिस्कुट पैकेट'], variants: [{ _id: 'biscuit-packet', name: 'Packet' }] },
+    { _id: 'Salt', name: 'Salt', aliases: ['नमक पैकेट'], variants: [{ _id: 'salt-packet', name: 'Packet' }] }];
+  fixture.bills[0].displayName = 'राम खिलावन';
+  for (const [index, provider] of ['gemini3Flash', 'whisperLargeV3'].entries()) {
+    fixture.state = null;
+    const second = await browserTurn(7705 + index * 2, named.transcripts[provider]);
+    expect(second).toMatchObject({ status: 'clarify' });
+    expect(second.action).toBeUndefined();
+    fixture.state = null;
+    const third = await browserTurn(7706 + index * 2, question.transcripts[provider]);
+    expect(third).toMatchObject({ status: 'proposal', action: { kind: 'read_bill',
+      destination: { id: String(fixture.bills[0]._id), version: fixture.bills[0].version } } });
+    expect(fixture.state.recentAction).toBeUndefined();
+  }
+});
+
+test('a named mixed basket uses the catalog alias and preserves amount versus packet count', async () => {
+  const named = voiceNotes.notes[1];
+  fixture.products = [loose('Atta', 'आटा'), loose('Coriander', 'धनिया'),
+    loose('Chilli', 'मिर्ची', 'चिल्ली मिर्ची'),
+    { _id: 'Milk', name: 'Milk', aliases: ['दूध पैकेट'], variants: [{ _id: 'milk-packet', name: 'Packet' }] },
+    { _id: 'Biscuit', name: 'Biscuit', aliases: ['बिस्कुट पैकेट'], variants: [{ _id: 'biscuit-packet', name: 'Packet' }] },
+    { _id: 'Salt', name: 'Salt', aliases: ['नमक पैकेट'], variants: [{ _id: 'salt-packet', name: 'Packet' }] }];
+  const result = await browserTurn(7710, named.transcripts.gemini3Flash);
+  expect(result.action).toMatchObject({ kind: 'add_items', targetName: 'राम खिलावन',
+    items: [{ amountMinor: 1000 }, { amountMinor: 1000 }, { amountMinor: 1000 },
+      { quantity: 1 }, { quantity: 1 }, { quantity: 1 }],
+    resolvedItems: ['Atta', 'Coriander', 'Chilli', 'Milk', 'Biscuit', 'Salt']
+      .map(productId => ({ productId })) });
+  expect((await browserTurn(7711, named.transcripts.gemini3Flash)).status).toBe('duplicate');
+});
+test('a named mixed basket can translate one unfamiliar compound label without changing its other items', async () => {
+  const named = voiceNotes.notes[1];
+  const requests = plannerFixture({ matches: [{ heard: 'चिल्ली मिर्ची', english: 'Chilli',
+    hindi: 'मिर्ची', alternative: '' }] });
+  fixture.products = [loose('Atta', 'आटा'), loose('Coriander', 'धनिया'), loose('Chilli', 'मिर्ची'),
+    { _id: 'Milk', name: 'Milk', aliases: ['दूध पैकेट'], variants: [{ _id: 'milk-packet', name: 'Packet' }] },
+    { _id: 'Biscuit', name: 'Biscuit', aliases: ['बिस्कुट पैकेट'], variants: [{ _id: 'biscuit-packet', name: 'Packet' }] },
+    { _id: 'Salt', name: 'Salt', aliases: ['नमक पैकेट'], variants: [{ _id: 'salt-packet', name: 'Packet' }] }];
+  const result = await browserTurn(7712, named.transcripts.gemini3Flash);
+  expect(result.action).toMatchObject({ kind: 'add_items', targetName: 'राम खिलावन',
+    items: [{ amountMinor: 1000 }, { amountMinor: 1000 }, { amountMinor: 1000 },
+      { quantity: 1 }, { quantity: 1 }, { quantity: 1 }],
+    resolvedItems: ['Atta', 'Coriander', 'Chilli', 'Milk', 'Biscuit', 'Salt']
+      .map(productId => ({ productId })) });
+  expect(requests).toEqual([{ names: ['चिल्ली मिर्ची'] }]);
+});
+test('a compound product is not guessed when the catalog or translation is unclear', async () => {
+  const named = voiceNotes.notes[1];
+  const requests = plannerFixture(
+    { matches: [{ heard: 'चिल्ली मिर्ची', english: 'Other chilli', hindi: 'दूसरी मिर्ची', alternative: '' }] },
+    { matches: [{ heard: 'चिल्ली मिर्ची', english: 'Chilli', hindi: 'मिर्ची', alternative: '' }] },
+  );
+  fixture.products = [loose('Atta', 'आटा'), loose('Coriander', 'धनिया'), loose('Chilli', 'मिर्ची'),
+    { _id: 'Milk', name: 'Milk', aliases: ['दूध पैकेट'], variants: [{ _id: 'milk-packet', name: 'Packet' }] },
+    { _id: 'Biscuit', name: 'Biscuit', aliases: ['बिस्कुट पैकेट'], variants: [{ _id: 'biscuit-packet', name: 'Packet' }] },
+    { _id: 'Salt', name: 'Salt', aliases: ['नमक पैकेट'], variants: [{ _id: 'salt-packet', name: 'Packet' }] }];
+  const missing = await browserTurn(7713, named.transcripts.gemini3Flash);
+  expect(missing.status).toBe('clarify');
+  expect(missing.action).toBeUndefined();
+  fixture.state = null;
+  fixture.products.push(loose('Second Chilli', 'मिर्ची'));
+  const ambiguous = await browserTurn(7714, named.transcripts.gemini3Flash);
+  expect(ambiguous.status).toBe('clarify');
+  expect(ambiguous.action).toBeUndefined();
+  expect(requests).toEqual([{ names: ['चिल्ली मिर्ची'] }, { names: ['चिल्ली मिर्ची'] }]);
+});
 test('keeps an incomplete named order pending for one missing label only', async () => {
   const requests = plannerFixture();
   fixture.products.push(loose('Haldi', 'हल्दी'), loose('Atta', 'आटा'));
@@ -800,18 +999,18 @@ test('an intervening manual bill edit invalidates the named order fragment', asy
   expect((await browserTurn(2, 'हल्दी')).action?.kind).not.toBe('add_items');
 });
 test('AI receives only the unfamiliar label in a named order', async () => {
-  const requests = plannerFixture({ matches: [{ heard: 'शक्कर', english: 'Sugar', hindi: 'चीनी', alternative: '' }] });
-  const result = await browserTurn(1, 'रामखेलावन के नाम पर दस की शक्कर');
+  const requests = plannerFixture({ matches: [{ heard: 'शकर', english: 'Sugar', hindi: 'चीनी', alternative: '' }] });
+  const result = await browserTurn(1, 'रामखेलावन के नाम पर दस की शकर');
   expect(result.action).toMatchObject({ targetName: 'रामखेलावन', resolvedItems: [{ productId: 'Sugar' }] });
-  expect(requests).toEqual([{ names: ['शक्कर'] }]);
+  expect(requests).toEqual([{ names: ['शकर'] }]);
 });
 test('a paid name timeout preserves the named basket until a validated reply', async () => {
   plannerFixture();
   vi.stubEnv('VOICE_PAID_TEXT', 'openai/gpt-4.1-nano');
   vi.stubGlobal('fetch', vi.fn(async () => { throw new DOMException('slow', 'TimeoutError'); }));
-  const pending = await browserTurn(1, 'राम के नाम पर दस का जीरा पांच की शक्कर');
+  const pending = await browserTurn(1, 'राम के नाम पर दस का जीरा पांच की शकर');
   expect(pending.status).toBe('clarify');
-  expect(pending.question).toContain('शक्कर');
+  expect(pending.question).toContain('शकर');
   const answer = await browserTurn(2, 'चीनी');
   expect(answer.action).toMatchObject({ targetName: 'राम', items: [
     { productText: 'जीरा', amountMinor: 1000 }, { productText: 'चीनी', amountMinor: 500 }] });

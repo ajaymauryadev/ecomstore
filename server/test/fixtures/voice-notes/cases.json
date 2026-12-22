@@ -1,0 +1,67 @@
+{
+  "referenceStatus": "provisional_consensus_from_two_transcribers_not_user_verified",
+  "notes": [
+    {
+      "id": "ajay-five-items",
+      "audio": "ajay-five-items.ogg",
+      "sha256": "98b6615d680efba5ee39daf16b5ac4fb872a51ca6e164bc96eb9a8d021563e7b",
+      "referenceText": "अजय के नाम पे 5 का जीरा, 10 की हल्दी, 20 की चीनी, 10 का बेसन, 10 का चावल।",
+      "transcripts": {
+        "whisperLargeV3": "अजय के नाम पर 5 का जीरा, 10 की हल्दी, 20 की चीनी, 10 का बेसन, 10 का चावल",
+        "gemini3Flash": "अजय के नाम पे 5 का जीरा, 10 की हल्दी, 20 की चीनी, 10 का बेसन, 10 का चावल।"
+      },
+      "expected": {
+        "intent": "add_items",
+        "customerSpoken": "अजय",
+        "items": [
+          { "spoken": "जीरा", "kind": "amount", "amountMinor": 500 },
+          { "spoken": "हल्दी", "kind": "amount", "amountMinor": 1000 },
+          { "spoken": "चीनी", "kind": "amount", "amountMinor": 2000 },
+          { "spoken": "बेसन", "kind": "amount", "amountMinor": 1000 },
+          { "spoken": "चावल", "kind": "amount", "amountMinor": 1000 }
+        ],
+        "totalRequestedMinor": 5500
+      }
+    },
+    {
+      "id": "ram-khilawan-six-items",
+      "audio": "ram-khilawan-six-items.ogg",
+      "sha256": "8940a986e459e7ab774b8c529198d6d7fa2d40151a4fdb8ea4c914d6b0b2cd5d",
+      "referenceText": "राम खिलावन के नाम पे 10 का आटा, 10 की धनिया, 10 की [चिल्ली/चीली] मिर्ची, एक दूध पैकेट, एक बिस्कुट पैकेट, एक नमक पैकेट।",
+      "uncertainSpans": ["चिल्ली/चीली मिर्ची"],
+      "transcripts": {
+        "whisperLargeV3": "रम खिलावन के नाम पे 10 का आटा, 10 की धनिया, 10 की चीली, मिर्ची, एक दूध पैकेट, एक बिस्कुट पैकेट, एक नमक पैकेट",
+        "gemini3Flash": "राम खिलावन के नाम पे 10 का आटा, 10 की धनिया, 10 की चिल्ली मिर्ची, एक दूध पैकेट, एक बिस्कुट पैकेट, एक नमक पैकेट।"
+      },
+      "expected": {
+        "intent": "add_items_or_clarify_ambiguous_product",
+        "customerSpoken": "राम खिलावन",
+        "items": [
+          { "spoken": "आटा", "kind": "amount", "amountMinor": 1000 },
+          { "spoken": "धनिया", "kind": "amount", "amountMinor": 1000 },
+          { "spoken": "[चिल्ली/चीली] मिर्ची", "kind": "amount", "amountMinor": 1000, "requiresCatalogResolution": true },
+          { "spoken": "दूध पैकेट", "kind": "count", "quantity": 1 },
+          { "spoken": "बिस्कुट पैकेट", "kind": "count", "quantity": 1 },
+          { "spoken": "नमक पैकेट", "kind": "count", "quantity": 1 }
+        ]
+      }
+    },
+    {
+      "id": "ram-bill-question",
+      "audio": "ram-bill-question.ogg",
+      "sha256": "8be5719ad32bdede79d61f6dcabd909a0ae32b30bd90be4c18bdadb1239aa18a",
+      "referenceText": "राम के बिल में क्या-क्या आइटम्स हैं बताना जरा और कितनी-कितनी क्वांटिटी है?",
+      "transcripts": {
+        "whisperLargeV3": "राम के बिल में क्या क्या आइटम्स हैं? बताना जरूर और कितनी कितनी quantity है",
+        "gemini3Flash": "राम के बिल में क्या-क्या आइटम्स हैं बताना जरा और कितनी-कितनी क्वांटिटी है?"
+      },
+      "expected": {
+        "intent": "read_bill_items_and_quantities",
+        "customerSpoken": "राम",
+        "requiresUniqueBillResolution": true,
+        "mutatesBill": false,
+        "answerFromSavedBill": true
+      }
+    }
+  ]
+}

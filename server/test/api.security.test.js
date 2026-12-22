@@ -3162,6 +3162,26 @@ describe('POS walk-in billing and Udhar customer validation', () => {
     expect(await CounterBill.countDocuments({ tenantId: ids.storeA })).toBe(2);
   });
 
+  test('voice bill read rechecks tenant, operator, counter, status and version without a write', async () => {
+    const { executeVoiceBilling } = await import('../src/services/voiceBilling.service.js');
+    const bill = await CounterBill.create({ tenantId: ids.storeA, actorId: ids.ownerA,
+      createKey: randomUUID(), counterId: 'default', displayName: 'राम खिलावन', active: true,
+      lines: [], version: 3 });
+    const req = { tenantId: ids.storeA, user: await User.findById(ids.ownerA) };
+    const action = { action: { kind: 'read_bill', destination: { id: String(bill._id), version: 3 } } };
+    const read = () => executeVoiceBilling(req, 'default', action, randomUUID());
+    expect(await read()).toMatchObject({ status: 'lookup', billVersion: 3, totals: { grandTotalMinor: 0 } });
+    expect((await CounterBill.findById(bill._id)).version).toBe(3);
+    await expect(executeVoiceBilling(req, 'another-counter', action, randomUUID()))
+      .rejects.toMatchObject({ statusCode: 409 });
+    await expect(executeVoiceBilling({ tenantId: ids.storeB, user: await User.findById(ids.ownerB) },
+      'default', action, randomUUID())).rejects.toMatchObject({ statusCode: 409 });
+    await CounterBill.updateOne({ _id: bill._id }, { $inc: { version: 1 } });
+    await expect(read()).rejects.toMatchObject({ statusCode: 409 });
+    await CounterBill.updateOne({ _id: bill._id }, { $set: { status: 'finalized' } });
+    await expect(read()).rejects.toMatchObject({ statusCode: 409 });
+  });
+
   test('Phase 06 voice billing routes named and quick sales through authoritative draft and checkout services', async () => {
     const { understandVoiceUtterance } = await import('../src/services/retailConversation.service.js');
     const { executeVoiceBilling } = await import('../src/services/voiceBilling.service.js');

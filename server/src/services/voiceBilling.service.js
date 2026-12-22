@@ -14,6 +14,7 @@ import { createCounterBill, changeCounterBill, settleCounterBill } from '../cont
 import { createPOSOrder } from '../controllers/pos.controller.js';
 import { normalizeCommand } from './retailCommand.parser.js';
 import { pendingMethod } from './retailUnderstanding.js';
+import { summarizeVoiceBill } from './voiceBillSummary.js';
 
 // Existing HTTP controllers contain the counter transition and checkout transactions.
 // Adapt only these fixed operations; no model-provided route, body, or price is accepted.
@@ -237,6 +238,17 @@ export async function executeVoiceBilling(req, counterId, interpretation, uttera
   const action = interpretation?.action;
   const context = { ...interpretation?.context, utteranceId };
   if (!action || action.kind === 'sequence') throw new AppError('Say one billing action at a time.', 400);
+  if (action.kind === 'read_bill') {
+    const { id, version } = action.destination || {};
+    if (!mongoose.isValidObjectId(id) || !Number.isSafeInteger(version))
+      throw new AppError('बिल फिर से चुनिए।', 400);
+    const selected = await CounterBill.findOne({ ...own(req, counterId), _id: id,
+      status: { $in: ['open', 'held'] } });
+    if (!selected || selected.version !== version) throw new AppError('बिल बदल गया। फिर पूछिए।', 409);
+    const totals = billTotals(selected);
+    return { status: 'lookup', billId: String(selected._id), billVersion: selected.version,
+      totals, message: summarizeVoiceBill(selected, totals) };
+  }
   if (action.kind === 'pending_payment' && (!action.method || pendingMethod(interpretation.evidence) !== action.method))
     throw new AppError('Payment instruction unclear. Bill unchanged.', 400);
   if (action.kind === 'lookup') {
