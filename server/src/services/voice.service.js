@@ -32,7 +32,10 @@ async function catalogGroups(tenantId) {
 async function catalogPrompt(tenantId, recentProductIds) {
   const groups = await catalogGroups(tenantId);
   const seen = new Set();
-  let text = 'दुकान का बिल। रुपये, किलो, ग्राम, पीस। सामान';
+  // Give short Hindi clips context without suggesting that payment was received.
+  let text = process.env.VOICE_PAID_HINDI === 'true'
+    ? 'दुकान का बिल। जोड़ दो, हटा दो, बिल बना दो। कैश, ऑनलाइन, रुपये, किलो, ग्राम, पीस। सामान'
+    : 'दुकान का बिल। रुपये, किलो, ग्राम, पीस। सामान';
   const append = term => {
     if (!term || term.length > 50 || seen.has(term.toLowerCase()) || text.length + term.length + 2 > 420) return;
     seen.add(term.toLowerCase());

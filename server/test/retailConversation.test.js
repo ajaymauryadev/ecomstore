@@ -662,6 +662,33 @@ test('जरा as a request, an ambiguous product or a conflicting catalog entr
 
 const browserTurn = (n, text) => understandVoiceUtterance({ ...base, fastBrowser: true, text,
   utteranceId: '62345678-1234-1234-1234-' + String(n).padStart(12, '0') });
+test('spoken named basket with पे preserves both amounts', async () => {
+  const requests = plannerFixture();
+  fixture.products.push(loose('Besan', 'बेसन'));
+  expect((await browserTurn(1, 'राम के नाम पे दस की चीनी, दस का बेसन')).action).toMatchObject({
+    targetName: 'राम', items: [{ amountMinor: 1000 }, { amountMinor: 1000 }],
+    resolvedItems: [{ productId: 'Sugar' }, { productId: 'Besan' }] });
+  expect(requests).toHaveLength(0);
+});
+test.each(['एक नोन स्टिक पैन एड कर दो', 'एक नॉनस्टिक पैन एड करूँ', 'एक नॉनस्टिक पैन एड करो'])(
+  'spoken pan order %s', async text => {
+    const requests = plannerFixture();
+    fixture.products[2].name = 'Nonstic Pan';
+    expect((await browserTurn(1, text)).action).toMatchObject({ kind: 'add_items',
+      items: [{ quantity: 1 }], resolvedItems: [{ productId: 'pan' }] });
+    expect(requests).toHaveLength(0);
+  });
+test('fresh pan order replaces a pending quantity without adding the stale basket', async () => {
+  hindiCatalog();
+  expect((await browserTurn(1, 'चीनी, दस का जीरा')).pending?.kind).toBe('quantity');
+  const reply = await browserTurn(2, 'एक नॉन स्टिक पैन एड कर दो');
+  expect(reply.action).toMatchObject({ targetName: 'context', resolvedItems: [{ productId: 'pan' }] });
+  expect(fixture.state.pending).toBeFalsy();
+});
+test.each(['एक नॉनस्टिक पैन एड करूँ?', 'एक नॉनस्टिक पैन एड मत करो'])('no sale for %s', async text => {
+  hindiCatalog();
+  expect((await browserTurn(1, text)).action).toBeUndefined();
+});
 const unfinished = 'रामखेलावन के नाम पर पांच का जरा पांच की हल्दी 5 की चीनी पांच';
 test('spoken checkout quotes discounted total and accepts cash only for a fresh prompt without LLM', async () => {
   const requests = plannerFixture();
@@ -673,6 +700,24 @@ test('spoken checkout quotes discounted total and accepts cash only for a fresh 
     kind: 'payment_received', amountMinor: 84500, method: 'cash', downloadPdf: true });
   expect((await browserTurn(4, 'cash mila')).action).toBeUndefined();
   expect(requests).toEqual([]);
+});
+test.each(['कैश में पैसे मिले', 'केश में पैसे मिल गए हैं।', 'पैसे कैश में मिले', 'cash me paise mile',
+  'कैश में पैसा मिला है', 'नकद पैसे मिले', 'कैश में'])('phone cash reply %s needs a current quote and is single use', async reply => {
+  const requests = plannerFixture();
+  fixture.bills[0].lines[0].view.lineMinor = 5500;
+  expect((await browserTurn(1, reply)).action).toBeUndefined();
+  expect((await browserTurn(2, 'दिल बना दो।')).question).toContain('₹55');
+  expect((await browserTurn(3, reply)).action).toMatchObject({
+    kind: 'payment_received', amountMinor: 5500, method: 'cash', downloadPdf: true, fullVoicePayment: true });
+  expect((await browserTurn(4, reply)).action).toBeUndefined();
+  expect(requests).toEqual([]);
+});
+test.each(['कैश में पैसे नहीं मिले', 'कैश में आधे पैसे मिले', 'कैश में पैसे मिले?', 'कैश में पैसे मिलेंगे',
+  'कैश में पैसे मिले या ऑनलाइन', 'कैश में 10 रुपये मिले'])('reject ambiguous cash reply %s', async reply => {
+  plannerFixture();
+  fixture.bills[0].lines[0].view.lineMinor = 5500;
+  await browserTurn(1, 'बिल बना दो');
+  expect((await browserTurn(2, reply)).action).toBeUndefined();
 });
 test('manual checkout rejects stale, negative or partial confirmations', async () => {
   const requests = plannerFixture();

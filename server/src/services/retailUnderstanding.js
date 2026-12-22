@@ -305,7 +305,7 @@ export function interpretRetail(text, context = {}) {
       confirmedQuestionId: pending.questionId }, raw);
   if (pending?.kind === 'quantity') {
     const item = itemFromClause(`${normalized} ${pending.productText}`);
-    if (item) {
+    if (item && item.productText === pending.productText) {
       const items = [...pending.action.items]; items[pending.itemIndex] = item;
       return proposal({ ...pending.action, items, confirmedQuestionId: pending.questionId }, raw);
     }

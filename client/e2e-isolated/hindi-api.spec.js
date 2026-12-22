@@ -19,6 +19,8 @@ test('paid Hindi uses WAV, Groq-only routing, verified bill changes and Hindi TT
     const payload = JSON.parse(options.body);
     expect(payload.provider).toEqual({ only: ['groq'], allow_fallbacks: false });
     expect(payload.language).toBe('hi');
+    expect(payload.prompt).toContain('बिल बना दो');
+    expect(payload.prompt).not.toContain('पैसे मिले');
     expect(Buffer.from(payload.input_audio.data, 'base64').toString('ascii', 0, 4)).toBe('RIFF');
     return { ok: true, json: async () => ({ text: clips[calls++] }) };
   };
@@ -98,6 +100,48 @@ test('paid Hindi uses WAV, Groq-only routing, verified bill changes and Hindi TT
       expect(orders[i].checkoutPayments[0]).toMatchObject({ method, amount: i ? 30 : 15 });
       await receipt.getByRole('button', { name: 'New Sale', exact: true }).click();
     }
+    for (const [name, alias, retailPrice] of [['Sugar', 'चीनी', 45], ['Besan', 'बेसन', 90]]) {
+      await storefront.Product.create({ tenantId: store._id, name, aliases: [alias], variants: [{
+        name: 'Loose', unit: 'gram', retailPrice, stock: 100000000,
+        measurement: { version: 1, dimension: 'mass', baseUnit: 'mg', incrementBase: 1000,
+          rate: { basisQuantityBase: 1000000, retailMinor: retailPrice * 100 } },
+      }] });
+    }
+    await say('राम के नाम पे दस की चीनी, दस का बेसन');
+    const named = await storefront.CounterBill.findOne({ tenantId: store._id, active: true });
+    expect(named.displayName).toBe('राम');
+    expect(named.lines).toHaveLength(2);
+    expect(named.totals.grandTotalMinor).toBe(2000);
+    const pan = await storefront.Product.create({ tenantId: store._id, name: 'Nonstic Pan',
+      variants: [{ name: 'Regular', unit: 'piece', retailPrice: 765, stock: 3 }] });
+    await say('एक नोन स्टिक पैन एड कर दो');
+    expect((await storefront.Product.findById(pan._id)).variants[0].stock).toBe(2);
+    expect((await storefront.CounterBill.findById(named._id)).totals.grandTotalMinor).toBe(78500);
+    await page.setViewportSize({ width: 360, height: 800 });
+    await say('बिल बना दो।');
+    await expect(page.locator('.pos-command-feedback')).toContainText('₹785');
+    const mobileDownload = page.waitForEvent('download', { timeout: 10000 });
+    await say('कैश में पैसे मिले।');
+    const pdf = await mobileDownload;
+    expect(pdf.suggestedFilename()).toMatch(/\.pdf$/i);
+    expect(await pdf.failure()).toBeNull();
+    const paid = await storefront.Order.find({ tenantId: store._id }).sort({ createdAt: 1 });
+    expect(paid).toHaveLength(3);
+    expect(paid[2].paymentStatus).toBe('paid');
+    expect(paid[2].checkoutPayments).toMatchObject([{ method: 'cash', amount: 785 }]);
+    await page.getByRole('dialog', { name: 'Bill Generated' }).getByRole('button', { name: 'New Sale', exact: true }).click();
+    for (const [name, alias, retailPrice] of [['Jeera', 'जीरा', 400], ['Haldi', 'हल्दी', 240]]) {
+      await storefront.Product.create({ tenantId: store._id, name, aliases: [alias], variants: [{
+        name: 'Loose', unit: 'gram', retailPrice, stock: 100000000,
+        measurement: { version: 1, dimension: 'mass', baseUnit: 'mg', incrementBase: 1000,
+          rate: { basisQuantityBase: 1000000, retailMinor: retailPrice * 100 } },
+      }] });
+    }
+    await say('रमेश के नाम पे 5 का जीरा, 5 की हल्दी, 5 का बेसन');
+    const fresh = await storefront.CounterBill.findOne({ tenantId: store._id, active: true });
+    expect(fresh.displayName).toBe('रमेश');
+    expect(fresh.lines.map(line => line.view.lineMinor)).toEqual([500, 500, 500]);
+    expect(fresh.totals.grandTotalMinor).toBe(1500);
     expect(otherRequests).toEqual([]);
   } finally {
     globalThis.fetch = original;

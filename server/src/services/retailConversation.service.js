@@ -150,7 +150,7 @@ async function directRemoval(raw, bill, loadProducts) {
 async function spokenList(raw, loadProducts) {
   if (/[?？]/u.test(raw)) return null;
   const text = normalizeCommand(raw);
-  const named = /^([\p{L}\p{M} ]{1,60}?) (?:के नाम पर|के नाम से|ke naam (?:par|pe|se)) /u;
+  const named = /^([\p{L}\p{M} ]{1,60}?) (?:के नाम (?:पर|पे|से)|ke naam (?:par|pe|se)) /u;
   const currency = /^(?:आरएस|आर एस|rs) (?=\d+ (?:का|की|के|ka|ki|ke) )/u;
   const cleaned = text.replace(named, '$1 को ').replace(currency, '')
     .replace(/^(?:भैया |bhaiya |please )?(?:इसमें |isme |इस बिल में )(?=.+ (?:डाल|जोड़|daal|jod) (?:दो|देना|do|dena)$)/u, '')
@@ -236,9 +236,13 @@ async function spokenList(raw, loadProducts) {
 function checkoutDialogue(raw, bill, pending) {
   const text = normalizeCommand(raw).replace(/ *, */g, ' ').replace(/यू पी आई|यूपीआई|यूपी आई/gu, 'upi');
   const ask = /^(?:(?:बिल कैश मिलकर आया है|अब|मेरा|इसका|please|प्लीज) )?(?:बिल|bill) (?:बना ?दो|बनाओ|बना दीजिए|bana ?do|banao|(?:clear|क्लियर|फाइनल|पूरा|complete|final) (?:कर ?दो|करो|कर दीजिए|kar ?do|karo))$/u.test(text) ||
-    text === 'clear bill';
-  const cash = /^(?:कैश|केश|cash|नकद)(?: मिला| मिले| मिल गया| मिल गया है| मिला है| mila| mil gaya| received)?$/u.test(text);
-  const upi = /^(?:upi|online|on line|ऑनलाइन|ऑन लाइन)(?: में| से)?(?: मिला| आया| मिला है| मिल गया| received| mila)?$/u.test(text);
+    /^(?:दिल|बील|bil|bill) (?:बना ?दो|बनाओ|bana ?do|banao)$/u.test(text) || text === 'clear bill';
+  // Accept only complete affirmative phrases. Never strip unknown words,
+  // partial amounts or negations from a payment reply.
+  const receipt = text.match(/^(?:(?:पैसे|पैसा|paise|paisa) )?(कैश|केश|cash|नकद|upi|online|on line|ऑनलाइन|ऑन लाइन)(?: में| से| me| mein)?(?: (?:पैसे|पैसा|paise|paisa))? (?:मिला|मिले|मिल गए|मिल गये|मिल गया|आए|आया|mile|mila|mil gaye|mil gaya|received)(?: है| हैं| hai| hain)?$/u);
+  const method = receipt?.[1] || text;
+  const cash = /^(?:कैश|केश|cash|नकद)(?: में| me| mein)?$/u.test(method);
+  const upi = /^(?:upi|online|on line|ऑनलाइन|ऑन लाइन)(?: में| से)?$/u.test(method);
   const checked = /^upi (?:चेक किया|check kiya) (?:पैसा मिला|पैसे मिले|paisa mila|paise mile)$/u.test(text);
   const waiting = pending?.kind === 'voice_checkout';
   const clarify = question => ({ status: 'clarify', question });
@@ -281,6 +285,10 @@ async function interpretTurn({ tenantId, actorId, counterId = 'default', session
   let state = existing;
   if (!state) state = new RetailConversation({ ...identity, expiresAt: new Date(Date.now() + 30 * minute) });
   if (state.recentUtteranceIds.includes(utteranceId)) return { status: 'duplicate' };
+  // Normalize spoken add verbs before both the local parser and the planner.
+  // Preserve questions and negation, and keep the socket transcript verbatim.
+  if (fastBrowser && !/[?？]/u.test(text))
+    text = text.replace(/\s+[एऐ]ड\s+(?:कर\s+दो|करो|करूँ|करूं)[।.\s]*$/u, ' ऐड कर दो');
   const normalizedText = String(text || '').trim().toLocaleLowerCase();
   if (state.lastText === normalizedText && state.lastTextAt && Date.now() - new Date(state.lastTextAt).getTime() < 3000)
     return { status: 'duplicate' };
@@ -291,6 +299,9 @@ async function interpretTurn({ tenantId, actorId, counterId = 'default', session
   state.activeBillId = bill?._id || null;
   state.billVersion = bill?.version ?? null;
   state.heldBillIds = bills.filter((entry) => entry.status === 'held').slice(0, 10).map((entry) => entry._id);
+  // An explicit new order is not a quantity answer for the prior basket.
+  const explicitAdd = fastBrowser && / ऐड कर दो$/u.test(text) && interpretRetail(text).action;
+  if (explicitAdd?.kind === 'add_items' && state.pending?.kind === 'quantity') state.pending = null;
   const previousPending = state.pending;
   let catalog;
   const loadProducts = () => catalog ||= Promise.resolve(Product.find({ tenantId, isActive: true })
@@ -301,7 +312,7 @@ async function interpretTurn({ tenantId, actorId, counterId = 'default', session
   const history = !checkout && historyRequest(text);
   let result = checkout || !history && draftClauses(text);
   const recipient = fastBrowser && !/[?？]/u.test(text) &&
-    normalizeCommand(text).match(/^([\p{L}\p{M}]+(?: [\p{L}\p{M}]+){0,2}) के नाम पर$/u);
+    normalizeCommand(text).match(/^([\p{L}\p{M}]+(?: [\p{L}\p{M}]+){0,2}) के नाम (?:पर|पे)$/u);
   if (!result && !history && recipient && !previousPending) {
     const question = recipient[1] + ' के लिए क्या जोड़ना है?';
     result = { status: 'clarify', question, pending: { kind: 'recipient', target: recipient[1], question } };
@@ -338,6 +349,14 @@ async function interpretTurn({ tenantId, actorId, counterId = 'default', session
   const local = fastBrowser && !history && !result && (!previousPending || looseQuestion || missing) &&
     (await directRemoval(text, bill, loadProducts) || await spokenList(text, loadProducts));
   if (local) result = local;
+  if (!result && !history && !previousPending && explicitAdd?.kind === 'add_items' &&
+      explicitAdd.targetName === 'context' && explicitAdd.items.length === 1 && explicitAdd.items[0].kind === 'count') {
+    const products = await loadProducts();
+    if (products.length <= 10000) {
+      const [rows] = catalogMatches(explicitAdd.items, products);
+      if (rows.length && rows[0].score <= 1) result = interpretRetail(text);
+    }
+  }
   if (!result && looseQuestion && !history && Date.parse(previousPending.expiresAt) > Date.now()) {
     const answer = normalizeCommand(text);
     const measure = /(?:रुपये|रुपए|rupaye|rupees|rs)$/u.test(answer) ? answer + ' का' : answer;
