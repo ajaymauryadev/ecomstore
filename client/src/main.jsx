@@ -27,8 +27,10 @@ async function startApp() {
     ? <Profiler id="App" onRender={(id, phase, duration) => recordRender(id, phase, duration)}>{app}</Profiler>
     : app);
   requestAnimationFrame(() => markPerformance('shell:first-frame'));
-  startSavedDataSync(store);
-  registerOfflineShell(store);
-  void initializeSavedData(store).finally(() => markPerformance('hydration:complete'));
+  if (!(import.meta.env.DEV && window.location.pathname === '/sk2-prototype')) {
+    startSavedDataSync(store);
+    registerOfflineShell(store);
+    void initializeSavedData(store).finally(() => markPerformance('hydration:complete'));
+  }
 }
 void startApp();

@@ -1,9 +1,13 @@
 import mongoose from 'mongoose';
+import { stockBasisSchema } from './QuantityBasis.js';
+import { safeBaseInteger } from '../utils/measurement.js';
 
 export const MOVEMENT_TYPES = [
   'PURCHASE_IN',
   'ORDER_RESERVED',
   'ORDER_SOLD',
+  'BILL_RESERVED',
+  'BILL_RELEASED',
   'ORDER_CANCEL_RESTORE',
   'DAMAGE_OUT',
   'ADJUSTMENT_ADD',
@@ -45,8 +49,9 @@ const stockLedgerSchema = new mongoose.Schema({
   quantityChange: { type: Number, required: true }, // positive = in, negative = out
   balanceBefore: { type: Number, required: true },
   balanceAfter: { type: Number, required: true },
+  quantityBasis: { type: stockBasisSchema, default: undefined },
   referenceId: { type: mongoose.Schema.Types.ObjectId }, // PurchaseEntry / Order / etc.
-  referenceType: { type: String, enum: ['PurchaseEntry', 'Order', 'StockAdjustment', 'Manual', 'Return'] },
+  referenceType: { type: String, enum: ['PurchaseEntry', 'Order', 'CounterBill', 'StockAdjustment', 'Manual', 'Return'] },
   reason: { type: String, enum: ADJUSTMENT_REASONS },
   note: { type: String, trim: true },
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
@@ -56,6 +61,16 @@ const stockLedgerSchema = new mongoose.Schema({
 });
 
 stockLedgerSchema.index({ tenantId: 1, productId: 1, variantId: 1, createdAt: -1 });
+stockLedgerSchema.pre('validate', function validateVersionedStock(next) {
+  if (!this.quantityBasis) return next();
+  try {
+    safeBaseInteger(Math.abs(this.quantityChange), 'stock movement');
+    safeBaseInteger(this.balanceBefore, 'stock balance', { allowZero: true });
+    safeBaseInteger(this.balanceAfter, 'stock balance', { allowZero: true });
+    if (this.balanceBefore + this.quantityChange !== this.balanceAfter) throw new Error('Stock movement does not reconcile.');
+    next();
+  } catch (error) { next(error); }
+});
 // The product ledger initially shows all packs. Keep the variant index above
 // for pack filters and avoid sorting the complete history for this view.
 stockLedgerSchema.index({ tenantId: 1, productId: 1, createdAt: -1 }, { name: 'stock_ledger_product_history' });

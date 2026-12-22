@@ -1,39 +1,60 @@
 import { memo } from 'react';
-import { Package, Plus } from 'lucide-react';
+import { Plus, Star } from 'lucide-react';
+import { imageSrc } from '../../utils/imageSrc';
+import { variantLabel } from '../../utils/variantLabel';
 
-const API_BASE = import.meta.env.VITE_API_URL?.replace('/api/v1', '') || '';
+const rupees = (value) => `₹${Number(value).toFixed(2)}`;
 
-const PackButton = memo(function PackButton({ product, variant, onAdd, quantity }) {
-  const full = quantity >= Math.min(variant.stock, 1000);
-  return <button type="button"
-    aria-label={`${product.name} ${variant.name} ₹${variant.offerPrice || variant.retailPrice} add${quantity ? `, in bill ${quantity}` : ''}`}
-    disabled={variant.stock < 1 || full} data-added={quantity > 0 || undefined}
-    onClick={() => onAdd(product, variant)} className="pos-pack-button">
-    <span className="min-w-0 text-left break-words">{variant.name}<small className="block text-slate-500">{variant.stock < 1 ? 'Out of stock'
-      : quantity ? `In bill ${quantity} · ${Math.max(0, variant.stock - quantity)} left` : `${variant.stock} left`}</small></span>
-    <span className="flex shrink-0 items-center gap-2 font-bold">₹{variant.offerPrice || variant.retailPrice}<Plus size={16} aria-hidden="true" /></span>
-  </button>;
+const Variant = memo(function Variant({ product, variant, onAdd, onPreset, quantity, favorite, onToggleFavorite }) {
+  const measured = variant.measurement?.version === 1;
+  const selected = quantity > 0;
+  const displayedName = variantLabel(variant.name, variant.unit);
+  const rate = variant.offerPrice ?? variant.retailPrice;
+  const mass = variant.measurement?.dimension === 'mass';
+  const presets = measured ? [
+    ['₹5', 'amount', '5'], ['₹10', 'amount', '10'], ['₹20', 'amount', '20'],
+    ...(mass ? [['250g', 'quantity', '250'], ['500g', 'quantity', '500'], ['1kg', 'quantity', '1000']]
+      : [['250mL', 'quantity', '250'], ['500mL', 'quantity', '500'], ['1L', 'quantity', '1000']]),
+  ] : [];
+  return <div className="pos-catalog-variant" data-selected={selected || undefined}>
+    <div className="pos-variant-heading"><span className="pos-variant-name">{displayedName}</span><span className="pos-variant-price">{rupees(rate)}{measured && <small>/{mass ? 'kg' : 'L'}</small>}</span></div>
+    {measured ? <>
+      <div className="pos-variant-presets">{presets.map(([label, mode, value]) => <button type="button" key={label} data-mode={mode}
+        aria-label={`${product.name} ${displayedName} ${label}`} disabled={variant.stock < 1}
+        onClick={() => onPreset(product, variant, mode, value)}>{label}</button>)}</div>
+      <button type="button" className="pos-variant-other" disabled={variant.stock < 1}
+        aria-label={`${product.name} ${displayedName} ${rupees(rate)} per ${mass ? 'kg' : 'liter'} add${quantity ? ', in bill' : ''}`}
+        onClick={() => onAdd(product, variant)}>Other amount / weight</button>
+    </> : <button type="button" className="pos-pack-button" disabled={variant.stock < 1 || quantity >= Math.min(variant.stock, 1000)}
+      aria-label={`${product.name} ${displayedName} ${rupees(rate)} add${quantity ? ', in bill' : ''}`}
+      data-added={quantity > 0 || undefined} onClick={() => onAdd(product, variant)}>
+      <span>{quantity ? `${quantity} in bill` : variant.stock < 1 ? 'Out of stock' : `${variant.stock} left`}</span>
+      <span className="pos-pack-add"><Plus size={16} aria-hidden="true" /> {rupees(rate)}</span>
+    </button>}
+    <button type="button" className="pos-variant-favorite" aria-label={`${favorite ? 'Remove' : 'Save'} ${product.name} ${displayedName} ${favorite ? 'from' : 'to'} favorites`}
+      aria-pressed={favorite} onClick={() => onToggleFavorite(product, variant)}>
+      <Star size={16} fill={favorite ? 'currentColor' : 'none'} aria-hidden="true" />
+    </button>
+  </div>;
 });
 
-// Memoized separately: typing customer details or changing bill quantities needn't
-// rerender every product image and pack button.
-export default memo(function CounterCatalog({ products, onAdd, quantities }) {
+export default memo(function CounterCatalog({ products, onAdd, onPreset, quantities, language = 'en', favorites = [], onToggleFavorite = () => {} }) {
   return <div className="pos-catalog-grid">
-    {products.map((product) => {
-      const image = product.images?.find((entry) => entry.isMain) ?? product.images?.[0];
-      const url = typeof image === 'string' ? image : image?.url;
-      const variants = product.variants?.filter((v) => v.isActive) ?? [];
-      return <article key={product._id} className="pos-product-card">
-        <div className="flex items-center gap-3 min-w-0">
-          {url ? <img src={url.startsWith('/') ? API_BASE + url : url} alt="" loading="lazy" decoding="async" width="44" height="44" className="h-11 w-11 shrink-0 object-contain rounded-lg" />
-            : <Package size={24} aria-hidden="true" className="shrink-0 text-slate-500" />}
-          <h3 className="font-semibold text-sm break-words min-w-0">{product.name}</h3>
-        </div>
-        <div className="grid gap-2">
-          {variants.map((variant) => <PackButton key={variant._id} product={product} variant={variant} onAdd={onAdd} quantity={quantities[variant._id] || 0} />)}
-          {!variants.length && <p className="text-sm text-slate-500">Item unavailable</p>}
-        </div>
-      </article>;
-    })}
+    {products.map((product) => <article key={product._id} className="pos-product-card">
+      <div className="pos-product-image"><span aria-hidden="true">{product.name?.trim()?.charAt(0) || '•'}</span>
+        {(product.images?.find((entry) => entry.isMain)?.url || product.images?.[0]?.url) &&
+          <img src={imageSrc(product.images.find((entry) => entry.isMain)?.url || product.images[0].url)}
+            alt="" loading="lazy" onError={(event) => { event.currentTarget.hidden = true; }} />}
+      </div>
+      <h3>{product.aliases?.find((alias) => /[\u0900-\u097f]/.test(alias))
+        ? language === 'hi' ? `${product.aliases.find((alias) => /[\u0900-\u097f]/.test(alias))} (${product.name})`
+          : `${product.name} (${product.aliases.find((alias) => /[\u0900-\u097f]/.test(alias))})`
+        : product.name}</h3>
+      <div className="pos-product-variants">{product.variants?.filter((variant) => variant.isActive).map((variant) =>
+        <Variant key={variant._id} product={product} variant={variant} onAdd={onAdd} onPreset={onPreset}
+          quantity={quantities[variant._id] || 0} favorite={favorites.some((item) => item.variantId === String(variant._id))}
+          onToggleFavorite={onToggleFavorite} />)}
+      {!product.variants?.some((variant) => variant.isActive) && <p>Item unavailable</p>}</div>
+    </article>)}
   </div>;
 });

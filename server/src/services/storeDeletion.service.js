@@ -11,6 +11,7 @@ import StoreMembership from '../models/StoreMembership.js';
 import SupportGrant from '../models/SupportGrant.js';
 import RefreshToken from '../models/RefreshToken.js';
 import SyncRevision from '../models/SyncRevision.js';
+import VoiceRequest from '../models/VoiceRequest.js';
 import Organization from '../models/Organization.js';
 import User from '../models/User.js';
 import StoreSlug from '../models/StoreSlug.js';
@@ -20,7 +21,7 @@ import { logAudit } from './audit.service.js';
 import { runInTransaction } from '../utils/transaction.js';
 
 // Financial records have no approved expiry policy. An archive with any such rows cannot be purged.
-const financial = ['orders', 'purchases', 'stockLedger', 'udhar', 'udharEntries',
+const financial = ['orders', 'counterBills', 'purchases', 'stockLedger', 'udhar', 'udharEntries',
   'expenses', 'salaries', 'returns', 'dailyClosings', 'suppliers', 'couponUsage',
   'packingSessions', 'staffActivityLogs'];
 const removable = Object.entries(collections).filter(([name]) => ![
@@ -159,6 +160,8 @@ const steps = [
     for (const [name, model] of removable) {
       await model.deleteMany(name === 'customerProfiles' ? { storeId: id } : { tenantId: id });
     }
+    // Transcripts are short-lived retry outcomes, never part of a tenant archive.
+    await VoiceRequest.deleteMany({ tenantId: id });
   },
   async (id) => {
     const current = await previewStoreDeletion(id);

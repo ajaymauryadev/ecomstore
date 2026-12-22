@@ -109,6 +109,19 @@ export const authApi = baseApi.injectEndpoints({
       },
     }),
 
+    updateProfile: builder.mutation({
+      query: (body) => ({ url: '/users/profile', method: 'PATCH', body }),
+      async onQueryStarted(_, { dispatch, getState, queryFulfilled }) {
+        const epoch = selectSessionEpoch(getState());
+        try {
+          const { data } = await queryFulfilled;
+          if (epoch === selectSessionEpoch(getState()) && data?.data?.user?._id === getState().auth.user?._id) {
+            dispatch(updateUser(data.data.user));
+          }
+        } catch { /* Keep the previous preference. */ }
+      },
+    }),
+
     updatePassword: builder.mutation({
       query: (body) => ({ url: '/auth/update-password', method: 'PATCH', body }),
       async onQueryStarted(_, { dispatch, queryFulfilled }) {
@@ -133,5 +146,6 @@ export const {
   useCreateOwnerStoreRequestMutation,
   useCancelOwnerStoreRequestMutation,
   useGetMeQuery,
+  useUpdateProfileMutation,
   useUpdatePasswordMutation,
 } = authApi;

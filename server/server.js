@@ -3,6 +3,7 @@ import http from 'http';
 import mongoose from 'mongoose';
 import { app } from './src/app.js';
 import Order from './src/models/Order.js';
+import CounterBill from './src/models/CounterBill.js';
 import Notification from './src/models/Notification.js';
 import SyncRevision from './src/models/SyncRevision.js';
 import Expense from './src/models/Expense.js';
@@ -21,7 +22,7 @@ const io = initSocket(server);
 const start = async () => {
   await connectDB();
   await assertRestoreReady(mongoose.connection.db, UPLOADS_ROOT);
-  await Promise.all([Order.init(), Notification.init(), SyncRevision.init(), Expense.init()]);
+  await Promise.all([Order.init(), CounterBill.init(), Notification.init(), SyncRevision.init(), Expense.init()]);
   startUploadCleanupScheduler();
   server.listen(env.PORT, () => {
     logger.info(`Server running on port ${env.PORT} in ${env.NODE_ENV} mode`);

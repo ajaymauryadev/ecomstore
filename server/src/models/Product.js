@@ -1,4 +1,6 @@
 import mongoose from 'mongoose';
+import { BASE_UNIT, safeBaseInteger, safeMinorInteger } from '../utils/measurement.js';
+import { toMinorUnits } from '../utils/money.js';
 
 export const UNIT_VALUES = [
   'piece', 'sachet', 'strip', 'packet', 'pouch', 'stick', 'ladi',
@@ -7,6 +9,53 @@ export const UNIT_VALUES = [
   'bora', 'katta', 'sack', 'bag',
   'ml', 'liter',
 ];
+
+const packageContentSchema = new mongoose.Schema({
+  version: { type: Number, required: true, enum: [1] },
+  dimension: { type: String, required: true, enum: ['mass', 'volume'] },
+  baseUnit: { type: String, required: true, enum: ['mg', 'mL'] },
+  quantityBase: { type: Number, required: true },
+}, { _id: false, strict: 'throw' });
+
+packageContentSchema.pre('validate', function validatePackageContent(next) {
+  try {
+    if (this.baseUnit !== BASE_UNIT[this.dimension]) throw new Error('Package content unit does not match its dimension.');
+    safeBaseInteger(this.quantityBase, 'package content');
+    next();
+  } catch (error) { next(error); }
+});
+
+const measuredRateSchema = new mongoose.Schema({
+  basisQuantityBase: { type: Number, required: true },
+  retailMinor: { type: Number, required: true },
+  wholesaleMinor: { type: Number, default: null },
+  offerMinor: { type: Number, default: null },
+  purchaseMinor: { type: Number, default: null },
+}, { _id: false, strict: 'throw' });
+
+const measurementSchema = new mongoose.Schema({
+  version: { type: Number, required: true, enum: [1] },
+  dimension: { type: String, required: true, enum: ['mass', 'volume'] },
+  baseUnit: { type: String, required: true, enum: ['mg', 'mL'] },
+  incrementBase: { type: Number, required: true },
+  rate: { type: measuredRateSchema, required: true },
+}, { _id: false, strict: 'throw' });
+
+measurementSchema.pre('validate', function validateMeasurement(next) {
+  try {
+    if (this.baseUnit !== BASE_UNIT[this.dimension]) throw new Error('Measurement base unit does not match its dimension.');
+    safeBaseInteger(this.incrementBase, 'measurement increment');
+    safeBaseInteger(this.rate.basisQuantityBase, 'measurement rate basis');
+    safeMinorInteger(this.rate.retailMinor, 'measurement retail rate');
+    for (const field of ['wholesaleMinor', 'offerMinor']) {
+      if (this.rate[field] != null) safeMinorInteger(this.rate[field], field);
+    }
+    if (this.rate.purchaseMinor != null) safeMinorInteger(this.rate.purchaseMinor, 'purchase cost', { allowZero: true });
+    if (this.rate.offerMinor != null && this.rate.offerMinor > this.rate.retailMinor) throw new Error('Measured offer exceeds retail rate.');
+    if (this.rate.wholesaleMinor != null && this.rate.wholesaleMinor > this.rate.retailMinor) throw new Error('Measured wholesale exceeds retail rate.');
+    next();
+  } catch (error) { next(error); }
+});
 
 const variantSchema = new mongoose.Schema(
   {
@@ -21,6 +70,9 @@ const variantSchema = new mongoose.Schema(
       enum: { values: UNIT_VALUES, message: 'Invalid unit' },
       default: 'piece',
     },
+    // Absence is the legacy count/pack contract, even when unit says "kg".
+    measurement: { type: measurementSchema, default: undefined },
+    packageContent: { type: packageContentSchema, default: undefined },
 
     retailPrice: {
       type: Number,
@@ -67,6 +119,21 @@ variantSchema.pre('validate', function validatePrices(next) {
   }
   if (this.wholesalePrice != null && this.wholesalePrice > this.retailPrice) {
     return next(new Error('Wholesale price cannot exceed retail price'));
+  }
+  if (this.measurement) {
+    if (this.packageContent) return next(new Error('A measured variant cannot also be a count package.'));
+    try {
+      safeBaseInteger(this.stock, 'measured stock', { allowZero: true });
+      safeBaseInteger(this.lowStockLimit, 'measured low stock limit', { allowZero: true });
+    } catch (error) { return next(error); }
+    const pairs = [
+      ['retailPrice', 'retailMinor'], ['wholesalePrice', 'wholesaleMinor'],
+      ['offerPrice', 'offerMinor'], ['purchasePrice', 'purchaseMinor'],
+    ];
+    if (pairs.some(([field, minor]) => (this[field] == null) !== (this.measurement.rate?.[minor] == null) ||
+      (this[field] != null && toMinorUnits(this[field], field) !== this.measurement.rate?.[minor]))) {
+      return next(new Error('Measured rate and display prices must agree in paise.'));
+    }
   }
   next();
 });
@@ -137,6 +204,7 @@ const productSchema = new mongoose.Schema(
     isFeatured: { type: Boolean, default: false },
 
     tags: [{ type: String, trim: true, lowercase: true }],
+    aliases: [{ type: String, trim: true, maxlength: 80 }],
   },
   {
     timestamps: true,

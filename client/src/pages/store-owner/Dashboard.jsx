@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowRight, BookOpen, CalendarDays, ClipboardList, Package, Plus, RefreshCw, TrendingUp, Truck } from 'lucide-react';
+import { AlertTriangle, ArrowRight, BookOpen, CalendarDays, ClipboardList, Package, Plus, RefreshCw, ShoppingBag, TrendingUp, Truck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Badge from '../../components/ui/Badge';
 import EmptyState from '../../components/ui/EmptyState';
@@ -71,7 +71,11 @@ export default function StoreOwnerDashboard() {
         {[
           { label: 'Add product', detail: 'Set up a new item', to: `${ROUTES.STORE.PRODUCTS}/new`, permission: PERMISSIONS.PRODUCTS_CREATE, icon: Package },
           { label: 'Record purchase', detail: 'Add incoming stock', to: ROUTES.STORE.PURCHASE_NEW, permission: PERMISSIONS.PURCHASES_MANAGE, icon: Truck },
+          { label: 'Price check', detail: 'View current counter rates', to: `${ROUTES.STORE.POS}?priceCheck=1`, permission: PERMISSIONS.POS_ACCESS, icon: ShoppingBag },
+          { label: 'Stock', detail: 'Review quantities', to: ROUTES.STORE.INVENTORY, permission: PERMISSIONS.INVENTORY_VIEW, icon: Package },
           { label: 'Udhar accounts', detail: 'View dues and payments', to: ROUTES.STORE.UDHAR, permission: PERMISSIONS.ACCOUNTING_VIEW, icon: BookOpen },
+          { label: 'Expenses', detail: 'Record shop costs', to: ROUTES.STORE.EXPENSES, permission: PERMISSIONS.ACCOUNTING_VIEW, icon: ClipboardList },
+          { label: 'Orders', detail: 'See pending work', to: ROUTES.STORE.ORDERS, permission: PERMISSIONS.ORDERS_VIEW, icon: ShoppingBag },
           { label: 'Day close', detail: 'Check the day’s cash', to: ROUTES.STORE.DAILY_CLOSING, permission: PERMISSIONS.ACCOUNTING_VIEW, icon: CalendarDays },
         ].filter((action) => hasPermission(user, action.permission)).map(({ label, detail, to, icon: Icon }) => <Link key={to} to={to} className="dashboard-shortcut">
           <span className="dashboard-shortcut-icon"><Icon size={20} aria-hidden="true" /></span><span className="min-w-0"><strong>{label}</strong><small>{detail}</small></span><ArrowRight size={15} className="shrink-0 text-slate-500" aria-hidden="true" />

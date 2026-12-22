@@ -50,6 +50,13 @@ const storeSchema = new mongoose.Schema(
       allowCustomerOrders: { type: Boolean, default: true },
       requirePinForSales: { type: Boolean, default: false },
     },
+    assistantSettings: {
+      enabled: { type: Boolean, default: false },
+      allowPaid: { type: Boolean, default: false },
+      paidLifetimeMicroUsd: { type: Number, default: 0, min: 0, max: 1000000 },
+      paidDailyMicroUsd: { type: Number, default: 0, min: 0, max: 1000000 },
+      paidMonthlyMicroUsd: { type: Number, default: 0, min: 0, max: 1000000 },
+    },
     paymentSettings: {
       upiId: { type: String },
       upiName: { type: String },

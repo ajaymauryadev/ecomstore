@@ -40,21 +40,36 @@ function StockIndicator({ status }) {
 function PriceDisplay({ product }) {
   const active = product.variants?.filter((v) => v.isActive) || [];
   if (!active.length) return <span className="text-slate-500 text-xs">No variants</span>;
+  const bases = new Set(active.map((variant) => variant.measurement?.dimension || 'count'));
+  if (bases.size > 1) return <span className="text-sm text-slate-400">See variant rates</span>;
   const prices = active.map((v) => v.offerPrice ?? v.retailPrice);
   const min = Math.min(...prices);
   const max = Math.max(...prices);
-  if (min === max) return <span className="text-sm font-semibold text-slate-200">{formatCurrency(min)}</span>;
+  const suffix = active[0].measurement?.dimension === 'mass' ? '/kg' : active[0].measurement?.dimension === 'volume' ? '/L' : '';
+  if (min === max) return <span className="text-sm font-semibold text-slate-200">{formatCurrency(min)}{suffix}</span>;
   return (
     <span className="text-sm font-semibold text-slate-200">
-      {formatCurrency(min)} – {formatCurrency(max)}
+      {formatCurrency(min)} – {formatCurrency(max)}{suffix}
     </span>
   );
+}
+
+function productStockLabel(variants) {
+  const totals = new Map();
+  for (const variant of variants) {
+    const dimension = variant.measurement?.dimension;
+    const unit = dimension === 'mass' ? 'kg' : dimension === 'volume' ? 'L' : variant.unit || 'piece';
+    const quantity = Number(variant.stock || 0) / (dimension === 'mass' ? 1000000 : dimension === 'volume' ? 1000 : 1);
+    totals.set(unit, (totals.get(unit) || 0) + quantity);
+  }
+  return [...totals].map(([unit, quantity]) => `${quantity.toLocaleString('en-IN', { maximumFractionDigits: 6 })} ${unit.replaceAll('_', ' ')}`).join(' · ') || 'Out of stock';
 }
 
 function CatalogCard({ product, canEdit, canDelete, onToggle, onDelete }) {
   const image = product.images?.find((entry) => entry.isMain)?.url || product.images?.[0]?.url;
   const variants = product.variants?.filter((variant) => variant.isActive) || [];
-  const stock = variants.reduce((sum, variant) => sum + (variant.stock || 0), 0);
+  const hasStock = variants.some((variant) => variant.stock > 0);
+  const stockLabel = productStockLabel(variants);
   return <article className="catalog-card">
     <div className="catalog-card-image relative">
       {image ? <img src={image.startsWith('/') ? API_BASE + image : image} alt={product.name} loading="lazy" /> : <Package size={42} className="text-navy-500" aria-hidden="true" />}
@@ -62,9 +77,9 @@ function CatalogCard({ product, canEdit, canDelete, onToggle, onDelete }) {
       {product.isFeatured && <span className="absolute top-3 right-3 rounded-lg bg-amber-100 p-1.5 text-amber-800" aria-label="Featured"><Star size={15} fill="currentColor" /></span>}
     </div>
     <div className="p-4 flex-1 flex flex-col gap-3">
-      <div><p className="text-xs text-slate-500 break-words">{product.categoryId?.name || 'Uncategorised'}{product.brand && ` · ${product.brand}`}</p><h2 className="font-semibold text-base leading-snug break-words mt-1">{product.name}</h2></div>
+      <div><p className="text-xs text-slate-500 break-words">{product.categoryId?.name || 'Uncategorised'}{product.brand && ` · ${product.brand}`}</p><h2 className="font-semibold text-base leading-snug break-words mt-1">{product.name}</h2>{product.aliases?.length > 0 && <p className="text-xs text-slate-500">Also: {product.aliases.join(', ')}</p>}</div>
       <div className="flex flex-wrap items-end justify-between gap-2 mt-auto"><div><p className="text-xs text-slate-500 mb-1">Selling price</p><PriceDisplay product={product} /></div><p className="text-xs text-slate-500">{variants.length} variant{variants.length === 1 ? '' : 's'}</p></div>
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-navy-750 border border-navy-700 p-3 text-sm"><span className="flex items-center gap-2"><StockIndicator status={product.stockStatus} /><span className={stock ? 'text-slate-400' : 'text-red-400'}>{stock ? `${stock} in stock` : 'Out of stock'}</span></span><span className="text-xs text-slate-500">{product.isOnline ? 'Online' : 'Counter only'}</span></div>
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-navy-750 border border-navy-700 p-3 text-sm"><span className="flex items-center gap-2"><StockIndicator status={product.stockStatus} /><span className={hasStock ? 'text-slate-400' : 'text-red-400'}>{stockLabel}</span></span><span className="text-xs text-slate-500">{product.isOnline ? 'Online' : 'Counter only'}</span></div>
     </div>
     {(canEdit || canDelete) && <footer className="flex flex-wrap gap-1 items-center justify-between border-t border-navy-700 px-3 py-2">
       {canEdit && <Link to={`/store/products/${product._id}/edit`} className="workspace-link px-1"><Edit2 size={15} aria-hidden="true" /> Edit product</Link>}
@@ -137,7 +152,7 @@ export default function ProductList() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="products-page space-y-5">
       {/* Header */}
       <div className="page-header">
         <div>
@@ -158,7 +173,7 @@ export default function ProductList() {
       </div>
 
       {/* Filters */}
-      <div className="card p-4">
+      <div className="product-filters card p-4">
         <form onSubmit={handleSearch} className="flex flex-wrap gap-3">
           <div className="flex-1 min-w-48 relative">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
@@ -166,7 +181,7 @@ export default function ProductList() {
               value={searchInput}
               aria-label="Search products"
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search by name, brand, SKU, barcode..."
+              placeholder="Search products, SKU or barcode"
               className="input pl-9 h-9 text-sm"
             />
           </div>
@@ -242,7 +257,7 @@ export default function ProductList() {
                 const mainImg = product.images?.find((i) => i.isMain)?.url ?? product.images?.[0]?.url;
                 const imgSrc = mainImg?.startsWith('/') ? `${API_BASE}${mainImg}` : mainImg;
                 const activeVariants = product.variants?.filter((v) => v.isActive) || [];
-                const totalStock = activeVariants.reduce((s, v) => s + (v.stock || 0), 0);
+                const totalStock = productStockLabel(activeVariants);
 
                 return (
                   <tr key={product._id}>

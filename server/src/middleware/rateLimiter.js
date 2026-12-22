@@ -60,6 +60,8 @@ export const accountPaymentLimiter = createLimiter(1, 30, 'Too many payment chan
 export const reportReadLimiter = createLimiter(1, 30, 'Too many report requests. Retry shortly.', { keyGenerator: storeAccount });
 export const passwordChangeLimiter = createLimiter(15, 10, 'Too many password change attempts.', { keyGenerator: signedInAccount });
 export const posLimiter = createLimiter(1, 120, 'POS rate limit exceeded.', { keyGenerator: signedInAccount });
+export const voiceLimiter = createLimiter(1, 8, 'Speech request limit reached. Use text or manual POS.',
+  { keyGenerator: storeAccount });
 export const uploadIpLimiter = createLimiter(15, 60, 'Shared network upload limit reached.');
 export const uploadLimiter = createLimiter(15, 30, 'Account upload limit reached.', { keyGenerator: signedInAccount });
 export const paymentProofLimiter = createLimiter(15, 10, 'Too many payment proof uploads.');

@@ -58,6 +58,7 @@ export default function SalesOverviewPage() {
           ['Payments received', money(summary.received), 'POS + online + Udhar collections', Wallet, 'text-emerald-400'],
           ['Cash / UPI refunds', money(summary.refunds), `Net received: ${money(summary.netReceived)}`, Receipt, 'text-amber-400'],
           ['Outstanding Udhar', money(summary.outstandingUdhar), 'Current balance across all accounts', BookOpen, 'text-red-400'],
+          ['Counter payment pending', money(summary.outstandingCounter), `${summary.outstandingCounterBills || 0} unsettled counter bills`, BookOpen, 'text-amber-500'],
         ].map(([label, value, detail, Icon, tone]) => <article key={label} className="card p-5 min-w-0">
           <div className="flex justify-between items-center gap-2"><p className="text-sm text-slate-500">{label}</p><Icon size={18} className={tone} aria-hidden="true" /></div>
           <p className={`text-2xl font-bold mt-3 break-words tabular-nums ${tone}`}>{value}</p><p className="text-xs text-slate-500 mt-2">{detail}</p>

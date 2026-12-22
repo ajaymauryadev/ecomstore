@@ -19,7 +19,7 @@ const publicVariant = (variant) => ({
 export function publicProduct(value) {
   const product = plain(value);
   const images = (product.images ?? []).map((image) => ({ url: image.url, isMain: image.isMain }));
-  const variants = (product.variants ?? []).map(publicVariant);
+  const variants = (product.variants ?? []).filter((variant) => variant.measurement == null).map(publicVariant);
   const prices = variants.filter((variant) => variant.isActive).map((variant) => variant.sellingPrice);
   const min = prices.length ? Math.min(...prices) : null;
   const max = prices.length ? Math.max(...prices) : null;

@@ -120,6 +120,9 @@ export const updateProfile = asyncHandler(async (req, res) => {
   ['name', 'phone'].forEach((key) => {
     if (req.body[key] !== undefined) updates[key] = req.body[key];
   });
+  for (const key of ['language', 'landing']) if (req.body.uiPreferences?.[key] !== undefined) {
+    updates[`uiPreferences.${key}`] = req.body.uiPreferences[key];
+  }
   const user = await User.findByIdAndUpdate(req.user._id, updates, { new: true, runValidators: true });
   const profile = user.role === 'customer' && req.tenantId
     ? await customerProfile(user, req.tenantId, { create: true }) : null;

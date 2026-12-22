@@ -5,6 +5,10 @@ import toast from 'react-hot-toast';
 import { useGetMyStoreQuery, useUpdateMyStoreMutation, useUploadPaymentQrMutation } from '../../../features/store/storeApi';
 import UpiPaymentDetails from '../../../components/orders/UpiPaymentDetails';
 import { cn } from '../../../utils/cn';
+import { useAuth } from '../../../hooks/useAuth';
+import { useUpdateProfileMutation } from '../../../features/auth/authApi';
+import { POS_LANGUAGES } from '../../../features/pos/posMessages';
+import { useGetAssistantStatusQuery, useUpdateAssistantSettingsMutation } from '../../../features/pos/posApi';
 
 const TABS = [
   { id: 'shop', label: 'Shop Info', icon: Store },
@@ -13,6 +17,7 @@ const TABS = [
   { id: 'hours', label: 'Hours', icon: Clock },
   { id: 'orders', label: 'Orders', icon: ShoppingBag },
   { id: 'tax', label: 'GST / Tax', icon: Receipt },
+  { id: 'assistant', label: 'Assistant', icon: ShoppingBag },
 ];
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -46,10 +51,19 @@ function Toggle({ value, onChange, label }) {
 }
 
 export default function SettingsPage() {
+  const { user } = useAuth();
+  const [updateProfile, { isLoading: savingPreferences }] = useUpdateProfileMutation();
   const [activeTab, setActiveTab] = useSavedViewState('SettingsPage:SettingsPage:activeTab', 'shop');
   const { data } = useGetMyStoreQuery();
   const [updateStore, { isLoading: isSaving }] = useUpdateMyStoreMutation();
   const [uploadPaymentQr, { isLoading: isUploadingQr }] = useUploadPaymentQrMutation();
+  const { data: assistantResponse, error: assistantError } = useGetAssistantStatusQuery();
+  const [updateAssistantSettings, { isLoading: savingAssistant }] = useUpdateAssistantSettingsMutation();
+  const assistant = assistantResponse?.data;
+  const setAssistant = async (changes) => {
+    try { await updateAssistantSettings(changes).unwrap(); toast.success('Assistant settings saved'); }
+    catch (error) { toast.error(error?.data?.message || 'Assistant settings could not be saved'); }
+  };
 
   const store = data?.data?.store;
 
@@ -175,6 +189,27 @@ export default function SettingsPage() {
         </button>
       </div>
 
+      <section className="card p-4 flex flex-wrap gap-4 items-end" aria-label="My counter preferences">
+        <label className="text-sm">Language
+          <select className="input mt-1" value={user?.uiPreferences?.language || 'en'} disabled={savingPreferences}
+            onChange={async (event) => {
+              try { await updateProfile({ uiPreferences: { language: event.target.value } }).unwrap(); }
+              catch (error) { toast.error(error?.data?.message || 'Language could not be saved.'); }
+            }}>
+            {POS_LANGUAGES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>
+        <label className="text-sm">Open after sign in
+          <select className="input mt-1" value={user?.uiPreferences?.landing || 'home'} disabled={savingPreferences}
+            onChange={async (event) => {
+              try { await updateProfile({ uiPreferences: { landing: event.target.value } }).unwrap(); }
+              catch (error) { toast.error(error?.data?.message || 'Landing page could not be saved.'); }
+            }}>
+            <option value="home">Home</option><option value="sale">Sale</option>
+          </select>
+        </label>
+      </section>
+
       {/* Tab bar */}
       <div className="flex gap-1 bg-navy-800 p-1 rounded-2xl border border-navy-700 overflow-x-auto scrollbar-hide">
         {TABS.map((t) => {
@@ -188,6 +223,39 @@ export default function SettingsPage() {
           );
         })}
       </div>
+
+      {activeTab === 'assistant' && <div className="space-y-4" aria-label="Assistant settings and usage">
+        <Section title="Optional command assistant">
+          <p className="text-sm text-slate-400">Status: {assistantError ? 'Could not load' : assistant?.availability?.mode || 'Loading'}. Manual sale and text commands work without AI.</p>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={Boolean(assistant?.settings?.enabled)}
+            disabled={!assistant || savingAssistant} onChange={(event) => setAssistant({ enabled: event.target.checked })} />Enable assistant planning for this store</label>
+          <p className="text-xs text-slate-400">Planning only. Each proposed command must be reviewed and applied through the normal POS command box.</p>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={Boolean(assistant?.settings?.allowPaid)}
+            disabled={!assistant || savingAssistant} onChange={(event) => setAssistant({ allowPaid: event.target.checked })} />Allow paid model when separately configured on the server</label>
+          {['paidDailyMicroUsd', 'paidMonthlyMicroUsd', 'paidLifetimeMicroUsd'].map((key) => <label key={key} className="block text-sm">
+            {key === 'paidDailyMicroUsd' ? 'Daily' : key === 'paidMonthlyMicroUsd' ? 'Monthly' : 'Lifetime'} paid cap (USD)
+            <input className="input mt-1" type="number" min="0" max="1" step="0.000001"
+              defaultValue={((assistant?.settings?.[key] || 0) / 1e6).toFixed(6)} key={`${key}-${assistant?.settings?.[key] || 0}`}
+              disabled={!assistant || savingAssistant} onBlur={(event) => {
+                const value = Number(event.target.value);
+                const micro = Math.round(value * 1e6);
+                if (Number.isFinite(value) && value >= 0 && Number.isSafeInteger(micro) && micro <= 1000000 && micro !== (assistant?.settings?.[key] || 0))
+                  setAssistant({ [key]: micro });
+              }} />
+          </label>)}
+          <p className="text-xs text-slate-400">Paid budget defaults to $0. No automatic top up or paid fallback.</p>
+        </Section>
+        <Section title="Usage">
+          {assistant?.unknownRequests > 0 && <p role="status" className="text-sm text-amber-300">
+            {assistant.unknownRequests} request(s) have unknown provider cost; their reservation remains counted.
+          </p>}
+          {assistant?.usage?.length ? assistant.usage.map((row) => <p key={row.period} className="text-sm">
+            {row.period}: {row.requests} requests; reserved ${(row.reservedMicroUsd / 1e6).toFixed(6)};
+            reported cost ${(row.billedMicroUsd / 1e6).toFixed(6)}; input {row.promptTokens}, output {row.completionTokens}, reasoning {row.reasoningTokens} tokens.
+            {row.unresolvedCost && ' Provider cost needs review; further requests in this mode are blocked.'}
+          </p>) : <p className="text-sm text-slate-400">No assistant requests recorded for this store.</p>}
+        </Section>
+      </div>}
 
       {/* ── Shop Info ── */}
       {activeTab === 'shop' && (

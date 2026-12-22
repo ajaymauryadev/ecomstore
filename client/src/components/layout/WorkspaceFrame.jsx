@@ -10,6 +10,7 @@ import RouteContent from './RouteContent';
 import { WorkspaceSyncStatus } from '../../offline/SavedDataStatus';
 import { WorkspaceTheme } from './WorkspaceTheme';
 import './workspace.css';
+import './workspaceRefinement.css';
 
 function Navigation({ sections, badges, compact, onNavigate, label, accordion = false }) {
   const { pathname } = useLocation();
@@ -121,7 +122,7 @@ export default function WorkspaceFrame({ sections, accordionNavigation = false, 
               <p className="hidden lg:flex items-center gap-2 text-slate-500"><span>{staffTabs ? 'Team workspace' : 'Store workspace'}</span><ChevronRight size={14} aria-hidden="true" /><span className="font-semibold text-slate-200">{activePage}</span></p>
             </div>
             <WorkspaceSyncStatus />
-            {headerActions}
+            <div className="workspace-header-actions">{headerActions}</div>
             {notifications}
             <div className="flex shrink-0 items-center gap-2">
               <span className="grid h-9 w-9 place-items-center rounded-full bg-gold-500/10 text-sm font-bold text-gold-400" aria-hidden="true">
@@ -143,7 +144,7 @@ export default function WorkspaceFrame({ sections, accordionNavigation = false, 
           className="fixed inset-x-0 bottom-0 z-40 lg:hidden" />
         {(!staffTabs || hasExtraTools) && (
           <Modal title={name} isOpen={drawer} onClose={closeDrawer} className="workspace-drawer" overlayClassName="workspace-drawer-overlay lg:hidden">
-            <Navigation sections={sections} accordion={accordionNavigation} badges={badges} onNavigate={closeDrawer} label={navLabel} />
+            <Navigation sections={sections} accordion={false} badges={badges} onNavigate={closeDrawer} label={navLabel} />
             {logoutButton(false)}
           </Modal>
         )}

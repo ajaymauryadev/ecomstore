@@ -16,6 +16,7 @@ import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import Return from '../src/models/Return.js';
+import CounterBill from '../src/models/CounterBill.js';
 import Category from '../src/models/Category.js';
 import Expense from '../src/models/Expense.js';
 import DailyClosing from '../src/models/DailyClosing.js';
@@ -36,7 +37,270 @@ import { publicStorePath, validNewStoreSlug, requireNewStoreSlug } from '../src/
 import { hashGuestOrderToken } from '../src/utils/orderAccessToken.js';
 import { accountingDay } from '../src/utils/accountingDay.js';
 import { parseTrustedProxies } from '../src/config/trustedProxies.js';
+import { rehearseMeasuredVariant } from '../src/services/measurementMigration.service.js';
+import { encodeDocument, decodeDocument } from '../src/services/backupModels.js';
 const settleRevisionWrites = async () => (await import('../src/middleware/savedDataSync.js')).settleRevisionWrites();
+
+describe('IR-08 global shop assistant resolution', () => {
+  const resolve = (token, text) => request(app).post('/api/v1/pos/shop-assistant/resolve')
+    .set(auth(token)).send({ text });
+
+  test('reads live tenant price and stock without writing a transaction', async () => {
+    const { variant } = await createProduct({ name: 'Chini', stock: 50 });
+    const result = await resolve(tokens.ownerA, 'Chini ka bhaav').expect(200);
+    expect(result.body.data.variants[0]).toMatchObject({ stock: 50, price: { retailPrice: variant.retailPrice } });
+    expect(await Order.countDocuments({ tenantId: ids.storeA })).toBe(0);
+    await resolve(tokens.customerA, 'Chini ka bhaav').expect(403);
+    await resolve(tokens.ownerB, 'Chini ka bhaav').expect(200).then((response) =>
+      expect(response.body.data.type).toBe('clarify'));
+  });
+
+  test('same-name Udhar needs disambiguation and repayment stays a draft', async () => {
+    await UdharCustomer.create([
+      { tenantId: ids.storeA, name: 'Ramesh', phone: '9876543210', balance: 800 },
+      { tenantId: ids.storeA, name: 'Ramesh', phone: '9876543211', balance: 600 },
+    ]);
+    const command = 'Ramesh ne 500 udhar ke diye';
+    const ambiguous = await resolve(tokens.ownerA, command).expect(200);
+    expect(ambiguous.body.data).toMatchObject({ type: 'clarify', intent: 'repayment', amount: 500 });
+    expect(ambiguous.body.data.candidates).toHaveLength(2);
+    expect((await UdharCustomer.find({ tenantId: ids.storeA }).lean()).map((row) => row.balance).sort()).toEqual([600, 800]);
+    await resolve(tokens.customerA, command).expect(403);
+  });
+
+  test('purchase and expense commands require missing details and leave records unchanged', async () => {
+    expect((await resolve(tokens.ownerA, '50kg chini aayi').expect(200)).body.data)
+      .toMatchObject({ type: 'draft', intent: 'purchase', quantity: 50 });
+    expect((await resolve(tokens.ownerA, 'aaj bijli ka 300').expect(200)).body.data)
+      .toMatchObject({ type: 'draft', intent: 'expense', amount: 300 });
+    expect(await PurchaseEntry.countDocuments({ tenantId: ids.storeA })).toBe(0);
+    expect(await Expense.countDocuments({ tenantId: ids.storeA })).toBe(0);
+  });
+});
+
+describe('IR-07 speech boundary and command handoff', () => {
+  const audio = Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(1200, 1)]);
+  const postAudio = (token, id, bytes = audio, type = 'audio/webm') => request(app)
+    .post('/api/v1/pos/voice/transcribe').set(auth(token))
+    .field('requestId', id).field('durationSeconds', '2')
+    .attach('audio', bytes, { filename: 'speech.webm', contentType: type });
+
+  test('disabled status and malformed upload never call a provider or change a bill', async () => {
+    const status = await request(app).get('/api/v1/pos/voice/status').set(auth(tokens.ownerA)).expect(200);
+    expect(status.body.data.ready).toBe(false);
+    await request(app).get('/api/v1/pos/voice/status').set(auth(tokens.customerA)).expect(403);
+    const provider = vi.spyOn(globalThis, 'fetch');
+    try {
+      await postAudio(tokens.ownerA, randomUUID(), Buffer.alloc(1200, 1)).expect(503);
+      expect(provider).not.toHaveBeenCalled();
+      expect(await CounterBill.countDocuments({ tenantId: ids.storeA })).toBe(0);
+    } finally { provider.mockRestore(); }
+  });
+
+  test('verified free mocked transcription replays once, respects global quota and uses the real text dispatcher', async () => {
+    const names = ['VOICE_ENABLED', 'VOICE_STT_PROVIDER', 'VOICE_GROQ_FREE_VERIFIED', 'VOICE_REAL_SPEECH_VALIDATED',
+      'VOICE_GROQ_DAILY_REQUESTS', 'GROQ_API_KEY'];
+    const previous = Object.fromEntries(names.map((name) => [name, process.env[name]]));
+    Object.assign(process.env, { VOICE_ENABLED: 'true', VOICE_STT_PROVIDER: 'groq',
+      VOICE_GROQ_FREE_VERIFIED: 'true', VOICE_REAL_SPEECH_VALIDATED: 'true',
+      VOICE_GROQ_DAILY_REQUESTS: '1', GROQ_API_KEY: 'test-only' });
+    const provider = vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true,
+      json: async () => ({ text: '2 shampoo' }) });
+    try {
+      await createProduct({ name: 'Shampoo', stock: 10 });
+      await postAudio(tokens.ownerA, randomUUID(), Buffer.alloc(1200, 1)).expect(400);
+      await postAudio(tokens.customerA, randomUUID()).expect(403);
+      const id = randomUUID();
+      const first = await postAudio(tokens.ownerA, id).expect(200);
+      expect(first.body.data.text).toBe('2 shampoo');
+      expect((await postAudio(tokens.ownerA, id).expect(200)).body.data.replayed).toBe(true);
+      await postAudio(tokens.ownerA, id, Buffer.concat([audio.subarray(0, -1), Buffer.from([2])])).expect(409);
+      await postAudio(tokens.ownerB, randomUUID()).expect(429);
+      const blocked = await request(app).get('/api/v1/pos/voice/status').set(auth(tokens.ownerB)).expect(200);
+      expect(blocked.body.data).toMatchObject({ ready: false, code: 'speech_daily' });
+      expect(blocked.body.data.resetAt).toBeGreaterThan(Date.now());
+      expect(provider).toHaveBeenCalledTimes(1);
+      expect(await CounterBill.countDocuments({ tenantId: ids.storeA })).toBe(0);
+      const applied = await request(app).post('/api/v1/pos/commands/text').set(auth(tokens.ownerA))
+        .send({ text: first.body.data.text, commandId: randomUUID() }).expect(200);
+      expect(applied.body.data.bill.lines[0].qty).toBe(2);
+      expect(await Order.countDocuments({ tenantId: ids.storeA })).toBe(0);
+    } finally {
+      provider.mockRestore();
+      for (const name of names) if (previous[name] === undefined) delete process.env[name]; else process.env[name] = previous[name];
+    }
+  });
+});
+
+describe('IR-06 assistant access and zero-budget safety', () => {
+  test('owner can read and update only own settings; customer cannot plan or inspect usage', async () => {
+    const status = await request(app).get('/api/v1/pos/assistant/status').set(auth(tokens.ownerA)).expect(200);
+    expect(status.body.data.availability.manualAvailable).toBe(true);
+    expect(status.body.data.availability.freeReady).toBe(false);
+    await request(app).get('/api/v1/pos/assistant/status').set(auth(tokens.customerA)).expect(403);
+    await request(app).patch('/api/v1/pos/assistant/settings').set(auth(tokens.customerA))
+      .send({ enabled: true }).expect(403);
+    await request(app).patch('/api/v1/pos/assistant/settings').set(auth(tokens.ownerA))
+      .send({ enabled: true, allowPaid: true, paidLifetimeMicroUsd: 0 }).expect(200);
+    const own = await Store.findById(ids.storeA);
+    const foreign = await Store.findById(ids.storeB);
+    expect(own.assistantSettings).toMatchObject({ enabled: true, allowPaid: true, paidLifetimeMicroUsd: 0 });
+    expect(foreign.assistantSettings.enabled).toBe(false);
+    await request(app).patch('/api/v1/pos/assistant/settings').set(auth(tokens.ownerA))
+      .send({ paidLifetimeMicroUsd: -1 }).expect(400);
+    await request(app).patch('/api/v1/pos/assistant/settings').set(auth(tokens.ownerA))
+      .send({ arbitraryFunction: 'delete' }).expect(400);
+  });
+
+  test('disabled assistant cannot alter an open bill while deterministic commands remain available', async () => {
+    await createProduct({ name: 'Shampoo' });
+    await request(app).post('/api/v1/pos/assistant/plan').set(auth(tokens.ownerA))
+      .send({ text: '2 shampoo', requestId: randomUUID(), mode: 'free' }).expect(503);
+    expect(await CounterBill.countDocuments({ tenantId: ids.storeA })).toBe(0);
+    const result = await request(app).post('/api/v1/pos/commands/text').set(auth(tokens.ownerA))
+      .send({ text: '2 shampoo', commandId: randomUUID() }).expect(200);
+    expect(result.body.data.bill.lines[0].qty).toBe(2);
+  });
+
+  test('mocked free adapter returns a review plan, counts usage once and cannot mutate a bill', async () => {
+    const names = ['ASSISTANT_ENABLED', 'OPENROUTER_API_KEY', 'ASSISTANT_FREE_MODEL', 'ASSISTANT_FREE_DAILY_REQUESTS'];
+    const previous = Object.fromEntries(names.map((key) => [key, process.env[key]]));
+    Object.assign(process.env, { ASSISTANT_ENABLED: 'true', OPENROUTER_API_KEY: 'test-key',
+      ASSISTANT_FREE_MODEL: 'test/free', ASSISTANT_FREE_DAILY_REQUESTS: '2' });
+    await Store.updateOne({ _id: ids.storeA }, { $set: { 'assistantSettings.enabled': true } });
+    const mock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => ({ ok: true, json: async () =>
+      String(url).endsWith('/models') ? { data: [{ id: 'test/free', supported_parameters: ['structured_outputs'],
+        pricing: { prompt: '0', completion: '0', request: '0' } }] } :
+        { choices: [{ message: { content: JSON.stringify({ actions: [{ evidence: '2 shampoo',
+          command: '2 shampoo', intent: 'add' }] }) } }], usage: { cost: 0, prompt_tokens: 30, completion_tokens: 10 } } }));
+    try {
+      const id = randomUUID();
+      const result = await request(app).post('/api/v1/pos/assistant/plan').set(auth(tokens.ownerA))
+        .send({ text: '2 shampoo', requestId: id, mode: 'free' }).expect(200);
+      expect(result.body.data).toMatchObject({ status: 'review', actions: [{ intent: 'add', command: '2 shampoo' }] });
+      await request(app).post('/api/v1/pos/assistant/plan').set(auth(tokens.ownerA))
+        .send({ text: '2 shampoo', requestId: id, mode: 'free' }).expect(409);
+      const concurrent = await Promise.all([randomUUID(), randomUUID()].map((requestId) =>
+        request(app).post('/api/v1/pos/assistant/plan').set(auth(tokens.ownerA))
+          .send({ text: '2 shampoo', requestId, mode: 'free' })));
+      expect(concurrent.map((response) => response.status).sort()).toEqual([200, 429]);
+      expect(await CounterBill.countDocuments({ tenantId: ids.storeA })).toBe(0);
+      const budget = await mongoose.model('AssistantBudget').findOne({ tenantId: ids.storeA, period: 'openrouter-free' });
+      expect(budget.requests).toBe(2);
+      expect(budget.promptTokens).toBe(60);
+      expect(await mongoose.model('AssistantBudget').countDocuments({ tenantId: ids.storeB })).toBe(0);
+    } finally {
+      mock.mockRestore();
+      for (const key of names) if (previous[key] === undefined) delete process.env[key]; else process.env[key] = previous[key];
+    }
+  });
+
+  test('mocked paid adapter reconciles cost and enforces one atomic cap across stores', async () => {
+    const settings = { enabled: true, allowPaid: true, paidLifetimeMicroUsd: 52,
+      paidDailyMicroUsd: 52, paidMonthlyMicroUsd: 52 };
+    const names = ['ASSISTANT_ENABLED', 'OPENROUTER_API_KEY', 'ASSISTANT_PAID_MODEL',
+      'ASSISTANT_GLOBAL_LIFETIME_MICRO_USD', 'ASSISTANT_GLOBAL_DAILY_MICRO_USD',
+      'ASSISTANT_GLOBAL_MONTHLY_MICRO_USD', 'ASSISTANT_MAX_RESERVE_MICRO_USD',
+      'ASSISTANT_MAX_INPUT_USD_PER_TOKEN', 'ASSISTANT_MAX_OUTPUT_USD_PER_TOKEN'];
+    const previous = Object.fromEntries(names.map((key) => [key, process.env[key]]));
+    Object.assign(process.env, { ASSISTANT_ENABLED: 'true', OPENROUTER_API_KEY: 'test-key',
+      ASSISTANT_PAID_MODEL: 'test/paid', ASSISTANT_GLOBAL_LIFETIME_MICRO_USD: '52',
+      ASSISTANT_GLOBAL_DAILY_MICRO_USD: '52', ASSISTANT_GLOBAL_MONTHLY_MICRO_USD: '52',
+      ASSISTANT_MAX_RESERVE_MICRO_USD: '52', ASSISTANT_MAX_INPUT_USD_PER_TOKEN: '0.00000001',
+      ASSISTANT_MAX_OUTPUT_USD_PER_TOKEN: '0.00000002' });
+    await Store.updateMany({ _id: { $in: [ids.storeA, ids.storeB] } }, { $set: { assistantSettings: settings } });
+    const mock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => ({ ok: true, json: async () =>
+      String(url).endsWith('/models') ? { data: [{ id: 'test/paid', supported_parameters: ['structured_outputs'],
+        pricing: { prompt: '0.00000001', completion: '0.00000002', request: '0' } }] } :
+        { choices: [{ message: { content: JSON.stringify({ actions: [{ evidence: '2 shampoo',
+          command: '2 shampoo', intent: 'add' }] }) } }], usage: { cost: 0.000052,
+          prompt_tokens: 30, completion_tokens: 10 } } }));
+    try {
+      const call = (token) => request(app).post('/api/v1/pos/assistant/plan').set(auth(token))
+        .send({ text: '2 shampoo', requestId: randomUUID(), mode: 'paid' });
+      await call(tokens.ownerA).expect(200);
+      await call(tokens.ownerB).expect(429);
+      const global = await mongoose.model('AssistantBudget').findById('openrouter-paid-global');
+      expect(global.reservedMicroUsd).toBe(52);
+      expect(global.billedMicroUsd).toBe(52);
+      expect(global.requests).toBe(1);
+      expect(await CounterBill.countDocuments({ tenantId: { $in: [ids.storeA, ids.storeB] } })).toBe(0);
+    } finally {
+      mock.mockRestore();
+      for (const key of names) if (previous[key] === undefined) delete process.env[key]; else process.env[key] = previous[key];
+    }
+  });
+});
+
+describe('IR-05 text command route', () => {
+  const run = (text, commandId = randomUUID(), body = {}, token) => request(app).post('/api/v1/pos/commands/text')
+    .set(auth(token || tokens.ownerA)).send({ text, commandId, ...body });
+
+  test('adds real tenant catalog lines once and reserves draft stock', async () => {
+    const { product, variant } = await createProduct({ name: 'Shampoo', stock: 20, retailPrice: 10, offerPrice: 10 });
+    const named = await run('Ajay ko 2 shampoo').expect(200);
+    const ajay = named.body.data.bill;
+    expect(ajay.displayName).toBe('Ajay');
+    expect(ajay.lines).toHaveLength(1);
+    expect(ajay.lines[0]).toMatchObject({ productId: String(product._id), variantId: String(variant._id), qty: 2 });
+    const key = randomUUID();
+    const quick = await run('Isko roko, 4 shampoo quick sale mein dalo', key,
+      { contextBillId: ajay._id, contextVersion: ajay.version }).expect(200);
+    expect(quick.body.data.bill.displayName).toBe('');
+    expect(quick.body.data.bill.lines[0].qty).toBe(4);
+    expect((await CounterBill.findById(ajay._id)).status).toBe('held');
+    const replay = await run('Isko roko, 4 shampoo quick sale mein dalo', key,
+      { contextBillId: ajay._id, contextVersion: ajay.version }).expect(200);
+    expect(replay.body.data.bill.lines).toHaveLength(1);
+    expect((await Product.findById(product._id)).variants.id(variant._id).stock).toBe(14);
+    expect(await Order.countDocuments({ tenantId: ids.storeA })).toBe(0);
+    await run('Ajay ko 2 shampoo', randomUUID(), {}, tokens.ownerB).expect(200);
+    expect(await CounterBill.countDocuments({ tenantId: ids.storeA })).toBe(2);
+    await run('2 shampoo', randomUUID(), {}, tokens.customerA).expect(403);
+    const saved = await request(app).patch(`/api/v1/pos/bills/${quick.body.data.bill._id}`).set(auth(tokens.ownerA))
+      .send({ actionKey: randomUUID(), version: quick.body.data.bill.version, lines: quick.body.data.bill.lines }).expect(200);
+    await request(app).post('/api/v1/pos/order').set(auth(tokens.ownerA)).set('Idempotency-Key', randomUUID())
+      .send({ billId: saved.body.data.bill._id, billVersion: saved.body.data.bill.version,
+        items: [{ productId: String(product._id), variantId: String(variant._id), qty: 4, price: 10 }],
+        paymentMethod: 'counter', payments: { cash: 40, upi: 0 }, saleType: 'instant' }).expect(201);
+    const afterFinalization = await run('Isko roko, 4 shampoo quick sale mein dalo', key,
+      { contextBillId: ajay._id, contextVersion: ajay.version }).expect(200);
+    expect(afterFinalization.body.data.status).toBe('replayed');
+    expect(await CounterBill.countDocuments({ tenantId: ids.storeA })).toBe(2);
+    expect(await Order.countDocuments({ tenantId: ids.storeA })).toBe(1);
+  });
+
+  test('clarifies ambiguous catalog and refuses unknown quantity without creating a bill', async () => {
+    await createProduct({ name: 'Shampoo' });
+    await createProduct({ name: 'Shampoo' });
+    const ambiguous = await run('2 shampoo').expect(200);
+    expect(ambiguous.body.data.status).toBe('clarify');
+    expect(ambiguous.body.data.candidates).toHaveLength(2);
+    expect((await run('shampoo').expect(200)).body.data.status).toBe('clarify');
+    expect(await CounterBill.countDocuments({ tenantId: ids.storeA })).toBe(0);
+  });
+
+  test('uses measured amount and quantity contracts while reserving stock and leaving revenue untouched', async () => {
+    const jeera = await Product.create({ tenantId: ids.storeA, name: 'Jeera', aliases: ['जीरा'], variants: [{
+      name: 'loose', unit: 'gram', retailPrice: 400, stock: 1000000,
+      measurement: { version: 1, dimension: 'mass', baseUnit: 'mg', incrementBase: 1000,
+        rate: { basisQuantityBase: 1000000, retailMinor: 40000 } },
+    }] });
+    const sugar = await Product.create({ tenantId: ids.storeA, name: 'Sugar', aliases: ['chini', 'चीनी'], variants: [{
+      name: 'loose', unit: 'gram', retailPrice: 45, stock: 1000000,
+      measurement: { version: 1, dimension: 'mass', baseUnit: 'mg', incrementBase: 1000,
+        rate: { basisQuantityBase: 1000000, retailMinor: 4500 } },
+    }] });
+    const amount = await run('5 ka jeera').expect(200);
+    expect(amount.body.data.bill.lines[0].amountMinor).toBe(500);
+    const weight = await run('600 gram chini').expect(200);
+    expect(weight.body.data.bill.lines[1].quantityBase).toBe(600000);
+    expect(weight.body.data.bill.lines[1].view.lineMinor).toBe(2700);
+    expect((await Product.findById(jeera._id)).variants[0].stock).toBe(987000);
+    expect((await Product.findById(sugar._id)).variants[0].stock).toBe(400000);
+    expect(await Order.countDocuments({ tenantId: ids.storeA })).toBe(0);
+  });
+});
 
 describe('Phase 10 managed offer and revision scope contracts', () => {
   test('managed offer types remain saved drafts and cannot be activated as billed discounts', async () => {
@@ -248,6 +512,235 @@ beforeEach(async () => {
   await Promise.all(Object.values(mongoose.connection.collections).map((collection) => collection.deleteMany({})));
   await mongoose.connection.db.collection('mediaassets').deleteMany({});
   await fixture();
+});
+
+describe('IR-01 measured configuration remains outside legacy transactions', () => {
+  const proposal = () => ({ name: 'Loose jeera', unit: 'kg', retailPrice: 400,
+    purchasePrice: null, stock: 0, lowStockLimit: 0, isActive: false,
+    measurement: { version: 1, dimension: 'mass', baseUnit: 'mg', incrementBase: 100,
+      rate: { basisQuantityBase: 1_000_000, retailMinor: 40_000, purchaseMinor: null } } });
+
+  test('owner configures a measured variant but POS, online, purchase, stock and bulk price paths cannot consume it', async () => {
+    const created = await request(app).post('/api/v1/products').set(auth(tokens.ownerA))
+      .send({ name: 'Loose spices', variants: [proposal()] }).expect(201);
+    const product = created.body.data.product;
+    const variant = product.variants[0];
+    expect(variant.measurement).toMatchObject({ version: 1, dimension: 'mass', baseUnit: 'mg' });
+    const posView = await request(app).get('/api/v1/products?view=pos').set(auth(tokens.ownerA)).expect(200);
+    expect(posView.body.data.find((entry) => entry._id === product._id).variants[0]).toMatchObject({
+      isActive: false, stock: 0, measurement: { version: 1 },
+    });
+    await request(app).post('/api/v1/pos/order').set(auth(tokens.ownerA)).send({
+      items: [{ productId: product._id, variantId: variant._id, qty: 1 }], paymentMethod: 'counter',
+    }).expect(404);
+    await request(app).post('/api/v1/storefront/store-alpha/orders').set(auth(tokens.customerA))
+      .send(orderBody(product, variant)).expect(400);
+    await request(app).post('/api/v1/purchases').set(auth(tokens.ownerA)).send({
+      items: [{ productId: product._id, variantId: variant._id, quantity: 1, purchasePrice: 100 }],
+      paymentMethod: 'credit',
+    }).expect(400);
+    await request(app).patch(`/api/v1/products/${product._id}/variants/${variant._id}/stock`)
+      .set(auth(tokens.ownerA)).send({ stock: 1, operation: 'add' }).expect(409);
+    await request(app).post('/api/v1/products/bulk/prices').set(auth(tokens.ownerA)).send({
+      updates: [{ productId: product._id, variantId: variant._id, retailPrice: 401 }],
+    }).expect(409);
+    expect(await Order.countDocuments({ tenantId: ids.storeA })).toBe(0);
+    expect(await PurchaseEntry.countDocuments({ tenantId: ids.storeA })).toBe(0);
+    expect((await Product.findById(product._id)).variants.id(variant._id).stock).toBe(0);
+    const encoded = encodeDocument((await Product.findById(product._id)).toObject(), 'owner');
+    expect(Number(decodeDocument(encoded).variants[0].measurement.rate.retailMinor)).toBe(40_000);
+  });
+
+  test('tenant-scoped conversion rehearsal reads legacy references and writes nothing', async () => {
+    const { product, variant } = await createProduct({ name: '1 kg packet', stock: 20 });
+    await request(app).post('/api/v1/pos/order').set(auth(tokens.ownerA)).send({
+      items: [{ productId: String(product._id), variantId: String(variant._id), qty: 1 }], paymentMethod: 'counter',
+    }).expect(201);
+    const before = await Product.findById(product._id).lean();
+    const plan = await rehearseMeasuredVariant({ tenantId: ids.storeA, productId: product._id,
+      variantId: variant._id, proposal: proposal(),
+      packageContent: { version: 1, dimension: 'mass', baseUnit: 'mg', quantityBase: 1_000_000 } });
+    expect(plan).toMatchObject({ dryRun: true, writes: 0, legacyUnitLabel: 'kg',
+      legacyAvailableCount: 19, oneLegacyPackBase: 1_000_000,
+      historicalReferences: { orders: 1, stockLedger: 1 },
+      mayReinterpretLegacyRecords: false, requiresStockReconciliation: true });
+    const proposalPath = path.join(backupTestRoot, 'ir01-proposal.json');
+    await writeFile(proposalPath, JSON.stringify({ tenantId: String(ids.storeA),
+      productId: String(product._id), variantId: String(variant._id), proposal: proposal(),
+      packageContent: { version: 1, dimension: 'mass', baseUnit: 'mg', quantityBase: 1_000_000 } }));
+    const { stdout } = await promisify(execFile)(process.execPath, [
+      fileURLToPath(new URL('../scripts/measurement-dry-run.js', import.meta.url)),
+      '--dry-run', '--uri', process.env.MONGODB_URI, '--proposal', proposalPath,
+    ], { timeout: 10_000 });
+    expect(JSON.parse(stdout)).toMatchObject({ dryRun: true, writes: 0, legacyAvailableCount: 19,
+      historicalReferences: { orders: 1, stockLedger: 1 } });
+    expect(await Product.findById(product._id).lean()).toEqual(before);
+    await expect(rehearseMeasuredVariant({ tenantId: ids.storeB, productId: product._id,
+      variantId: variant._id, proposal: proposal() })).rejects.toThrow('Legacy source variant not found');
+    await request(app).put('/api/v1/products/' + product._id).set(auth(tokens.ownerA)).send({
+      variants: [{ _id: String(variant._id), measurement: proposal().measurement }],
+    }).expect(409);
+  });
+
+  test('legacy count routes reject measured hints instead of selling one labeled pack', async () => {
+    const { product, variant } = await createProduct({ name: '1 kg packet', stock: 20 });
+    const hint = { quantityBase: 600_000, baseUnit: 'mg' };
+    await request(app).post('/api/v1/pos/order').set(auth(tokens.ownerA)).send({
+      items: [{ productId: product._id, variantId: variant._id, qty: 1, ...hint }],
+      paymentMethod: 'counter',
+    }).expect(400);
+    await request(app).post('/api/v1/storefront/store-alpha/orders').set(auth(tokens.customerA))
+      .send(orderBody(product, variant, { body: { items: [{ productId: product._id,
+        variantId: variant._id, quantity: 1, ...hint }] } })).expect(400);
+    await request(app).post('/api/v1/purchases').set(auth(tokens.ownerA)).send({
+      items: [{ productId: product._id, variantId: variant._id,
+        quantity: 1, purchasePrice: 50, ...hint }], paymentMethod: 'credit',
+    }).expect(400);
+    expect(await Order.countDocuments({ tenantId: ids.storeA })).toBe(0);
+    expect(await PurchaseEntry.countDocuments({ tenantId: ids.storeA })).toBe(0);
+    expect((await Product.findById(product._id)).variants.id(variant._id).stock).toBe(20);
+  });
+});
+
+describe('IR-02 measured counter, stock, purchase and return contracts', () => {
+  const loose = (name, retailMinor, purchaseMinor = null) => ({ name, unit: 'gram',
+    retailPrice: retailMinor / 100, purchasePrice: purchaseMinor == null ? null : purchaseMinor / 100,
+    stock: 0, lowStockLimit: 0, isActive: true,
+    measurement: { version: 1, dimension: 'mass', baseUnit: 'mg', incrementBase: 100,
+      rate: { basisQuantityBase: 1_000_000, retailMinor, purchaseMinor } } });
+  const createLoose = async (name, retailMinor, purchaseMinor) => {
+    const response = await request(app).post('/api/v1/products').set(auth(tokens.ownerA))
+      .send({ name, variants: [loose(name, retailMinor, purchaseMinor)] }).expect(201);
+    return { productId: response.body.data.product._id, variantId: response.body.data.product.variants[0]._id };
+  };
+  const receive = async ({ productId, variantId }, quantityBase) => request(app)
+    .post('/api/v1/inventory/adjust').set(auth(tokens.ownerA)).set('Idempotency-Key', randomUUID())
+    .send({ productId, variantId, adjustmentType: 'add', quantityBase, reason: 'manual_correction' }).expect(200);
+  const item = ({ productId, variantId }, fields) => ({ productId, variantId, ...fields });
+
+  test('₹5 jeera, ₹10 haldi and 600g sugar bill exactly ₹42 with canonical stock and partial refund', async () => {
+    const jeera = await createLoose('Loose jeera', 40_000);
+    const haldi = await createLoose('Loose haldi', 20_000);
+    const sugar = await createLoose('Loose sugar', 4_500);
+    for (const target of [jeera, haldi, sugar]) await receive(target, 2_000_000);
+    const body = { items: [item(jeera, { amountMinor: 500 }), item(haldi, { amountMinor: 1000 }),
+      item(sugar, { quantityBase: 600_000 })], paymentMethod: 'counter',
+    payments: { cash: 42, upi: 0 }, saleType: 'instant' };
+    const key = randomUUID();
+    const first = await request(app).post('/api/v1/pos/order').set(auth(tokens.ownerA))
+      .set('Idempotency-Key', key).send(body).expect(201);
+    const order = first.body.data.order;
+    expect(order.pricing).toMatchObject({ subtotal: 42, grandTotal: 42 });
+    expect(order.items.map((entry) => [entry.quantity, entry.total])).toEqual([
+      [12_500, 5], [50_000, 10], [600_000, 27],
+    ]);
+    expect(order.items[0].quantityBasis).toMatchObject({ measurementStatus: 'estimated',
+      expectedQuantityBase: 12_500, lineMinor: 500 });
+    const replay = await request(app).post('/api/v1/pos/order').set(auth(tokens.ownerA))
+      .set('Idempotency-Key', key).send(body).expect(200);
+    expect(replay.body.data.order._id).toBe(order._id);
+    await request(app).post('/api/v1/pos/order').set(auth(tokens.ownerA))
+      .set('Idempotency-Key', key).send({ ...body, payments: { cash: 41, upi: 1 } }).expect(409);
+    expect((await Product.findById(jeera.productId)).variants.id(jeera.variantId).stock).toBe(1_987_500);
+    expect(await StockLedger.countDocuments({ referenceId: order._id, movementType: 'ORDER_SOLD' })).toBe(3);
+    const report = await request(app).get('/api/v1/reports/product-sales').set(auth(tokens.ownerA)).expect(200);
+    expect(report.body.data.products.reduce((sum, row) => sum + row.totalRevenue, 0)).toBe(42);
+    expect(report.body.data.products.reduce((sum, row) => sum + row.totalQty, 0)).toBe(0);
+    expect(report.body.data.products.reduce((sum, row) => sum + row.totalMassBase, 0)).toBe(662_500);
+    const inventory = await request(app).get('/api/v1/inventory/dashboard').set(auth(tokens.ownerA)).expect(200);
+    expect(inventory.body.data.stats).toMatchObject({ totalStockUnits: 0,
+      totalStockMassBase: 5_337_500, unknownCostVariants: 3, totalStockValue: null });
+    const profit = await request(app).get('/api/v1/reports/profit-loss').set(auth(tokens.ownerA)).expect(200);
+    expect(profit.body.data).toMatchObject({ totalSales: 42, unknownCostLines: 3, cogs: null });
+    const returned = await request(app).post('/api/v1/returns').set(auth(tokens.ownerA))
+      .set('Idempotency-Key', randomUUID()).send({ type: 'customer_return', orderId: order._id,
+        items: [item(jeera, { quantityBase: 5_000, restockItem: true })], refundMethod: 'cash' }).expect(201);
+    expect(returned.body.data.return.totalRefundAmount).toBe(2);
+    await request(app).post(`/api/v1/returns/${returned.body.data.return._id}/process`)
+      .set(auth(tokens.ownerA)).send({ action: 'approve' }).expect(200);
+    expect((await Product.findById(jeera.productId)).variants.id(jeera.variantId).stock).toBe(1_992_500);
+    const { captureTenantBackup } = await import('../src/services/tenantBackup.service.js');
+    const { restoreTenantBackup } = await import('../src/services/backupRestore.js');
+    const archive = await captureTenantBackup(String(ids.storeA), { kind: 'recovery' });
+    const databaseName = `smart_kirana_restore_ir02_${randomUUID().replaceAll('-', '').slice(0, 10)}`;
+    const restored = await restoreTenantBackup(mongoose.connection.getClient(), {
+      databaseName, uploadsDirectory: path.join(backupTestRoot, `ir02-${databaseName}`),
+      archive, expectedTenantId: String(ids.storeA), sourceDatabaseName: mongoose.connection.name,
+    });
+    expect(restored.reconciliation.after).toEqual(restored.reconciliation.before);
+    expect(restored.reconciliation.after).toMatchObject({ stockUnits: 0,
+      stockMassBase: 5_342_500, stockVolumeBase: 0, discrepancies: [] });
+    const restoredDb = mongoose.connection.getClient().db(databaseName);
+    const recoveredOrder = await restoredDb.collection(Order.collection.name)
+      .findOne({ _id: new mongoose.Types.ObjectId(order._id) });
+    expect(recoveredOrder.items[0].quantityBasis).toMatchObject({
+      version: 2, quantityBase: 12_500, lineMinor: 500,
+    });
+    const recoveredReturn = await restoredDb.collection(Return.collection.name)
+      .findOne({ _id: new mongoose.Types.ObjectId(returned.body.data.return._id) });
+    expect(recoveredReturn.items[0].quantityBasis).toMatchObject({ version: 2, quantityBase: 5_000 });
+  }, 60000);
+
+  test('measured purchase and supplier return preserve cost and stock basis', async () => {
+    const target = await createLoose('Loose rice', 8_000);
+    const supplier = await Supplier.create({ tenantId: ids.storeA, name: 'Measured supplier' });
+    const purchase = await request(app).post('/api/v1/purchases').set(auth(tokens.ownerA))
+      .set('Idempotency-Key', randomUUID()).send({ supplierId: supplier._id,
+        items: [item(target, { quantityBase: 1_000_000, purchaseRateMinor: 5_000 })],
+        paymentMethod: 'credit' }).expect(201);
+    expect(purchase.body.data.purchase.totalAmount).toBe(50);
+    expect(purchase.body.data.purchase.items[0].quantityBasis).toMatchObject({
+      quantityBase: 1_000_000, lineMinor: 5_000, costMinor: 5_000,
+    });
+    expect((await Product.findById(target.productId)).variants.id(target.variantId).stock).toBe(1_000_000);
+    const returned = await request(app).post('/api/v1/returns').set(auth(tokens.ownerA))
+      .set('Idempotency-Key', randomUUID()).send({ type: 'purchase_return', supplierId: supplier._id,
+        purchaseEntryId: purchase.body.data.purchase._id,
+        items: [item(target, { quantityBase: 500_000 })] }).expect(201);
+    expect(returned.body.data.return.totalValue).toBe(25);
+    await request(app).post(`/api/v1/returns/${returned.body.data.return._id}/process`)
+      .set(auth(tokens.ownerA)).send({ action: 'approve' }).expect(200);
+    expect((await Product.findById(target.productId)).variants.id(target.variantId).stock).toBe(500_000);
+    expect((await Supplier.findById(supplier._id)).pendingAmount).toBe(25);
+  }, 60000);
+
+  test('explicit carton content becomes loose stock without altering the count pack', async () => {
+    const response = await request(app).post('/api/v1/products').set(auth(tokens.ownerA)).send({
+      name: 'Sugar', variants: [
+        { name: '1 kg packet', unit: 'kg', retailPrice: 60, stock: 7, lowStockLimit: 0,
+          packageContent: { version: 1, dimension: 'mass', baseUnit: 'mg', quantityBase: 1_000_000 } },
+        loose('Loose', 4_500),
+      ],
+    }).expect(201);
+    const product = response.body.data.product;
+    const purchase = await request(app).post('/api/v1/purchases').set(auth(tokens.ownerA))
+      .set('Idempotency-Key', randomUUID()).send({ items: [{ productId: product._id,
+        variantId: product.variants[1]._id, packageVariantId: product.variants[0]._id,
+        packageCount: 2, purchaseRateMinor: 3_000 }], paymentMethod: 'credit' }).expect(201);
+    expect(purchase.body.data.purchase.totalAmount).toBe(60);
+    const saved = await Product.findById(product._id);
+    expect(saved.variants[0].stock).toBe(7);
+    expect(saved.variants[1].stock).toBe(2_000_000);
+    expect(purchase.body.data.purchase.items[0].quantityBasis.quantityBase).toBe(2_000_000);
+  });
+
+  test('parallel measured sales cannot oversell, count hints and measured online routes are denied', async () => {
+    const target = await createLoose('Loose besan', 10_000);
+    await receive(target, 400_000);
+    const body = { items: [item(target, { quantityBase: 400_000 })], paymentMethod: 'counter',
+      payments: { cash: 40, upi: 0 }, saleType: 'instant' };
+    const outcomes = await Promise.all([0, 1].map(() => request(app).post('/api/v1/pos/order')
+      .set(auth(tokens.ownerA)).set('Idempotency-Key', randomUUID()).send(body)));
+    expect(outcomes.map((result) => result.status).sort()).toEqual([201, 409]);
+    expect((await Product.findById(target.productId)).variants.id(target.variantId).stock).toBe(0);
+    expect(await Order.countDocuments({ tenantId: ids.storeA })).toBe(1);
+    await request(app).post('/api/v1/pos/order').set(auth(tokens.ownerA)).send({
+      items: [item(target, { qty: 1 })], paymentMethod: 'counter',
+    }).expect(400);
+    await receive(target, 400_000);
+    await request(app).post('/api/v1/storefront/store-alpha/orders').set(auth(tokens.customerA))
+      .send(orderBody({ _id: target.productId }, { _id: target.variantId })).expect(409);
+  }, 60000);
 });
 
 describe('Phase 08 protected permanent store deletion', () => {
@@ -1285,7 +1778,7 @@ describe('API request budgets', () => {
         const searches = await Promise.all(['R', 'Ri', 'Rice'].map((term) => read('/products?search=' + term, cashier)));
         expect(searches.map(({ status }) => status)).toEqual([200, 200, 200]);
         const sale = await sell();
-        expect(sale.status, JSON.stringify(sale.body)).toBe(201);
+        expect(sale.status).toBe(201);
       }
     }
     expect(await Order.countDocuments({ tenantId: ids.storeA, orderType: 'counter' })).toBe(60);
@@ -1439,6 +1932,25 @@ describe('authentication and authorization', () => {
     expect(response.status).toBe(401);
     expect(response.body.message).toBe('Invalid email or password.');
     expect(response.headers['set-cookie']).toBeUndefined();
+  });
+
+  test('a disconnected refresh keeps the login cookie usable on recovery', async () => {
+    const login = await request(app).post('/api/v1/auth/login').send({ email: 'owner.alpha@example.com', password: PASSWORD });
+    const retry = () => request(app).post('/api/v1/auth/refresh').set('Cookie', getCookie(login));
+    const descriptor = Object.getOwnPropertyDescriptor(mongoose.connection, 'readyState');
+    Object.defineProperty(mongoose.connection, 'readyState', { configurable: true, value: 0 });
+    try {
+      const response = await retry();
+      expect(response.status).toBe(503);
+      expect(response.headers['retry-after']).toBe('2');
+      expect(response.headers['set-cookie']).toBeUndefined();
+    } finally {
+      if (descriptor) Object.defineProperty(mongoose.connection, 'readyState', descriptor);
+      else delete mongoose.connection.readyState;
+    }
+    vi.spyOn(mongoose, 'startSession').mockRejectedValueOnce(new mongoose.Error('Connection operation buffering timed out after 10000ms'));
+    try { expect((await retry()).status).toBe(503); } finally { mongoose.startSession.mockRestore(); }
+    expect((await retry()).status).toBe(200);
   });
 
   test('rotates refresh tokens, honors remember-me, and invalidates old access tokens after password change', async () => {
@@ -2534,6 +3046,538 @@ describe('product variant edits with live stock', () => {
 });
 
 describe('POS walk-in billing and Udhar customer validation', () => {
+  test('a previous addition can only move once and rolls back both reservations if the destination write fails', async () => {
+    const { understandVoiceUtterance } = await import('../src/services/retailConversation.service.js');
+    const { executeVoiceBilling } = await import('../src/services/voiceBilling.service.js');
+    const { product } = await createProduct({ name: 'Salt', stock: 10, retailPrice: 20, offerPrice: 20 });
+    const req = { tenantId: ids.storeA, user: await User.findById(ids.ownerA), method: 'POST',
+      originalUrl: '/api/v1/pos/bills/voice' };
+    const sessionId = randomUUID();
+    const plan = async text => {
+      const utteranceId = randomUUID();
+      const result = await understandVoiceUtterance({ tenantId: ids.storeA, actorId: ids.ownerA,
+        counterId: 'default', sessionId, utteranceId, text });
+      expect(result.status).toBe('proposal');
+      return () => executeVoiceBilling(req, 'default', result, utteranceId);
+    };
+    const destination = await (await plan('अमन को 1 salt'))();
+    const source = await (await plan('राम को 2 salt'))();
+    await (await plan('3 salt'))();
+    let transfer;
+    try {
+      vi.stubEnv('RETAIL_INTENT_LLM_ENABLED', 'true');
+      vi.stubEnv('RETAIL_INTENT_MODEL', 'fixture/transfer');
+      vi.stubEnv('RETAIL_INTENT_PROVIDER', 'openrouter');
+      vi.stubEnv('OPENROUTER_API_KEY', 'fixture');
+      vi.stubGlobal('fetch', vi.fn(async url => ({ ok: true, json: async () => url.endsWith('/models') ?
+        { data: [{ id: 'fixture/transfer', pricing: { prompt: '0', completion: '0' }, supported_parameters: ['tools', 'structured_outputs'] }] } :
+        { choices: [{ message: { content: JSON.stringify({ op: 'move', row: 1, product: '' }) } }] } })));
+      transfer = await plan('अरे ये अमन का था');
+    } finally { vi.unstubAllGlobals(); vi.unstubAllEnvs(); }
+    const save = CounterBill.prototype.save;
+    const write = vi.spyOn(CounterBill.prototype, 'save').mockImplementation(function (...args) {
+      if (String(this._id) === destination.billId) throw new Error('synthetic destination failure');
+      return save.apply(this, args);
+    });
+    try { await expect(transfer()).rejects.toThrow('synthetic destination failure'); }
+    finally { write.mockRestore(); }
+    expect((await CounterBill.findById(source.billId)).lines[0].qty).toBe(5);
+    expect((await CounterBill.findById(destination.billId)).lines[0].qty).toBe(1);
+    expect((await Product.findById(product._id)).variants[0].stock).toBe(4);
+    const moved = await transfer();
+    expect(moved.billId).toBe(destination.billId);
+    expect(moved.bill.lines[0].qty).toBe(4);
+    expect((await CounterBill.findById(source.billId)).lines[0].qty).toBe(2);
+    await expect(transfer()).rejects.toMatchObject({ statusCode: 409 });
+    expect((await Product.findById(product._id)).variants[0].stock).toBe(4);
+    expect(await Order.countDocuments({ tenantId: ids.storeA })).toBe(0);
+  });
+
+  test('mixed voice edits reserve measured stock once, guard stale versions and undo as one draft change', async () => {
+    const { understandVoiceUtterance } = await import('../src/services/retailConversation.service.js');
+    const { executeVoiceBilling } = await import('../src/services/voiceBilling.service.js');
+    const { product: salt } = await createProduct({ name: 'Salt', stock: 10, retailPrice: 20, offerPrice: 20 });
+    const besan = await Product.create({ tenantId: ids.storeA, name: 'Besan', aliases: ['बेसन'], variants: [{
+      name: 'Loose', unit: 'kg', retailPrice: 90, stock: 5000000, measurement: {
+        version: 1, dimension: 'mass', baseUnit: 'mg', incrementBase: 1000,
+        rate: { basisQuantityBase: 1000000, retailMinor: 9000 } } }] });
+    const req = { tenantId: ids.storeA, user: await User.findById(ids.ownerA), method: 'POST',
+      originalUrl: '/api/v1/pos/bills/voice' };
+    const sessionId = randomUUID();
+    const plan = async (text, utteranceId = randomUUID()) => {
+      const result = await understandVoiceUtterance({ tenantId: ids.storeA, actorId: ids.ownerA,
+        counterId: 'default', sessionId, utteranceId, text });
+      if (result.status !== 'proposal') return result;
+      return () => executeVoiceBilling(req, 'default', result, utteranceId);
+    };
+    const initial = await (await plan('राम को 2 salt'))();
+    const stale = await plan('salt हटाओ और 1 किलो बेसन');
+    const key = randomUUID();
+    const changed = await (await plan('salt हटाओ और 2 किलो बेसन जोड़ दो', key))();
+    expect(changed.billId).toBe(initial.billId);
+    expect(changed.billVersion).toBe(initial.billVersion + 1);
+    expect(changed.bill.lines).toHaveLength(1);
+    expect(changed.bill.lines[0]).toMatchObject({ quantityBase: 2000000, view: { lineMinor: 18000 } });
+    expect((await plan('salt हटाओ और 2 किलो बेसन जोड़ दो', key)).status).toBe('duplicate');
+    await expect(stale()).rejects.toMatchObject({ statusCode: 409 });
+    const shortage = await plan('बेसन हटाओ और 15 salt');
+    await expect(shortage()).rejects.toThrow(/stock/i);
+    expect((await CounterBill.findById(initial.billId)).version).toBe(changed.billVersion);
+    expect((await Product.findById(salt._id)).variants[0].stock).toBe(10);
+    expect((await Product.findById(besan._id)).variants[0].stock).toBe(3000000);
+    const undone = await (await plan('undo'))();
+    expect(undone.bill.lines).toHaveLength(1);
+    expect(undone.bill.lines[0].qty).toBe(2);
+    expect((await Product.findById(salt._id)).variants[0].stock).toBe(8);
+    expect((await Product.findById(besan._id)).variants[0].stock).toBe(5000000);
+    expect(await Order.countDocuments({ tenantId: ids.storeA })).toBe(0);
+  });
+
+  test('named voice additions recheck the held version and roll back a switch when stock runs out', async () => {
+    const { understandVoiceUtterance } = await import('../src/services/retailConversation.service.js');
+    const { executeVoiceBilling } = await import('../src/services/voiceBilling.service.js');
+    const { product } = await createProduct({ name: 'Salt', stock: 10, retailPrice: 20, offerPrice: 20 });
+    const req = { tenantId: ids.storeA, user: await User.findById(ids.ownerA), method: 'POST',
+      originalUrl: '/api/v1/pos/bills/voice' };
+    const sessionId = randomUUID();
+    const plan = async text => {
+      const utteranceId = randomUUID();
+      const interpretation = await understandVoiceUtterance({ tenantId: ids.storeA, actorId: ids.ownerA,
+        counterId: 'default', sessionId, utteranceId, text });
+      expect(interpretation.status).toBe('proposal');
+      return () => executeVoiceBilling(req, 'default', interpretation, utteranceId);
+    };
+    const first = await (await plan('राम को 1 salt'))();
+    const second = await (await plan('निशा को 2 salt'))();
+    const stale = await plan('राम को 3 salt');
+    const held = await CounterBill.findById(first.billId);
+    await request(app).patch('/api/v1/pos/bills/' + first.billId).set(auth(tokens.ownerA))
+      .send({ actionKey: randomUUID(), status: 'held', version: held.version }).expect(200);
+    await expect(stale()).rejects.toMatchObject({ statusCode: 409 });
+    const shortage = await plan('राम को 11 salt');
+    await expect(shortage()).rejects.toThrow(/stock/i);
+    expect((await CounterBill.findById(first.billId)).lines[0].qty).toBe(1);
+    expect((await CounterBill.findById(second.billId)).active).toBe(true);
+    expect((await Product.findById(product._id)).variants[0].stock).toBe(7);
+    expect(await CounterBill.countDocuments({ tenantId: ids.storeA })).toBe(2);
+  });
+
+  test('Phase 06 voice billing routes named and quick sales through authoritative draft and checkout services', async () => {
+    const { understandVoiceUtterance } = await import('../src/services/retailConversation.service.js');
+    const { executeVoiceBilling } = await import('../src/services/voiceBilling.service.js');
+    const milk = await Product.create({ tenantId: ids.storeA, name: 'Amul', variants: [
+      { name: '500 ml', unit: 'packet', retailPrice: 40, offerPrice: 35, stock: 10,
+        packageContent: { version: 1, dimension: 'volume', baseUnit: 'mL', quantityBase: 500 } }] });
+    const sugar = await Product.create({ tenantId: ids.storeA, name: 'Sugar', aliases: ['चीनी'], variants: [{
+      name: 'Loose', unit: 'kg', retailPrice: 50, stock: 20_000_000,
+      measurement: { version: 1, dimension: 'mass', baseUnit: 'mg', incrementBase: 1000,
+        rate: { basisQuantityBase: 1_000_000, retailMinor: 5000 } } }] });
+    await createProduct({ name: 'Biscuits', stock: 10, retailPrice: 20, offerPrice: 20 });
+    await createProduct({ name: 'Salt', stock: 10, retailPrice: 20, offerPrice: 20 });
+    await Product.create({ tenantId: ids.storeA, name: 'Besan', variants: [{
+      name: 'Loose', unit: 'kg', retailPrice: 60, stock: 20_000_000,
+      measurement: { version: 1, dimension: 'mass', baseUnit: 'mg', incrementBase: 1000,
+        rate: { basisQuantityBase: 1_000_000, retailMinor: 6000 } } }] });
+    const req = { tenantId: ids.storeA, user: await User.findById(ids.ownerA), method: 'POST',
+      originalUrl: '/api/v1/pos/bills/voice' };
+    const sessionId = randomUUID();
+    const say = async (text, utteranceId = randomUUID()) => {
+      const understood = await understandVoiceUtterance({ tenantId: ids.storeA, actorId: ids.ownerA,
+        counterId: 'default', sessionId, utteranceId, text });
+      if (understood.status !== 'proposal') return understood;
+      try { return await executeVoiceBilling(req, 'default', understood, utteranceId); }
+      catch (error) { return { status: 'error', message: error.message }; }
+    };
+    const ajay = await say('Ajay 2 Amul 500ml aur 7kg sugar');
+    expect(ajay).toMatchObject({ status: 'applied', bill: { displayName: 'ajay' } });
+    expect(ajay.bill.lines).toHaveLength(2);
+    const duplicateId = randomUUID();
+    const first = await say('1 salt', duplicateId);
+    expect((await say('1 salt', duplicateId)).status).toBe('duplicate');
+    expect((await CounterBill.findById(first.billId)).lines).toHaveLength(3);
+    const stale = await understandVoiceUtterance({ tenantId: ids.storeA, actorId: ids.ownerA,
+      counterId: 'default', sessionId, utteranceId: randomUUID(), text: 'total' });
+    const manual = await request(app).post(`/api/v1/pos/bills/${ajay.billId}/commands`).set(auth(tokens.ownerA))
+      .send({ actionKey: randomUUID(), version: first.billVersion, type: 'undo_last_action' }).expect(200);
+    await expect(executeVoiceBilling(req, 'default', stale, randomUUID())).rejects.toMatchObject({ statusCode: 409 });
+    const shortage = await say('100kg sugar');
+    expect(shortage.status).toBe('error');
+    const atomicShortage = await say('2 biscuits aur 100kg sugar');
+    expect(atomicShortage.status).toBe('error');
+    expect((await CounterBill.findById(ajay.billId)).lines).toHaveLength(2);
+    expect((await Product.findById(sugar._id)).variants[0].stock).toBe(13_000_000);
+    expect(manual.body.data.bill.lines).toHaveLength(2);
+    const question = await say('quick sale 2 biscuits aur salt');
+    expect(question).toMatchObject({ status: 'clarify' });
+    const quick = await say('1');
+    expect(quick).toMatchObject({ status: 'applied', bill: { displayName: '' } });
+    expect(quick.bill.lines).toHaveLength(2);
+    const paidQuick = await say('100 cash mil gaye');
+    expect(paidQuick).toMatchObject({ status: 'applied', finalized: true, order: { paymentStatus: 'paid' } });
+    expect((await CounterBill.findById(ajay.billId)).active).toBe(true);
+    const ansh = await say('Ansh 5kg besan');
+    expect(ansh).toMatchObject({ status: 'applied', bill: { displayName: 'ansh' } });
+    const unpaid = await say('bill bana do');
+    expect(unpaid).toMatchObject({ status: 'applied', finalized: true, order: { paymentStatus: 'pending' } });
+    expect((await CounterBill.findById(ajay.billId)).active).toBe(true);
+    const ajayPaid = await say('500 cash mil gaye');
+    expect(ajayPaid).toMatchObject({ status: 'applied', finalized: true, order: { paymentStatus: 'paid' } });
+    expect((await Product.findById(milk._id)).variants[0].stock).toBe(8);
+    expect((await Product.findById(sugar._id)).variants[0].stock).toBe(13_000_000);
+    expect(await Order.countDocuments({ tenantId: ids.storeA })).toBe(3);
+    const account = await UdharCustomer.create({ tenantId: ids.storeA, name: 'Ravi', phone: '9876543210' });
+    expect((await say('Ravi ko 1 salt')).status).toBe('applied');
+    const beforeCredit = await CounterBill.findOne({ tenantId: ids.storeA, active: true }).lean();
+    expect(String(beforeCredit.udharCustomerId)).toBe(String(account._id));
+    for (const phrase of ['उधार मत करना', 'उधार कितना है', 'udhar nahi cash mila', 'payment baaki?',
+      'दस का जीरा हटा दो और बीस का बेसन जोड़ दो', 'salt मत हटाना', 'बिल पूरा मत करो']) {
+      expect(await say(phrase)).toMatchObject({ status: 'no_action' });
+    }
+    await expect(executeVoiceBilling(req, 'default', { action: { kind: 'pending_payment', method: 'credit' },
+      evidence: 'उधार मत करना', context: { billId: String(beforeCredit._id), billVersion: beforeCredit.version } },
+    randomUUID())).rejects.toMatchObject({ statusCode: 400 });
+    expect(await CounterBill.findById(beforeCredit._id).lean()).toEqual(beforeCredit);
+    expect((await UdharCustomer.findById(account._id)).balance).toBe(0);
+    expect(await Order.countDocuments({ tenantId: ids.storeA })).toBe(3);
+    const credit = await say('udhar kar do');
+    expect(credit).toMatchObject({ status: 'applied', finalized: true, order: { paymentMethod: 'credit' } });
+    expect((await UdharCustomer.findById(account._id)).balance).toBe(20);
+    for (const [name, alias, retailMinor] of [['Jeera', 'जीरा', 40000], ['Haldi', 'हल्दी', 20000]]) {
+      await Product.create({ tenantId: ids.storeA, name, aliases: [alias], variants: [{
+        name: 'Loose', unit: 'kg', retailPrice: retailMinor / 100, stock: 2_000_000,
+        measurement: { version: 1, dimension: 'mass', baseUnit: 'mg', incrementBase: 1000,
+          rate: { basisQuantityBase: 1_000_000, retailMinor } } }] });
+    }
+    const hinglish = await say('10 ka jeera, haldi 10 wala');
+    expect(hinglish).toMatchObject({ status: 'applied', bill: { displayName: '' } });
+    expect(hinglish.bill.lines).toHaveLength(2);
+    expect(hinglish.totals.grandTotalMinor).toBe(2000);
+    const hindi = await say('दस का जीरा, हल्दी दस वाला');
+    expect(hindi).toMatchObject({ status: 'applied', billId: hinglish.billId });
+    expect(hindi.bill.lines).toHaveLength(2);
+    expect(hindi.totals.grandTotalMinor).toBe(4000);
+    const natural = await say('jeera add kar do 10 rupaye ka');
+    expect(natural).toMatchObject({ status: 'applied', billId: hinglish.billId,
+      totals: { grandTotalMinor: 5000 } });
+    const completed = await say('bill clear kardo');
+    expect(completed).toMatchObject({ status: 'applied', finalized: true,
+      order: { paymentStatus: 'pending' } });
+    expect((await CounterBill.findById(hinglish.billId)).status).toBe('finalized');
+    const settled = await say('100 cash mile');
+    expect(settled).toMatchObject({ status: 'applied',
+      order: { paymentStatus: 'paid' }, message: expect.stringContaining('50.00 rupaye wapas') });
+    expect((await CounterBill.findById(hinglish.billId)).status).toBe('finalized');
+    await createProduct({ name: 'Rusk', retailPrice: 15, offerPrice: 15, stock: 20 });
+    const next = await say('new sale');
+    expect(next).toMatchObject({ status: 'applied' });
+    const heardRisk = await say('एक पीस रिस्क');
+    expect(heardRisk).toMatchObject({ status: 'applied', billId: next.billId,
+      totals: { grandTotalMinor: 1500 } });
+    const heardJeerah = await say('10 का जीरह');
+    expect(heardJeerah).toMatchObject({ status: 'applied', billId: next.billId,
+      totals: { grandTotalMinor: 2500 } });
+    expect(await say('10 का चीनी')).toMatchObject({ status: 'applied', billId: next.billId,
+      totals: { grandTotalMinor: 3500 } });
+    expect(await say('शोगर बिल से रिमूव कर दो')).toMatchObject({ status: 'applied', billId: next.billId,
+      totals: { grandTotalMinor: 2500 } });
+    expect(await say('बिस्रुके कि चीनी')).toMatchObject({ status: 'clarify',
+      question: 'क्या ₹20 की चीनी जोड़ूँ?' });
+    expect(await say('हाँ')).toMatchObject({ status: 'applied', billId: next.billId,
+      totals: { grandTotalMinor: 4500 } });
+    expect(await say('चीनी हटाओ')).toMatchObject({ status: 'applied', billId: next.billId,
+      totals: { grandTotalMinor: 2500 } });
+    const removed = await say('बिल से रिस्क निकाल दो');
+    expect(removed).toMatchObject({ status: 'applied', billId: next.billId,
+      totals: { grandTotalMinor: 1000 } });
+    const edited = await say('जीरा 20 रुपये कर दो');
+    expect(edited).toMatchObject({ status: 'applied', billId: next.billId,
+      totals: { grandTotalMinor: 2000 } });
+    const pdfSale = await say('बिल पूरा करके पीडीएफ निकालो');
+    expect(pdfSale).toMatchObject({ status: 'applied', finalized: true, downloadPdf: true,
+      order: { paymentStatus: 'pending' } });
+    expect((await CounterBill.findById(next.billId)).lines).toHaveLength(1);
+    expect(await say('20 cash mile')).toMatchObject({ status: 'applied', order: { paymentStatus: 'paid' } });
+    expect((await say('पीडीएफ निकालो'))).toMatchObject({ status: 'applied', downloadPdf: true,
+      orderId: String(pdfSale.order._id) });
+    const discard = await say('new sale');
+    expect(discard.status).toBe('applied');
+    expect((await say('1 rusk')).status).toBe('applied');
+    expect(await say('सब हटाओ')).toMatchObject({ status: 'applied', billId: discard.billId,
+      bill: { lines: [] } });
+    expect((await Product.findOne({ tenantId: ids.storeA, name: 'Rusk' })).variants[0].stock).toBe(20);
+    expect(await say('बिल रद्द करो')).toMatchObject({ status: 'applied', billId: discard.billId,
+      bill: { status: 'void' } });
+  });
+  test('Phase 03 reserves across bills, transfers once, releases on cancel and restores active state', async () => {
+    const { product, variant } = await createProduct({ stock: 20 });
+    const create = (name, token = tokens.ownerA, previousBillId) => request(app).post('/api/v1/pos/bills')
+      .set(auth(token)).send({ actionKey: randomUUID(), displayName: name, previousBillId });
+    const first = (await create('Ajay').expect(201)).body.data.bill;
+    const reserve = (bill, qty, token = tokens.ownerA) => request(app).post(`/api/v1/pos/bills/${bill._id}/commands`)
+      .set(auth(token)).send({ actionKey: randomUUID(), version: bill.version, type: 'add_items',
+        items: [{ productId: product._id, variantId: variant._id, qty }] });
+    const ajay = (await reserve(first, 7).expect(200)).body.data.bill;
+    const quick = (await create('', tokens.ownerA, ajay._id).expect(201)).body.data.bill;
+    let anonymous = (await reserve(quick, 5).expect(200)).body.data.bill;
+    const edit = (bill, qty) => request(app).post(`/api/v1/pos/bills/${bill._id}/commands`)
+      .set(auth(tokens.ownerA)).send({ actionKey: randomUUID(), type: 'update_item', version: bill.version,
+        lineId: bill.lines[0].lineId, item: { qty } });
+    anonymous = (await edit(anonymous, 6).expect(200)).body.data.bill;
+    expect((await Product.findById(product._id)).variants.id(variant._id).stock).toBe(7);
+    anonymous = (await edit(anonymous, 5).expect(200)).body.data.bill;
+    expect((await Product.findById(product._id)).variants.id(variant._id).stock).toBe(8);
+    expect((await CounterBill.findById(ajay._id)).lines[0].qty).toBe(7);
+    expect((await CounterBill.findById(ajay._id)).status).toBe('held');
+    const refreshed = await request(app).get('/api/v1/pos/bills').set(auth(tokens.ownerA)).expect(200);
+    expect(refreshed.body.data.bills.map((bill) => bill._id)).toEqual(expect.arrayContaining([ajay._id, anonymous._id]));
+    await request(app).get(`/api/v1/pos/bills/${ajay._id}`).set(auth(tokens.ownerB)).expect(404);
+    const cancelled = await request(app).patch(`/api/v1/pos/bills/${anonymous._id}`).set(auth(tokens.ownerA))
+      .send({ actionKey: randomUUID(), version: anonymous.version, status: 'void' }).expect(200);
+    expect(cancelled.body.data.bill.status).toBe('void');
+    expect((await Product.findById(product._id)).variants.id(variant._id).stock).toBe(13);
+    const resumed = await CounterBill.findById(ajay._id);
+    expect(resumed.active).toBe(true);
+    const key = randomUUID();
+    const sale = () => request(app).post('/api/v1/pos/order').set(auth(tokens.ownerA)).set('Idempotency-Key', key)
+      .send({ billId: ajay._id, billVersion: resumed.version, customerName: 'Ajay',
+        items: [{ productId: product._id, variantId: variant._id, qty: 7, price: 90 }],
+        paymentMethod: 'counter', payments: { cash: 630, upi: 0 }, saleType: 'instant' });
+    const placed = await sale();
+    expect(placed.status, JSON.stringify(placed.body)).toBe(201);
+    expect((await sale().expect(200)).body.data.order._id).toBe(placed.body.data.order._id);
+    expect((await Product.findById(product._id)).variants.id(variant._id).stock).toBe(13);
+    expect(await StockLedger.countDocuments({ referenceId: placed.body.data.order._id, movementType: 'ORDER_SOLD' })).toBe(1);
+  });
+
+  test('Phase 03 concurrent last-stock draft requests reserve once', async () => {
+    const { product, variant } = await createProduct({ stock: 1 });
+    const create = async (token) => (await request(app).post('/api/v1/pos/bills').set(auth(token))
+      .send({ actionKey: randomUUID(), displayName: '' }).expect(201)).body.data.bill;
+    const [owner, staff] = await Promise.all([create(tokens.ownerA), create(tokens.staff)]);
+    const claim = (bill, token) => request(app).post(`/api/v1/pos/bills/${bill._id}/commands`).set(auth(token))
+      .send({ actionKey: randomUUID(), type: 'add_items', version: 1,
+        items: [{ productId: product._id, variantId: variant._id, qty: 1 }] });
+    const results = await Promise.all([claim(owner, tokens.ownerA), claim(staff, tokens.staff)]);
+    expect(results.map((response) => response.status).sort()).toEqual([200, 409]);
+    expect((await Product.findById(product._id)).variants.id(variant._id).stock).toBe(0);
+  });
+
+  test('Phase 03 measured 20 kg reserves 7 kg and 5 kg, then finalizes and cancels exactly once', async () => {
+    const product = await Product.create({ tenantId: ids.storeA, name: 'Loose rice', variants: [{
+      name: 'Loose', unit: 'gram', retailPrice: 60, stock: 20_000_000,
+      measurement: { version: 1, dimension: 'mass', baseUnit: 'mg', incrementBase: 1000,
+        rate: { basisQuantityBase: 1_000_000, retailMinor: 6000 } },
+    }] });
+    const variantId = product.variants[0]._id;
+    const create = async (name) => (await request(app).post('/api/v1/pos/bills').set(auth(tokens.ownerA))
+      .send({ actionKey: randomUUID(), displayName: name }).expect(201)).body.data.bill;
+    const add = async (bill, quantityBase) => (await request(app).post(`/api/v1/pos/bills/${bill._id}/commands`)
+      .set(auth(tokens.ownerA)).send({ actionKey: randomUUID(), type: 'add_items', version: bill.version,
+        items: [{ productId: product._id, variantId, quantityBase }] }).expect(200)).body.data.bill;
+    const seven = await add(await create('Ajay'), 7_000_000);
+    const five = await add(await create('Ansh'), 5_000_000);
+    expect((await Product.findById(product._id)).variants.id(variantId).stock).toBe(8_000_000);
+    const sold = await request(app).post('/api/v1/pos/order').set(auth(tokens.ownerA))
+      .set('Idempotency-Key', randomUUID()).send({ billId: seven._id,
+        billVersion: (await CounterBill.findById(seven._id)).version, customerName: 'Ajay',
+        items: [{ productId: product._id, variantId, quantityBase: 7_000_000 }],
+        paymentMethod: 'counter', payments: { cash: 420, upi: 0 }, saleType: 'instant' }).expect(201);
+    expect(sold.body.data.order.items[0].quantity).toBe(7_000_000);
+    expect((await Product.findById(product._id)).variants.id(variantId).stock).toBe(8_000_000);
+    await request(app).patch(`/api/v1/pos/bills/${five._id}`).set(auth(tokens.ownerA))
+      .send({ actionKey: randomUUID(), version: five.version, status: 'void' }).expect(200);
+    expect((await Product.findById(product._id)).variants.id(variantId).stock).toBe(13_000_000);
+  });
+
+  test('Phase 03 uses explicit customer IDs for duplicate names without creating master records', async () => {
+    const [first, second] = await UdharCustomer.create([
+      { tenantId: ids.storeA, name: 'Ajay', phone: '9876543210' },
+      { tenantId: ids.storeA, name: 'Ajay', phone: '9876543211' },
+    ]);
+    const before = await UdharCustomer.countDocuments({ tenantId: ids.storeA });
+    const named = await request(app).post('/api/v1/pos/bills').set(auth(tokens.ownerA))
+      .send({ actionKey: randomUUID(), displayName: 'Ajay', customerId: second._id }).expect(201);
+    expect(named.body.data.bill.udharCustomerId).toBe(String(second._id));
+    expect(named.body.data.bill.udharCustomerId).not.toBe(String(first._id));
+    const displayOnly = await request(app).post('/api/v1/pos/bills').set(auth(tokens.ownerA))
+      .send({ actionKey: randomUUID(), displayName: 'Ajay' }).expect(201);
+    expect(displayOnly.body.data.bill.udharCustomerId).toBeNull();
+    expect(await UdharCustomer.countDocuments({ tenantId: ids.storeA })).toBe(before);
+    await request(app).post('/api/v1/pos/bills').set(auth(tokens.ownerB))
+      .send({ actionKey: randomUUID(), displayName: 'Ajay', customerId: first._id }).expect(404);
+  });
+  test('draft billing commands price measured and pack lines, enforce stock and undo before checkout', async () => {
+    const rice = await createProduct({ stock: 10 });
+    const sugar = await Product.create({ tenantId: ids.storeA, name: 'Sugar', aliases: ['चीनी'], variants: [{
+      name: 'Loose', unit: 'gram', retailPrice: 45, stock: 20_000_000,
+      measurement: { version: 1, dimension: 'mass', baseUnit: 'mg', incrementBase: 1000,
+        rate: { basisQuantityBase: 1_000_000, retailMinor: 4500 } },
+    }] });
+    const loose = sugar.variants[0];
+    const created = await request(app).post('/api/v1/pos/bills').set(auth(tokens.ownerA))
+      .send({ actionKey: randomUUID(), displayName: '' }).expect(201);
+    const id = created.body.data.bill._id;
+    const command = (body, token = tokens.ownerA) => request(app).post(`/api/v1/pos/bills/${id}/commands`)
+      .set(auth(token)).send({ actionKey: randomUUID(), ...body });
+    const staffBill = await request(app).post('/api/v1/pos/bills').set(auth(tokens.staff))
+      .send({ actionKey: randomUUID(), displayName: '' }).expect(201);
+    expect((await request(app).post(`/api/v1/pos/bills/${staffBill.body.data.bill._id}/commands`)
+      .set(auth(tokens.staff)).send({ actionKey: randomUUID(), type: 'apply_discount', version: 1, amount: 1 })).status).toBe(403);
+    expect((await command({ type: 'add_items', version: 1, items: [
+      { productId: rice.product._id, variantId: rice.variant._id, qty: 1 },
+      { productId: rice.product._id, variantId: rice.variant._id, qty: 100 },
+    ] })).status).toBe(409);
+    expect((await CounterBill.findById(id)).lines).toHaveLength(0);
+    expect((await command({ type: 'add_items', version: 1, items: [
+      { productId: rice.product._id, variantId: rice.variant._id, qty: 1.5 },
+    ] })).status).toBe(400);
+    expect((await command({ type: 'add_items', version: 1, items: [
+      { productId: new mongoose.Types.ObjectId(), variantId: rice.variant._id, qty: 1 },
+    ] })).status).toBe(404);
+    const added = await command({ type: 'add_items', version: 1, items: [
+      { productId: rice.product._id, variantId: rice.variant._id, qty: 2 },
+      { query: 'चीनी', quantity: '600', unit: 'gram' },
+    ] }).expect(200);
+    expect(added.body.data.bill.totals).toMatchObject({ subtotalMinor: 20700, grandTotalMinor: 20700 });
+    expect(added.body.data.bill.lines[1].view.lineMinor).toBe(2700);
+    const repeat = await command({ type: 'add_items', version: 2, items: [
+      { productId: rice.product._id, variantId: rice.variant._id, qty: 1 },
+    ] }).expect(200);
+    expect(repeat.body.data.bill.lines[0].qty).toBe(3);
+    expect((await command({ type: 'add_items', version: 3, items: [
+      { productId: rice.product._id, variantId: rice.variant._id, qty: 100 },
+    ] })).status).toBe(409);
+    expect((await command({ type: 'apply_discount', version: 3, amount: 1 }, tokens.staff)).status).toBe(404);
+    const updated = await command({ type: 'update_item', version: 3,
+      lineId: repeat.body.data.bill.lines[1].lineId,
+      item: { amountMinor: 90000 } }).expect(200);
+    expect(updated.body.data.bill.lines[1].view.lineMinor).toBe(90000);
+    expect(updated.body.data.bill.lines[1].amountMinor).toBe(90000);
+    expect(updated.body.data.bill.canUndo).toBe(true);
+    expect(updated.body.data.bill).not.toHaveProperty('undo');
+    const undone = await command({ type: 'undo_last_action', version: 4 }).expect(200);
+    expect(undone.body.data.bill.lines[1].quantityBase).toBe(600000);
+    expect(undone.body.data.bill.canUndo).toBe(false);
+    await command({ type: 'undo_last_action', version: 5 }).expect(409);
+    const items = undone.body.data.bill.lines.map((line) => ({ productId: line.productId, variantId: line.variantId,
+      ...(line.qty ? { qty: line.qty, price: line.price } : { quantityBase: line.quantityBase }) }));
+    const sale = await request(app).post('/api/v1/pos/order').set(auth(tokens.ownerA))
+      .set('Idempotency-Key', randomUUID()).send({ billId: id, billVersion: 5, items,
+        paymentMethod: 'counter', payments: { cash: 297, upi: 0 }, saleType: 'instant' });
+    expect(sale.status).toBe(201);
+    expect((await command({ type: 'clear_draft', version: 6 })).status).toBe(409);
+    expect((await Product.findById(sugar._id)).variants.id(loose._id).stock).toBe(19_400_000);
+    const discountedBill = await request(app).post('/api/v1/pos/bills').set(auth(tokens.discountStaff))
+      .send({ actionKey: randomUUID(), displayName: '' }).expect(201);
+    const discountId = discountedBill.body.data.bill._id;
+    const discountCommand = (body) => request(app).post(`/api/v1/pos/bills/${discountId}/commands`)
+      .set(auth(tokens.discountStaff)).send({ actionKey: randomUUID(), ...body });
+    const discounted = await discountCommand({ type: 'add_items', version: 1, items: [
+      { productId: rice.product._id, variantId: rice.variant._id, qty: 1, discountPercent: 10 },
+    ] }).expect(200);
+    expect(discounted.body.data.bill.lines[0].price).toBe(81);
+    const withDiscount = await discountCommand({ type: 'apply_discount', version: 2, amount: 1 }).expect(200);
+    expect(withDiscount.body.data.bill.totals.grandTotalMinor).toBe(8000);
+    const total = await discountCommand({ type: 'get_bill_total', version: 3 }).expect(200);
+    expect(total.body.data.bill.totals.grandTotalMinor).toBe(8000);
+    const paid = await request(app).post('/api/v1/pos/order').set(auth(tokens.discountStaff))
+      .set('Idempotency-Key', randomUUID()).send({ billId: discountId, billVersion: 3,
+        items: [{ productId: rice.product._id, variantId: rice.variant._id, qty: 1, price: 81 }],
+        overallDiscount: 1, paymentMethod: 'counter', payments: { cash: 80, upi: 0 }, saleType: 'instant' });
+    expect(paid.status).toBe(201);
+    expect(paid.body.data.order.pricing.grandTotal).toBe(80);
+    const measuredBill = await request(app).post('/api/v1/pos/bills').set(auth(tokens.ownerA))
+      .send({ actionKey: randomUUID(), displayName: '' }).expect(201);
+    const measuredId = measuredBill.body.data.bill._id;
+    const measuredCommand = (body) => request(app).post(`/api/v1/pos/bills/${measuredId}/commands`)
+      .set(auth(tokens.ownerA)).send({ actionKey: randomUUID(), ...body });
+    await measuredCommand({ type: 'add_items', version: 1, items: [
+      { productId: sugar._id, variantId: loose._id, quantity: '250', unit: 'gram' },
+    ] }).expect(200);
+    const repeated = await measuredCommand({ type: 'add_items', version: 2, items: [
+      { productId: sugar._id, variantId: loose._id, quantity: '350', unit: 'gram' },
+    ] }).expect(200);
+    expect(repeated.body.data.bill.lines[0]).toMatchObject({ quantityBase: 600000, view: { lineMinor: 2700 } });
+    expect((await measuredCommand({ type: 'add_items', version: 3, items: [
+      { productId: sugar._id, variantId: loose._id, amountMinor: 500 },
+    ] })).status).toBe(409);
+  });
+  test('keeps two named bills and Quick Sale separate; handover and settlement are idempotent', async () => {
+    const { product, variant } = await createProduct({ stock: 100 });
+    const postBill = (name, key = randomUUID(), token = tokens.staff) => request(app).post('/api/v1/pos/bills')
+      .set(auth(token)).send({ actionKey: key, displayName: name });
+    const a = await postBill('Ajay').expect(201);
+    const q = await postBill('').expect(201);
+    const v = await postBill('Vijay').expect(201);
+    expect(new Set([a, q, v].map((response) => response.body.data.bill._id)).size).toBe(3);
+    const foreign = await request(app).get(`/api/v1/pos/bills/${a.body.data.bill._id}`).set(auth(tokens.ownerB));
+    expect(foreign.status).toBe(404);
+    expect((await request(app).get(`/api/v1/pos/bills/${a.body.data.bill._id}`).set(auth(tokens.ownerA))).status).toBe(404);
+    const line = (qty) => ({ lineId: randomUUID(), productId: String(product._id), variantId: String(variant._id), qty });
+    const save = async (response, qty) => request(app).patch(`/api/v1/pos/bills/${response.body.data.bill._id}`)
+      .set(auth(tokens.staff)).send({ actionKey: randomUUID(),
+        version: (await CounterBill.findById(response.body.data.bill._id)).version,
+        lines: [line(qty)], status: 'held' }).expect(200);
+    const ajay = await save(a, 2);
+    const quick = await save(q, 4);
+    const vijay = await save(v, 1);
+    expect((await Product.findById(product._id)).variants.id(variant._id).stock).toBe(93);
+    const submit = (bill, qty, key, pending = false) => request(app).post('/api/v1/pos/order')
+      .set(auth(tokens.staff)).set('Idempotency-Key', key).send({ billId: bill._id, billVersion: bill.version,
+        customerName: bill.displayName, items: bill.lines.map((entry) => ({ productId: entry.productId,
+          variantId: entry.variantId, qty: entry.qty, price: entry.price })), paymentMethod: 'counter', payments: { cash: pending ? 0 : 90 * qty, upi: 0 },
+        ...(pending && { counterPending: true }), saleType: 'instant' });
+    const quickBill = quick.body.data.bill;
+    const noPayment = await request(app).post('/api/v1/pos/order').set(auth(tokens.staff))
+      .set('Idempotency-Key', randomUUID()).send({ billId: quickBill._id, billVersion: quickBill.version,
+        items: [{ productId: String(product._id), variantId: String(variant._id), qty: 4, price: 90 }], saleType: 'instant' });
+    expect(noPayment.status).toBe(400);
+    expect((await request(app).patch(`/api/v1/pos/bills/${quickBill._id}`).set(auth(tokens.staff))
+      .send({ actionKey: randomUUID(), version: 1, status: 'open' })).status).toBe(409);
+    expect((await Product.findById(product._id)).variants.id(variant._id).stock).toBe(93);
+    const key = randomUUID();
+    const sale = await submit(quickBill, 4, key, true);
+    expect(sale.status, JSON.stringify(sale.body)).toBe(201);
+    expect(sale.body.data.order).toMatchObject({ paymentStatus: 'pending', receivedAmount: 0,
+      settlement: { pending: 360 }, status: 'delivered' });
+    const replay = await submit(quickBill, 4, key, true);
+    expect(replay.status).toBe(200);
+    expect(replay.body.data.order._id).toBe(sale.body.data.order._id);
+    expect((await submit(quickBill, 4, randomUUID(), true)).status).toBe(409);
+    expect((await Product.findById(product._id)).variants.id(variant._id).stock).toBe(93);
+    expect(await StockLedger.countDocuments({ referenceId: sale.body.data.order._id, movementType: 'ORDER_SOLD' })).toBe(1);
+    expect((await CounterBill.findById(a.body.data.bill._id)).status).toBe('open');
+    expect((await CounterBill.findById(v.body.data.bill._id)).status).toBe('held');
+    const date = accountingDay(undefined, 'Asia/Kolkata').businessDate;
+    const beforeReport = await request(app).get('/api/v1/reports/sales-overview').set(auth(tokens.ownerA)).query({ startDate: date });
+    expect(beforeReport.body.data.summary).toMatchObject({ sales: 360, received: 0, outstandingCounter: 360 });
+    const beforeClosing = await request(app).get('/api/v1/daily-closing/summary').set(auth(tokens.ownerA)).query({ date });
+    expect(beforeClosing.body.data).toMatchObject({ totalSales: 360, counterPendingSales: 360, cashSales: 0 });
+    const settleKey = randomUUID();
+    const settle = () => request(app).post(`/api/v1/pos/bills/${quickBill._id}/settlements`)
+      .set(auth(tokens.staff)).send({ actionKey: settleKey, method: 'cash', amount: 360 });
+    expect((await settle()).status).toBe(200);
+    expect((await settle()).status).toBe(200);
+    const order = await Order.findById(sale.body.data.order._id);
+    expect(order).toMatchObject({ paymentStatus: 'paid', receivedAmount: 360, settlement: { pending: 0, collected: 360 } });
+    expect(order.checkoutPayments).toHaveLength(1);
+    const afterReport = await request(app).get('/api/v1/reports/sales-overview').set(auth(tokens.ownerA)).query({ startDate: date });
+    expect(afterReport.body.data.summary).toMatchObject({ sales: 360, received: 360, outstandingCounter: 0 });
+    const afterClosing = await request(app).get('/api/v1/daily-closing/summary').set(auth(tokens.ownerA)).query({ date });
+    expect(afterClosing.body.data).toMatchObject({ totalSales: 360, counterPendingSales: 0, cashSales: 360 });
+    expect((await Product.findById(product._id)).variants.id(variant._id).stock).toBe(93);
+    expect(ajay.body.data.bill.lines[0].qty).toBe(2);
+    expect(vijay.body.data.bill.lines[0].qty).toBe(1);
+    await Product.updateOne({ _id: product._id, 'variants._id': variant._id }, { $set: { 'variants.$.offerPrice': 80 } });
+    expect((await submit(ajay.body.data.bill, 2, randomUUID())).status).toBe(409);
+    await Product.updateOne({ _id: product._id, 'variants._id': variant._id }, { $set: { 'variants.$.offerPrice': 90 } });
+    const vijaySale = await submit(vijay.body.data.bill, 1, randomUUID());
+    const ajaySale = await submit(await CounterBill.findById(ajay.body.data.bill._id), 2, randomUUID());
+    expect([vijaySale.status, ajaySale.status]).toEqual([201, 201]);
+    expect([vijaySale.body.data.order.items[0].quantity, ajaySale.body.data.order.items[0].quantity]).toEqual([1, 2]);
+    expect(new Set([sale, vijaySale, ajaySale].map((response) => response.body.data.order._id)).size).toBe(3);
+    expect((await Product.findById(product._id)).variants.id(variant._id).stock).toBe(93);
+  });
   const sell = (product, variant, details) => request(app).post('/api/v1/pos/order')
     .set(auth(tokens.staff))
     .send({ items: [{ productId: product._id, variantId: variant._id, qty: 1 }], ...details });
@@ -4428,6 +5472,37 @@ describe('encrypted tenant backup and isolated restore', () => {
 
 
 describe('Excel product import', () => {
+  test('previews measured quantities and rejects opening stock for loose variants', async () => {
+    const ExcelJS = (await import('exceljs')).default;
+    const { PRODUCT_COLUMNS } = await import('../src/services/productSpreadsheet.service.js');
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('Products');
+    sheet.columns = PRODUCT_COLUMNS.map((header) => ({ header, key: header }));
+    sheet.addRow({ name: 'Loose Sugar', aliases: 'cheeni, चीनी', variant: 'Loose', unit: 'gram', retailPrice: 80,
+      purchasePrice: 55, stock: 0, dimension: 'mass', incrementBase: 1000, basisQuantityBase: 1000000 });
+    const buffer = Buffer.from(await workbook.xlsx.writeBuffer());
+    const preview = await request(app).post('/api/v1/products/import').set(auth(tokens.ownerA)).field('preview', 'true').attach('file', buffer, 'products.xlsx').expect(200);
+    expect(preview.body.data.preview[0].variants[0]).toMatchObject({ dimension: 'mass', stock: 0, price: 80, basisQuantityBase: 1000000 });
+    await request(app).post('/api/v1/products/import').set(auth(tokens.ownerA)).attach('file', buffer, 'products.xlsx').expect(201);
+    const result = await request(app).get('/api/v1/products?view=pos&search=cheeni').set(auth(tokens.ownerA)).expect(200);
+    expect(result.body.data[0]).toMatchObject({ name: 'Loose Sugar', aliases: ['cheeni', 'चीनी'] });
+    expect(result.body.data[0].variants[0].measurement.rate.retailMinor).toBe(8000);
+    expect(await StockLedger.countDocuments({ tenantId: ids.storeA })).toBe(0);
+    sheet.getRow(2).getCell(PRODUCT_COLUMNS.indexOf('stock') + 1).value = 1000;
+    const invalid = await request(app).post('/api/v1/products/import').set(auth(tokens.ownerB)).field('preview', 'true')
+      .attach('file', Buffer.from(await workbook.xlsx.writeBuffer()), 'products.xlsx').expect(400);
+    expect(invalid.body.errors?.[0]?.message).toContain('Measured stock must start at zero');
+  });
+
+  test('saves language and landing only on the signed-in profile', async () => {
+    const result = await request(app).patch('/api/v1/users/profile').set(auth(tokens.ownerA))
+      .send({ uiPreferences: { language: 'hi', landing: 'sale' } }).expect(200);
+    expect(result.body.data.user.uiPreferences).toMatchObject({ language: 'hi', landing: 'sale' });
+    expect((await User.findById(ids.ownerB)).uiPreferences.landing).toBe('home');
+    await request(app).patch('/api/v1/users/profile').set(auth(tokens.ownerA))
+      .send({ uiPreferences: { landing: 'other' } }).expect(400);
+  });
+
   test('downloads a sample, previews without writes, imports tenant products and opening stock atomically', async () => {
     const { productSample } = await import('../src/services/productSpreadsheet.service.js');
     const sample = await request(app).get('/api/v1/products/import/sample').set(auth(tokens.ownerA));

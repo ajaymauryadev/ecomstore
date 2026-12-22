@@ -28,6 +28,13 @@ export default function StockAdjustmentModal({ isOpen, onClose, product, variant
   const { submit, retryPending } = useIdempotentSubmission(adjustStock, `stock:adjust:${product?._id}:${variant?._id}`, { persist: true });
 
   const currentStock = variant?.stock ?? 0;
+  const measurement = variant?.measurement;
+  const factor = measurement?.dimension === 'mass' ? 1000 : 1;
+  const displayUnit = measurement?.dimension === 'mass' ? 'grams' : measurement?.dimension === 'volume' ? 'mL' : 'units';
+  const quantityBase = Number(quantity) * factor;
+  const validQuantity = Number.isSafeInteger(quantityBase) && quantityBase > 0 &&
+    (!measurement || quantityBase % measurement.incrementBase === 0) &&
+    (adjustmentType !== 'remove' || quantityBase <= currentStock);
   const filteredReasons = REASONS.filter(
     (r) => r.type === 'both' || r.type === adjustmentType
   );
@@ -42,7 +49,7 @@ export default function StockAdjustmentModal({ isOpen, onClose, product, variant
   const handleClose = () => { reset(); onClose(); };
 
   const handleSubmit = async () => {
-    if (!retryPending && (!quantity || Number(quantity) <= 0)) return toast.error('Enter a valid quantity');
+    if (!retryPending && !validQuantity) return toast.error(`Enter an available ${displayUnit} quantity in the configured increment.`);
     if (!retryPending && !reason) return toast.error('Select a reason');
 
     try {
@@ -50,7 +57,7 @@ export default function StockAdjustmentModal({ isOpen, onClose, product, variant
         productId: product._id,
         variantId: variant._id,
         adjustmentType,
-        quantity: Number(quantity),
+        ...(measurement ? { quantityBase } : { quantity: Number(quantity) }),
         reason,
         note,
       });
@@ -64,8 +71,8 @@ export default function StockAdjustmentModal({ isOpen, onClose, product, variant
 
   const newStock = quantity
     ? adjustmentType === 'add'
-      ? currentStock + Number(quantity)
-      : Math.max(0, currentStock - Number(quantity))
+      ? currentStock + quantityBase
+      : currentStock - quantityBase
     : null;
 
   if (!product || !variant) return null;
@@ -76,7 +83,7 @@ export default function StockAdjustmentModal({ isOpen, onClose, product, variant
         {/* Product info */}
         <div className="bg-navy-900 rounded-xl p-3 border border-navy-700/60">
           <p className="text-sm font-semibold text-slate-100">{product.name}</p>
-          <p className="text-xs text-slate-400 mt-0.5">{variant.name} · Current stock: <span className="text-gold-400 font-bold">{currentStock}</span></p>
+          <p className="text-xs text-slate-400 mt-0.5">{variant.name} · Current stock: <span className="text-gold-400 font-bold">{currentStock / factor} {displayUnit}</span></p>
         </div>
 
         {/* Add / Remove toggle */}
@@ -109,11 +116,13 @@ export default function StockAdjustmentModal({ isOpen, onClose, product, variant
 
         {/* Quantity */}
         <div>
-          <label className="text-sm font-medium text-slate-300 block mb-1.5">Quantity</label>
+          <label htmlFor="stock-adjustment-quantity" className="text-sm font-medium text-slate-300 block mb-1.5">Quantity ({displayUnit})</label>
           <input
+            id="stock-adjustment-quantity"
             type="number"
             min="1"
-            max={adjustmentType === 'remove' ? currentStock : undefined}
+            max={adjustmentType === 'remove' ? currentStock / factor : undefined}
+            step={measurement?.dimension === 'mass' ? '0.001' : '1'}
             value={quantity}
             onChange={(e) => setQuantity(e.target.value)}
             placeholder="Enter quantity"
@@ -121,13 +130,13 @@ export default function StockAdjustmentModal({ isOpen, onClose, product, variant
           />
           {newStock !== null && (
             <p className="text-xs text-slate-400 mt-1">
-              Stock will change: {currentStock} →{' '}
+              Stock will change: {currentStock / factor} →{' '}
               <span className={cn(
                 'font-bold',
                 newStock <= 0 ? 'text-red-400' :
                 newStock <= (variant.lowStockLimit || 5) ? 'text-amber-400' : 'text-emerald-400'
               )}>
-                {newStock}
+                {newStock / factor} {displayUnit}
               </span>
             </p>
           )}
@@ -169,7 +178,7 @@ export default function StockAdjustmentModal({ isOpen, onClose, product, variant
         </div>
 
         {/* Warn if removing all */}
-        {adjustmentType === 'remove' && Number(quantity) >= currentStock && currentStock > 0 && (
+        {adjustmentType === 'remove' && quantityBase >= currentStock && currentStock > 0 && (
           <div className="flex items-center gap-2 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2">
             <AlertTriangle size={14} className="text-amber-400 shrink-0" />
             <p className="text-xs text-amber-300">This will set stock to zero (out of stock).</p>

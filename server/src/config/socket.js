@@ -9,17 +9,19 @@ import RefreshToken from '../models/RefreshToken.js';
 import { getEffectivePermissions } from '../constants/permissions.js';
 import { hasCurrentStoreAccess, scopeUserToStore } from '../services/storeMembership.service.js';
 import { evaluateStoredPolicy, permissionModule } from '../services/storePolicy.service.js';
+import { registerVoiceSession } from '../services/voiceSession.service.js';
+import { registerOpenrouterRealtime } from '../services/openrouterRealtime.js';
 
 let io;
 
-const socketPermissions = (user) => getEffectivePermissions(user).filter((permission) => {
+export const socketPermissions = (user) => getEffectivePermissions(user).filter((permission) => {
   if (!user.tenantId) return true;
   const module = permissionModule(permission);
   return !module || user.allowedStoreModules?.includes(module);
 });
 const permissionsKey = (user) => socketPermissions(user).sort().join('|');
 
-async function currentSocketUser(claims) {
+export async function currentSocketUser(claims) {
   if (!claims.sessionId || !claims.exp || claims.exp * 1000 <= Date.now()) return null;
   const [user, activeSession] = await Promise.all([
     User.findById(claims.userId).select('+tokenVersion'),
@@ -76,6 +78,8 @@ export const initSocket = (server) => {
   });
 
   io.on('connection', (socket) => {
+    registerVoiceSession(socket);
+    registerOpenrouterRealtime(socket);
     logger.info(`Socket connected: ${socket.id} (user: ${socket.user?.userId})`);
 
     if (socket.user?.tenantId) {

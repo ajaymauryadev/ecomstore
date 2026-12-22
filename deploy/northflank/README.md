@@ -105,3 +105,38 @@ Socket.IO polling route forwarding, replacement of spoofed forwarded-IP
 headers, production API URLs, and absence of a bundled `.env`. This is local
 configuration/proxy evidence; it does not verify a live Northflank deployment,
 real WebSocket upgrades, database transactions, account login or media durability.
+## Hindi POS on the combined service
+
+Use repository root as build context and `deploy/northflank/Dockerfile` as the Dockerfile.
+Before pushing a branch with auto-deploy, review the staged diff. Include new client
+and server sources, both lockfiles and all seven files under `client/public/vad/`.
+Do not stage local credentials, test output or audit snapshots.
+
+Keep the existing production database, signing, CORS and storage settings. Set
+`OPENROUTER_API_KEY` privately as a runtime secret. To enable billed speech, merge
+the following runtime variables into that same service. Local .env files are excluded.
+
+```dotenv
+VOICE_ENABLED=true
+VOICE_STT_PROVIDER=openrouter_groq
+VOICE_PAID_HINDI=true
+VOICE_STT_LANGUAGE=hi
+VOICE_FAST_BROWSER=true
+VOICE_OPENROUTER_REALTIME_ENABLED=false
+VOICE_PAID_TEXT=openai/gpt-oss-20b
+RETAIL_INTENT_LLM_ENABLED=true
+RETAIL_INTENT_PROVIDER=openrouter
+RETAIL_INTENT_MODEL=scaledown/toolcall-fast:free
+```
+
+Use HTTPS and allow microphone access. Keep the same origin for Socket.IO.
+Speech transcription uses paid OpenRouter requests, capped by the app at 20/minute
+and 200/day globally. Ambiguous commands can also use paid text inference.
+The spoken total and short method selection use local rules. Answer cash or online
+only after receiving payment externally. Online records UPI. This records a real
+sale and updates stock. No transfer or bank check occurs. For rollback of voice
+alone, set `VOICE_ENABLED=false` and restart the service.
+
+On a local disposable replica set, run `node client/scripts/northflank-voice-smoke.mjs 8080`
+after readiness. This exercises Chrome with fake microphone input, local model
+loading, WebSocket transport and cache headers without contacting a payment service.

@@ -66,7 +66,9 @@ export default function ExpensesPage() {
   const settledSearch = useDebouncedValue(search.trim(), 300);
   const [showModal, setShowModal] = useState(() => canManage && route.get('new') === '1');
   const [editingExpense, setEditingExpense] = useState(null);
-  const [form, setForm] = useState(() => ({ ...emptyForm(timeZone), date: routeDate || today, operationId: crypto.randomUUID() }));
+  const [form, setForm] = useState(() => ({ ...emptyForm(timeZone), date: routeDate || today, operationId: crypto.randomUUID(),
+    ...(route.get('new') === '1' && route.get('category') === 'electricity' && /^\d+(?:\.\d{1,2})?$/.test(route.get('amount') || '')
+      ? { category: 'electricity', amount: route.get('amount') } : {}) }));
 
   const expenseId = route.get('expense') || undefined;
   const paging = usePagination(`${startDate}:${endDate}:${filterCat}:${method}:${settledSearch}:${expenseId ?? ''}`, 'compact');

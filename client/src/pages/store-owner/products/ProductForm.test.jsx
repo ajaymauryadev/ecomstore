@@ -109,3 +109,19 @@ test('creates a product with just its name and selling price, using safe default
   })));
   expect(await screen.findByText('Samaan saved')).toBeInTheDocument();
 });
+
+test('changing the unit updates only the default variant name', () => {
+  getProduct.mockReturnValue({});
+  render(<MemoryRouter initialEntries={['/store/products/new']}>
+    <Routes><Route path="/store/products/new" element={<ProductForm />} /></Routes>
+  </MemoryRouter>);
+  const name = screen.getByPlaceholderText('e.g. 1kg, ₹1 Sachet, 250g');
+  const unit = screen.getByDisplayValue('Piece');
+  fireEvent.change(unit, { target: { value: 'packet' } });
+  expect(name).toHaveValue('1 packet');
+  fireEvent.change(unit, { target: { value: 'box' } });
+  expect(name).toHaveValue('1 box');
+  fireEvent.change(name, { target: { value: 'Family box' } });
+  fireEvent.change(unit, { target: { value: 'packet' } });
+  expect(name).toHaveValue('Family box');
+});

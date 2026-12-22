@@ -44,6 +44,7 @@ const snapshotFields = {
   upiSales: { type: Number, default: 0 },
   onlineSales: { type: Number, default: 0 },
   creditSales: { type: Number, default: 0 },
+  counterPendingSales: { type: Number, default: 0 },
   totalSales: { type: Number, default: 0 },
   ordersCount: { type: Number, default: 0 },
   returnsTotal: { type: Number, default: 0 },

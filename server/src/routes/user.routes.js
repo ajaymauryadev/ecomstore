@@ -24,6 +24,9 @@ router.get('/profile', getProfile);
 router.patch('/profile', [
   body('name').optional().trim().notEmpty().isLength({ max: 80 }),
   body('phone').optional().matches(/^[6-9]\d{9}$/),
+  body('uiPreferences.language').optional().isIn(['en', 'hi', 'hinglish']),
+  body('uiPreferences.landing').optional().isIn(['home', 'sale']),
+  body('uiPreferences').optional().isObject().bail().custom((value) => Object.keys(value).every((key) => ['language', 'landing'].includes(key))),
   validate,
 ], updateProfile);
 

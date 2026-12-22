@@ -68,6 +68,10 @@ const userSchema = new mongoose.Schema(
       isDefault: { type: Boolean, default: false },
     }],
     favoriteProductIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Product' }],
+    uiPreferences: {
+      language: { type: String, enum: ['en', 'hi', 'hinglish'], default: 'en' },
+      landing: { type: String, enum: ['home', 'sale'], default: 'home' },
+    },
   },
   {
     timestamps: true,

@@ -28,7 +28,7 @@ export const getSalesOverview = asyncHandler(async (req, res) => {
   const after = cursorFilter(req.query.cursor, ['receivedAt', 'receiptKey'], { stringId: true });
   if (period.$lt - period.$gte > 367 * 86400000) throw new AppError('Choose a sales period of up to one year.', 400);
   const tid = req.tenantId;
-  const [sales, [receipts], [dues], refunds] = await Promise.all([
+  const [sales, [receipts], [dues], refunds, [counterPending]] = await Promise.all([
     Order.aggregate([
       { $match: { tenantId: tid, status: 'delivered', deliveredAt: period } },
       { $group: { _id: source, minor: { $sum: minor('$pricing.grandTotal') }, count: { $sum: 1 },
@@ -58,7 +58,7 @@ export const getSalesOverview = asyncHandler(async (req, res) => {
         { $unwind: '$checkoutPayments' },
         { $match: { 'checkoutPayments.paidAt': period } },
         { $project: { orderId: '$_id', orderNumber: 1, customerName: '$customerInfo.name', source,
-          receiptKey: { $concat: ['checkout:', { $toString: '$_id' }, ':', '$checkoutPayments.method'] },
+          receiptKey: { $concat: ['checkout:', { $toString: '$_id' }, ':', { $toString: '$checkoutPayments._id' }] },
           receivedAt: '$checkoutPayments.paidAt', method: '$checkoutPayments.method', minor: minor('$checkoutPayments.amount') } },
       ] } },
       { $unionWith: { coll: UdharEntry.collection.name, pipeline: [
@@ -91,6 +91,10 @@ export const getSalesOverview = asyncHandler(async (req, res) => {
         refundMethod: { $in: ['cash', 'upi'] }, netRefund: { $gt: 0 } } },
       { $group: { _id: null, minor: { $sum: minor('$netRefund') } } },
     ]),
+    Order.aggregate([
+      { $match: { tenantId: tid, orderType: 'counter', status: 'delivered', 'settlement.pending': { $gt: 0 }, udharCustomerId: null } },
+      { $group: { _id: null, minor: { $sum: minor('$settlement.pending') }, count: { $sum: 1 } } },
+    ]),
   ]);
   const salesMinor = sales.reduce((sum, row) => sum + Number(row.minor), 0);
   const receiptMinor = Number(receipts.totals[0]?.minor || 0);
@@ -103,6 +107,8 @@ export const getSalesOverview = asyncHandler(async (req, res) => {
       sales: fromMinorUnits(salesMinor), received: fromMinorUnits(receiptMinor),
       refunds: fromMinorUnits(refundMinor), netReceived: fromMinorUnits(receiptMinor - refundMinor),
       outstandingUdhar: fromMinorUnits(Number(dues?.minor || 0)),
+      outstandingCounter: fromMinorUnits(Number(counterPending?.minor || 0)),
+      outstandingCounterBills: counterPending?.count || 0,
       creditSales: fromMinorUnits(sales.reduce((sum, row) => sum + Number(row.creditMinor), 0)),
       orderCount: sales.reduce((sum, row) => sum + row.count, 0),
     },

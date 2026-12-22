@@ -21,6 +21,7 @@ import { stripOrderItemCosts } from '../utils/orderResponse.js';
 import { hasPermission, PERMISSIONS } from '../constants/permissions.js';
 import { actorSnapshot, recordOrderAction } from '../utils/orderAttribution.js';
 import { adjustPOSUdharBalance } from '../services/udharLedger.service.js';
+import { assertLegacyQuantityRequest } from '../utils/measurement.js';
 
 const managesPacking = (req) => hasPermission(req.user, PERMISSIONS.PACKING_MANAGE);
 const sessionScope = (req) => managesPacking(req) ? {} : { staffId: req.user._id };
@@ -196,6 +197,7 @@ export const getPackingSession = asyncHandler(async (req, res, next) => {
 });
 
 export const updateItemStatus = asyncHandler(async (req, res, next) => {
+  assertLegacyQuantityRequest(req.body);
   const { action, pickedQty, missingReason, operationId, expectedStatus, recordedAt } = req.body;
   if (!['pick', 'pack', 'missing'].includes(action)) {
     return next(new AppError('Action must be pick, pack, or missing.', 400));

@@ -141,6 +141,7 @@ body:has(.workspace-shell) { background: #f4f6fa; }
 .pos-product-card { display: flex; min-width: 0; flex-direction: column; gap: 0.875rem; border: 1px solid var(--brand-line); border-radius: 0.875rem; background: #fff; padding: 1rem; box-shadow: var(--workspace-shadow); }
 .pos-product-card h3 { line-height: 1.35; }
 .pos-pack-button { display: flex; min-height: 3.25rem; min-width: 0; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.625rem 0.75rem; border: 1px solid var(--brand-line); border-radius: 0.625rem; background: #f6f9ff; font-size: 0.875rem; touch-action: manipulation; }
+.pos-product-card .pos-pack-button { flex: 1 1 auto; }
 .pos-pack-button:hover:enabled { border-color: var(--brand-blue); }
 .pos-pack-button:disabled { opacity: 0.55; cursor: not-allowed; }
 .pos-pack-button[data-added] { border-color: var(--brand-blue); background: #e6f5ee; }
@@ -386,13 +387,13 @@ body:has(.workspace-shell) { background: #f4f6fa; }
 @media (min-width: 1024px) {
   .workspace-theme .workspace-menu-trigger { display: none; }
   .workspace-main:has(.pos-workspace) { padding-block: 1.25rem; }
-  .pos-workspace { min-width: 0; }
-  .pos-content { min-width: 0; }
+  .pos-workspace { min-width: 0; display: flex; flex-direction: column; min-height: calc(100dvh - 9rem); }
+  .pos-content { min-width: 0; flex: 1; overflow: visible; }
   .pos-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 23rem); align-items: start; gap: 1.25rem; }
   .pos-items, .pos-summary { min-width: 0; }
-  .pos-summary { padding-bottom: 8rem; }
+  .pos-summary { padding-bottom: 0; }
   .pos-workspace .pos-catalog-grid, .pos-workspace .pos-cart-list { max-height: none; overflow: visible; overscroll-behavior: auto; }
-  .pos-checkout { position: fixed; z-index: 30; right: max(1.25rem, var(--page-gutter)); bottom: 1.25rem; width: min(23rem, calc(100vw - 2.5rem)); }
+  .pos-checkout { position: sticky; bottom: 0; z-index: 5; flex: none; width: min(23rem, 100%); margin: 0.5rem 0 0 auto; }
   .pos-mobile-summary { display: none; }
   .pos-payment-controls { grid-template-columns: minmax(0, 1fr); }
   .pos-payment-controls .pos-option { min-height: 2.75rem; padding: 0.5rem; font-size: 0.875rem; }

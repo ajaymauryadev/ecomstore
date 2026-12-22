@@ -7,7 +7,7 @@ export const EMPTY_PRODUCTS = Object.freeze([]);
 export function matchesProduct(product, search) {
   const term = search.trim().toLocaleLowerCase();
   if (!term) return true;
-  return [product.name, product.brand, ...(product.tags || []),
+  return [product.name, product.brand, ...(product.tags || []), ...(product.aliases || []),
     ...(product.variants || []).flatMap((v) => [v.name, v.sku, v.barcode])]
     .some((value) => String(value || '').toLocaleLowerCase().includes(term));
 }

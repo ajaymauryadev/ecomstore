@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import crypto from 'crypto';
+import { monetaryLineBasisSchema } from './QuantityBasis.js';
 
 export const RETURN_TYPES = ['customer_return', 'purchase_return'];
 export const RETURN_STATUSES = ['pending', 'approved', 'rejected', 'processed'];
@@ -16,6 +17,7 @@ const returnItemSchema = new mongoose.Schema({
   qty: { type: Number, required: true, min: 1 },
   unitPrice: { type: Number, default: 0 },
   refundAmount: { type: Number, default: 0 },
+  quantityBasis: { type: monetaryLineBasisSchema, default: undefined },
   reason: { type: String, trim: true },
   condition: { type: String, enum: ITEM_CONDITIONS, default: 'good' },
   restockItem: { type: Boolean, default: true },
@@ -29,6 +31,7 @@ const exchangeItemSchema = new mongoose.Schema({
   qty: { type: Number, required: true, min: 1 },
   unitPrice: { type: Number, default: 0 },
   unitCost: { type: Number, min: 0, select: false },
+  quantityBasis: { type: monetaryLineBasisSchema, default: undefined },
 }, { _id: true });
 
 const returnSchema = new mongoose.Schema({

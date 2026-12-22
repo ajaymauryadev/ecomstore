@@ -1,5 +1,8 @@
 import mongoose from 'mongoose';
 import { setInvoiceAmounts } from '../utils/invoiceAmounts.js';
+import { monetaryLineBasisSchema } from './QuantityBasis.js';
+import { fromMinorUnits, toMinorUnits } from '../utils/money.js';
+import { safeMinorInteger } from '../utils/measurement.js';
 
 export const VEHICLE_TYPES = ['truck', 'pickup', 'tempo', 'cart', 'other'];
 export const PAYMENT_STATUSES = ['PAID', 'UNPAID', 'PARTIAL'];
@@ -14,12 +17,15 @@ const purchaseItemSchema = new mongoose.Schema({
   purchasePrice: { type: Number, required: true, min: Number.MIN_VALUE },
   sellingPrice: { type: Number, min: 0 }, // optional selling price override
   totalCost: { type: Number }, // quantity * purchasePrice (computed before save)
+  quantityBasis: { type: monetaryLineBasisSchema, default: undefined },
   ledgerEntryId: { type: mongoose.Schema.Types.ObjectId, ref: 'StockLedger' },
   returnReservedQty: { type: Number, default: 0, min: 0 },
 }, { _id: true });
 
 purchaseItemSchema.pre('save', function () {
-  this.totalCost = +(this.quantity * this.purchasePrice).toFixed(2);
+  this.totalCost = this.quantityBasis
+    ? fromMinorUnits(this.quantityBasis.lineMinor)
+    : +(this.quantity * this.purchasePrice).toFixed(2);
 });
 
 const accountEntrySchema = new mongoose.Schema({
@@ -67,7 +73,17 @@ purchaseEntrySchema.index({ tenantId: 1, 'accountEntries.postedAt': 1 });
 // Compute totals before validate
 purchaseEntrySchema.pre('validate', function () {
   if (this.items?.length) {
-    this.totalAmount = +this.items.reduce((sum, item) => sum + (item.quantity * item.purchasePrice), 0).toFixed(2);
+    const hasVersionedLine = this.items.some((item) => item.quantityBasis);
+    const total = this.items.reduce((sum, item) => {
+      if (item.quantityBasis) {
+        if (item.quantity !== item.quantityBasis.quantityBase) throw new Error('Purchase quantity and canonical line quantity differ.');
+        item.totalCost = fromMinorUnits(item.quantityBasis.lineMinor);
+      }
+      return sum + (hasVersionedLine
+        ? item.quantityBasis?.lineMinor ?? toMinorUnits(item.quantity * item.purchasePrice, 'purchase line')
+        : item.quantity * item.purchasePrice);
+    }, 0);
+    this.totalAmount = hasVersionedLine ? fromMinorUnits(safeMinorInteger(total, 'purchase total')) : +total.toFixed(2);
   }
   setInvoiceAmounts(this);
 });

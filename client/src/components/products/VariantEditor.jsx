@@ -88,6 +88,30 @@ function VariantCard({ variant, index, onChange, onRemove, canRemove }) {
       {/* Body */}
       {open && (
         <div className="px-4 pb-4 space-y-4 border-t border-navy-700/40 pt-4">
+          <div className="grid grid-cols-2 gap-3">
+            <label className="text-sm font-medium text-slate-300">Stock type
+              <select className="input mt-1" value={variant.measurement?.dimension || 'count'}
+                disabled={Boolean(variant._id)}
+                onChange={(e) => {
+                  const dimension = e.target.value;
+                  onChange({ ...variant, stock: 0, lowStockLimit: dimension === 'count' ? 5 : 0,
+                    unit: dimension === 'mass' ? 'gram' : dimension === 'volume' ? 'liter' : 'piece',
+                    measurement: dimension === 'count' ? undefined : { version: 1, dimension,
+                      baseUnit: dimension === 'mass' ? 'mg' : 'mL',
+                      incrementBase: dimension === 'mass' ? 100 : 1,
+                      rate: { basisQuantityBase: dimension === 'mass' ? 1000000 : 1000 } } });
+                }}>
+                <option value="count">Count / packaged item</option>
+                <option value="mass">Loose mass (rate per kg)</option>
+                <option value="volume">Loose volume (rate per liter)</option>
+              </select>
+            </label>
+            {variant.measurement && <Input label={`Minimum increment (${variant.measurement.baseUnit})`}
+              type="number" min="1" step="1" value={variant.measurement.incrementBase}
+              readOnly={Boolean(variant._id)}
+              onChange={(e) => update('measurement', { ...variant.measurement,
+                incrementBase: Number(e.target.value) })} />}
+          </div>
           {/* Row 1: Name + Unit */}
           <div className="grid grid-cols-2 gap-3">
             <Input
@@ -101,7 +125,8 @@ function VariantCard({ variant, index, onChange, onRemove, canRemove }) {
               <label className="text-sm font-medium text-slate-300">Unit <span className="text-gold-500">*</span></label>
               <select
                 value={variant.unit}
-                onChange={(e) => update('unit', e.target.value)}
+                onChange={(e) => onChange({ ...variant, unit: e.target.value,
+                  name: variant.name === `1 ${variant.unit}` || variant.name === '1 piece' ? `1 ${e.target.value}` : variant.name })}
                 className="input"
               >
                 {UNIT_GROUPS.map((group) => (
@@ -120,7 +145,7 @@ function VariantCard({ variant, index, onChange, onRemove, canRemove }) {
             <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2.5">Pricing</p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <Input
-                label="Retail Price ₹"
+                label={variant.measurement ? `Retail rate ₹ / ${variant.measurement.dimension === 'mass' ? 'kg' : 'liter'}` : 'Retail Price ₹'}
                 type="number"
                 min="0"
                 step="0.01"
@@ -152,7 +177,7 @@ function VariantCard({ variant, index, onChange, onRemove, canRemove }) {
               />
               <div className="flex flex-col gap-1.5">
                 <Input
-                  label="Purchase Price ₹"
+                  label={variant.measurement ? `Cost rate ₹ / ${variant.measurement.dimension === 'mass' ? 'kg' : 'liter'}` : 'Purchase Price ₹'}
                   type="number"
                   min="0"
                   step="0.01"
@@ -170,18 +195,18 @@ function VariantCard({ variant, index, onChange, onRemove, canRemove }) {
             <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2.5">Stock</p>
             <div className="grid grid-cols-2 gap-3">
               <Input
-                label={variant._id ? "Current Stock" : "Initial Stock"}
+                label={variant.measurement ? `Current stock (${variant.measurement.baseUnit})` : variant._id ? "Current Stock" : "Initial Stock"}
                 type="number"
                 min="0"
                 step="1"
                 placeholder="0"
                 value={variant.stock}
-                readOnly={Boolean(variant._id)}
-                hint={variant._id ? 'Use Inventory to adjust stock.' : undefined}
+                readOnly={Boolean(variant._id) || Boolean(variant.measurement)}
+                hint={variant.measurement ? 'Use Inventory to receive or adjust canonical stock.' : variant._id ? 'Use Inventory to adjust stock.' : undefined}
                 onChange={(e) => update('stock', Number(e.target.value))}
               />
               <Input
-                label="Low Stock Alert"
+                label={variant.measurement ? `Low Stock Alert (${variant.measurement.baseUnit})` : 'Low Stock Alert'}
                 type="number"
                 min="0"
                 step="1"

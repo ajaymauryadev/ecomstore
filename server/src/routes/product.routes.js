@@ -12,8 +12,39 @@ import { validate } from '../middleware/validate.js';
 import { UNIT_VALUES } from '../models/Product.js';
 import { isSafeImageUrl } from '../utils/validation.js';
 import { downloadProductSample, importProducts, uploadProductWorkbook } from '../controllers/productImport.controller.js';
+import { BASE_UNIT, safeBaseInteger, safeMinorInteger } from '../utils/measurement.js';
 
 const router = Router();
+
+const onlyKeys = (value, keys) => value && typeof value === 'object' && !Array.isArray(value) &&
+  Object.keys(value).every((key) => keys.includes(key));
+const validMeasurement = (value) => {
+  if (!onlyKeys(value, ['version', 'dimension', 'baseUnit', 'incrementBase', 'rate']) ||
+      value.version !== 1 || !['mass', 'volume'].includes(value.dimension) ||
+      value.baseUnit !== BASE_UNIT[value.dimension] ||
+      !onlyKeys(value.rate, ['basisQuantityBase', 'retailMinor', 'wholesaleMinor', 'offerMinor', 'purchaseMinor'])) return false;
+  try {
+    safeBaseInteger(value.incrementBase, 'measurement increment');
+    safeBaseInteger(value.rate.basisQuantityBase, 'rate basis');
+    safeMinorInteger(value.rate.retailMinor, 'retail rate');
+    for (const field of ['wholesaleMinor', 'offerMinor', 'purchaseMinor']) {
+      if (value.rate[field] != null) safeMinorInteger(value.rate[field], field,
+        { allowZero: field === 'purchaseMinor' });
+    }
+    return true;
+  } catch { return false; }
+};
+const validPackageContent = (value) => {
+  if (!onlyKeys(value, ['version', 'dimension', 'baseUnit', 'quantityBase']) ||
+      value.version !== 1 || !['mass', 'volume'].includes(value.dimension) ||
+      value.baseUnit !== BASE_UNIT[value.dimension]) return false;
+  try { safeBaseInteger(value.quantityBase, 'package content'); return true; }
+  catch { return false; }
+};
+const metadataRules = [
+  body('variants.*.measurement').optional().custom(validMeasurement).withMessage('Invalid versioned measurement metadata.'),
+  body('variants.*.packageContent').optional().custom(validPackageContent).withMessage('Invalid package content metadata.'),
+];
 
 router.use(protect, tenantIsolation);
 
@@ -27,6 +58,8 @@ const productRules = [
   body('images.*.isMain').optional().isBoolean().toBoolean(),
   body('tags').optional().isArray({ max: 50 }),
   body('tags.*').optional().trim().notEmpty().isLength({ max: 50 }),
+  body('aliases').optional().isArray({ max: 20 }),
+  body('aliases.*').optional().trim().notEmpty().isLength({ max: 80 }),
   body('isActive').optional().isBoolean().toBoolean(),
   body('isOnline').optional().isBoolean().toBoolean(),
   body('isFeatured').optional().isBoolean().toBoolean(),
@@ -37,12 +70,13 @@ const productRules = [
   body('variants.*.wholesalePrice').optional({ nullable: true }).isFloat({ gt: 0, max: 100000000 }),
   body('variants.*.offerPrice').optional({ nullable: true }).isFloat({ gt: 0, max: 100000000 }),
   body('variants.*.purchasePrice').optional({ nullable: true }).isFloat({ min: 0, max: 100000000 }),
-  body('variants.*.stock').optional().isInt({ min: 0, max: 1000000 }),
-  body('variants.*.lowStockLimit').optional().isInt({ min: 0, max: 1000000 }),
+  body('variants.*.stock').optional().isInt({ min: 0, max: 1000000000000 }),
+  body('variants.*.lowStockLimit').optional().isInt({ min: 0, max: 1000000000000 }),
   body('variants.*.sku').optional().trim().isLength({ max: 100 }),
   body('variants.*.barcode').optional().trim().isLength({ max: 100 }),
   body('variants.*.isActive').optional().isBoolean().toBoolean(),
   body('variants.*.sortOrder').optional().isInt({ min: 0, max: 100000 }),
+  ...metadataRules,
   validate,
 ];
 
@@ -61,6 +95,8 @@ router.put('/:id', requirePermission(PERMISSIONS.PRODUCTS_EDIT), [
   body('images.*.isMain').optional().isBoolean().toBoolean(),
   body('tags').optional().isArray({ max: 50 }),
   body('tags.*').optional().trim().notEmpty().isLength({ max: 50 }),
+  body('aliases').optional().isArray({ max: 20 }),
+  body('aliases.*').optional().trim().notEmpty().isLength({ max: 80 }),
   body('isActive').optional().isBoolean().toBoolean(),
   body('isOnline').optional().isBoolean().toBoolean(),
   body('isFeatured').optional().isBoolean().toBoolean(),
@@ -74,12 +110,13 @@ router.put('/:id', requirePermission(PERMISSIONS.PRODUCTS_EDIT), [
   body('variants.*.wholesalePrice').optional({ nullable: true }).isFloat({ gt: 0, max: 100000000 }),
   body('variants.*.offerPrice').optional({ nullable: true }).isFloat({ gt: 0, max: 100000000 }),
   body('variants.*.purchasePrice').optional({ nullable: true }).isFloat({ min: 0, max: 100000000 }),
-  body('variants.*.stock').optional().isInt({ min: 0, max: 1000000 }),
-  body('variants.*.lowStockLimit').optional().isInt({ min: 0, max: 1000000 }),
+  body('variants.*.stock').optional().isInt({ min: 0, max: 1000000000000 }),
+  body('variants.*.lowStockLimit').optional().isInt({ min: 0, max: 1000000000000 }),
   body('variants.*.sku').optional().trim().isLength({ max: 100 }),
   body('variants.*.barcode').optional().trim().isLength({ max: 100 }),
   body('variants.*.isActive').optional().isBoolean().toBoolean(),
   body('variants.*.sortOrder').optional().isInt({ min: 0, max: 100000 }),
+  ...metadataRules,
   validate,
 ], updateProduct);
 router.delete('/:id', requirePermission(PERMISSIONS.PRODUCTS_DELETE), deleteProduct);

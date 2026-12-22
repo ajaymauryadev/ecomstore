@@ -14,7 +14,7 @@ import LiveUpdates from './components/shared/LiveUpdates';
 import SavedDataStatus from './offline/SavedDataStatus';
 import StableRoutes from './components/layout/StableRoutes';
 import { ROLES } from './constants/roles';
-import { PERMISSIONS, hasAnyPermission } from './constants/permissions';
+import { PERMISSIONS, hasAnyPermission, hasPermission } from './constants/permissions';
 import { dashboardRouteForRole, ownerStorePath, ROUTES, RESERVED_PUBLIC_STORE_SLUGS } from './constants/routes';
 import { pageLoaders } from './app/routePrefetch';
 
@@ -78,6 +78,7 @@ const OrganizationsPage = lazy(pageLoaders.OrganizationsPage);
 const OrganizationDetailPage = lazy(() => import('./pages/super-admin/OrganizationsPage').then((module) => ({ default: module.OrganizationDetailPage })));
 const PlansPage = lazy(pageLoaders.PlansPage);
 const SAuditLogsPage = lazy(pageLoaders.SAuditLogsPage);
+const Sk2Prototype = import.meta.env.DEV ? lazy(() => import('./prototypes/Sk2Prototype')) : null;
 
 function Access({ children, permission, roles }) {
   return <ProtectedRoute allowedRoles={roles} requiredPermissions={permission ? [permission] : undefined}>{children}</ProtectedRoute>;
@@ -90,8 +91,15 @@ function RoleRedirect() {
     (state.auth.isInitialized || (state.auth.offlineSession && state.savedData?.offline)));
   if (!ready) return <StartupShell />;
   if (!user) return <Navigate to={ROUTES.LOGIN} replace />;
+  const saleLanding = user.uiPreferences?.landing === 'sale' && hasPermission(user, PERMISSIONS.POS_ACCESS);
   return <Navigate to={user.role === ROLES.STORE_OWNER && store?.slug
-    ? ownerStorePath(store.slug) : dashboardRouteForRole(user.role)} replace />;
+    ? ownerStorePath(store.slug, saleLanding ? 'pos' : '')
+    : saleLanding && user.role === ROLES.STAFF ? ROUTES.STAFF.POS : dashboardRouteForRole(user.role)} replace />;
+}
+
+function OwnerWorkspaceIndex() {
+  const user = useSelector(selectCurrentUser);
+  return <Navigate to={user?.uiPreferences?.landing === 'sale' && hasPermission(user, PERMISSIONS.POS_ACCESS) ? 'pos' : 'dashboard'} replace />;
 }
 
 function StaffOrderAccess() {
@@ -149,11 +157,12 @@ function workspaceRoutes(owner = false) {
               <Route path="notifications" element={<Access permission={PERMISSIONS.NOTIFICATIONS_VIEW}><NotificationsPage /></Access>} />
               <Route path="backup" element={<Access permission={PERMISSIONS.BACKUP_EXPORT}><BackupPage /></Access>} />
               <Route path="audit-logs" element={<Access permission={PERMISSIONS.AUDIT_LOGS_VIEW}><AuditLogsStorePage /></Access>} />
-              <Route index element={owner ? <Navigate to="dashboard" replace /> : <RoleRedirect />} />
+              <Route index element={owner ? <OwnerWorkspaceIndex /> : <RoleRedirect />} />
   </>;
 }
 
 export default function App() {
+  if (import.meta.env.DEV && window.location.pathname === '/sk2-prototype') return <Sk2Prototype />;
   return (
     <ErrorBoundary>
       <AuthInit>

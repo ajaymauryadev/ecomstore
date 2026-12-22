@@ -2,6 +2,9 @@ import mongoose from 'mongoose';
 import crypto from 'crypto';
 import { stripOrderItemCosts } from '../utils/orderResponse.js';
 import { actorSnapshotSchema } from './ActorSnapshot.js';
+import { monetaryLineBasisSchema } from './QuantityBasis.js';
+import { fromMinorUnits, toMinorUnits } from '../utils/money.js';
+import { safeMinorInteger } from '../utils/measurement.js';
 
 export const ORDER_STATUSES = [
   'pending',
@@ -60,6 +63,7 @@ const orderItemSchema = new mongoose.Schema({
   price: { type: Number, required: true, min: Number.MIN_VALUE },
   unitCost: { type: Number, min: 0, select: false },
   total: { type: Number, min: 0 },
+  quantityBasis: { type: monetaryLineBasisSchema, default: undefined },
   fulfilledQty: {
     type: Number,
     default: null,
@@ -162,6 +166,8 @@ const orderSchema = new mongoose.Schema({
     paidAt: { type: Date, required: true },
   }], default: undefined },
   udharAmount: { type: Number, min: 0 },
+  counterBillId: { type: mongoose.Schema.Types.ObjectId, ref: 'CounterBill' },
+  counterSettlementActions: { type: [{ key: String, hash: String, amount: Number, method: String, at: Date }], default: undefined },
   settlement: {
     pending: { type: Number, min: 0 },
     collected: { type: Number, min: 0, default: 0 },
@@ -209,6 +215,7 @@ const orderSchema = new mongoose.Schema({
     virtuals: true,
     transform(_document, value) {
       delete value.orderSubmission;
+      delete value.counterSettlementActions;
       stripOrderItemCosts(value);
     },
   },
@@ -221,6 +228,7 @@ orderSchema.index({ tenantId: 1, paymentStatus: 1 });
 orderSchema.index({ tenantId: 1, paidAt: 1 });
 orderSchema.index({ tenantId: 1, status: 1, deliveredAt: 1 });
 orderSchema.index({ tenantId: 1, orderNumber: 1 }, { unique: true });
+orderSchema.index({ tenantId: 1, counterBillId: 1 }, { unique: true, partialFilterExpression: { counterBillId: { $exists: true } } });
 orderSchema.index(
   { tenantId: 1, 'orderSubmission.keyHash': 1 },
   { unique: true, partialFilterExpression: { 'orderSubmission.keyHash': { $exists: true } } }
@@ -255,7 +263,20 @@ orderSchema.pre('save', async function (next) {
 orderSchema.pre('validate', function validateMoney(next) {
   if (this.isNew) {
     for (const item of this.items || []) {
-      item.total = Number((item.price * item.quantity).toFixed(2));
+      if (item.quantityBasis) {
+        if (item.quantity !== item.quantityBasis.quantityBase) return next(new Error('Order quantity and canonical line quantity differ.'));
+        item.total = fromMinorUnits(item.quantityBasis.lineMinor);
+      } else {
+        item.total = Number((item.price * item.quantity).toFixed(2));
+      }
+    }
+    if (this.items?.some((item) => item.quantityBasis)) {
+      const subtotalMinor = this.items.reduce((sum, item) => sum +
+        (item.quantityBasis?.lineMinor ?? toMinorUnits(item.total, 'legacy line total')), 0);
+      safeMinorInteger(subtotalMinor, 'order subtotal');
+      if (toMinorUnits(this.pricing?.subtotal ?? 0, 'order subtotal') !== subtotalMinor) {
+        return next(new Error('Order subtotal does not match its exact line snapshots.'));
+      }
     }
   }
   const amounts = this.pricing

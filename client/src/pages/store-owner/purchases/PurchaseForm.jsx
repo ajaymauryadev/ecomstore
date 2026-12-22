@@ -1,7 +1,7 @@
 import { useIdempotentSubmission } from '../../../hooks/useIdempotentSubmission';
 import { useSavedViewState } from '../../../offline/useSavedViewState';
 import { useState, useCallback, useRef } from 'react';
-import { useNavigate, useParams, Link } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams, Link } from 'react-router-dom';
 import { Plus, Trash2, ArrowLeft, Search, Package, Truck } from 'lucide-react';
 import { useCreatePurchaseMutation, useGetPurchaseQuery, useRecordPurchasePaymentMutation } from '../../../features/purchases/purchaseApi';
 import { useGetSuppliersQuery } from '../../../features/suppliers/supplierApi';
@@ -32,9 +32,20 @@ const EMPTY_ITEM = {
   unit: '', quantity: '', purchasePrice: '', sellingPrice: '',
 };
 
+const purchaseLineTotal = (item) => {
+  const quantity = Number(item.quantity) || 0;
+  const price = Number(item.purchasePrice) || 0;
+  if (item.measurement) {
+    const factor = item.measurement.dimension === 'mass' ? 1000 : 1;
+    return Math.round(quantity * factor * Math.round(price * 100) /
+      item.measurement.rate.basisQuantityBase) / 100;
+  }
+  return quantity * price;
+};
+
 /* Product picker popover */
-function ProductPicker({ onSelect, searchInput }) {
-  const [search, setSearch] = useState('');
+function ProductPicker({ onSelect, searchInput, initialSearch = '' }) {
+  const [search, setSearch] = useState(initialSearch);
   const settledSearch = useDebouncedValue(search.trim());
   const { currentData, isFetching, isError, error, refetch } = useGetProductsQuery({ search: settledSearch, limit: 20, isActive: true });
   const products = (currentData?.data || []).filter((product) => matchesProduct(product, search));
@@ -137,8 +148,10 @@ function PurchaseDetail({ id }) {
                 <tr key={item._id}>
                   <td><span className="text-sm text-slate-200">{item.productName}</span></td>
                   <td><span className="text-xs text-slate-400">{item.variantName}</span></td>
-                  <td><span className="text-sm text-slate-300">{item.quantity} {item.unit}</span></td>
-                  <td><span className="text-sm text-slate-300">{formatCurrency(item.purchasePrice)}</span></td>
+                  <td><span className="text-sm text-slate-300">{item.quantityBasis?.dimension === 'mass' ? `${item.quantity / 1000} g`
+                    : item.quantityBasis?.dimension === 'volume' ? `${item.quantity} mL` : `${item.quantity} ${item.unit}`}</span></td>
+                  <td><span className="text-sm text-slate-300">{formatCurrency(item.purchasePrice)}{item.quantityBasis?.dimension === 'mass' ? '/kg'
+                    : item.quantityBasis?.dimension === 'volume' ? '/L' : ''}</span></td>
                   <td><span className="text-sm text-slate-300">{item.sellingPrice ? formatCurrency(item.sellingPrice) : '—'}</span></td>
                   <td><span className="text-sm font-semibold text-slate-100">{formatCurrency(item.totalCost)}</span></td>
                 </tr>
@@ -196,6 +209,7 @@ function PurchaseDetail({ id }) {
 /* ─── Main PurchaseForm ───────────────────────────────────── */
 export default function PurchaseForm() {
   const navigate = useNavigate();
+  const [route] = useSearchParams();
   const { id } = useParams(); // if id exists → view mode
   const [createPurchase, { isLoading }] = useCreatePurchaseMutation();
   const { submit: submitCreation, retryPending } = useIdempotentSubmission(createPurchase, 'purchase:create', { persist: true });
@@ -218,9 +232,7 @@ export default function PurchaseForm() {
   const suppliers = suppliersData?.data?.suppliers || [];
 
   const totalAmount = items.reduce((sum, item) => {
-    const qty = parseFloat(item.quantity) || 0;
-    const price = parseFloat(item.purchasePrice) || 0;
-    return sum + qty * price;
+    return sum + purchaseLineTotal(item);
   }, 0);
 
   const pendingAmount = totalAmount - (parseFloat(paidAmount) || 0);
@@ -234,14 +246,21 @@ export default function PurchaseForm() {
         productName: product.name,
         variantName: variant.name,
         unit: variant.unit,
-        quantity: 1,
+        quantity: variant.measurement ?
+          ((['kg', 'kilo', 'किलो'].includes(route.get('unit')) && variant.measurement.dimension === 'mass')
+            ? String(Number(route.get('qty')) * 1000) :
+            (['g', 'gram', 'ग्राम'].includes(route.get('unit')) && variant.measurement.dimension === 'mass') ||
+            (['ml'].includes(route.get('unit')) && variant.measurement.dimension === 'volume')
+              ? route.get('qty') : '') :
+          (['piece', 'packet'].includes(route.get('unit')) ? route.get('qty') : 1),
+        measurement: variant.measurement,
         purchasePrice: variant.purchasePrice ?? '',
-        sellingPrice: variant.retailPrice || '',
+        sellingPrice: variant.measurement ? '' : variant.retailPrice || '',
       };
       return updated;
     });
     setPickerIndex(null);
-  }, [pickerIndex, setItems]);
+  }, [pickerIndex, setItems, route]);
 
   const updateItem = (idx, field, value) => {
     setItems((prev) => {
@@ -258,9 +277,15 @@ export default function PurchaseForm() {
     if (isLoading) return;
     if (!retryPending && !items.some((i) => i.productId)) return toast.error('Add at least one product');
     const validItems = items.filter((i) => i.productId);
-    if (validItems.some((i) => !Number.isInteger(Number(i.quantity)) || Number(i.quantity) < 1
-      || i.purchasePrice === '' || !Number.isFinite(Number(i.purchasePrice)) || Number(i.purchasePrice) < 0)) {
-      return toast.error('Enter a whole-number quantity and purchase price for every selected item.');
+    if (validItems.some((i) => {
+      const quantityBase = Number(i.quantity) * (i.measurement?.dimension === 'mass' ? 1000 : 1);
+      return !Number.isSafeInteger(quantityBase) || quantityBase < 1 ||
+        (i.measurement && quantityBase % i.measurement.incrementBase !== 0) ||
+        (!i.measurement && quantityBase > 1_000_000) ||
+        i.purchasePrice === '' || !Number.isSafeInteger(Math.round(Number(i.purchasePrice) * 100)) ||
+        Number(i.purchasePrice) <= 0 || Math.abs(Number(i.purchasePrice) * 100 - Math.round(Number(i.purchasePrice) * 100)) > 0.000001;
+    })) {
+      return toast.error('Enter an exact quantity in the configured increment and a positive purchase rate.');
     }
     if (!Number.isFinite(Number(paidAmount)) || Number(paidAmount) < 0 || Number(paidAmount) > totalAmount) {
       return toast.error('Amount paid must be between zero and the purchase total.');
@@ -271,8 +296,12 @@ export default function PurchaseForm() {
         supplierId: supplierId || undefined,
         supplierName: !supplierId ? supplierName : undefined,
         invoiceNumber, purchaseDate, vehicleType, vehicleNumber,
-        items: validItems.map((i) => ({
-          ...i,
+        items: validItems.map((i) => i.measurement ? ({
+          productId: i.productId, variantId: i.variantId,
+          quantityBase: Number(i.quantity) * (i.measurement.dimension === 'mass' ? 1000 : 1),
+          purchaseRateMinor: Math.round(Number(i.purchasePrice) * 100),
+        }) : ({
+          productId: i.productId, variantId: i.variantId,
           quantity: parseFloat(i.quantity),
           purchasePrice: parseFloat(i.purchasePrice),
           sellingPrice: i.sellingPrice ? parseFloat(i.sellingPrice) : undefined,
@@ -429,11 +458,11 @@ export default function PurchaseForm() {
               {item.productId && (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                   <div>
-                    <label className="text-xs text-slate-400 block mb-1">Quantity ({item.unit})</label>
+                    <label className="text-xs text-slate-400 block mb-1">Quantity ({item.measurement?.dimension === 'mass' ? 'grams' : item.measurement?.dimension === 'volume' ? 'mL' : item.unit})</label>
                     <input
                       type="number"
                       min="1"
-                      step="1"
+                      step={item.measurement?.dimension === 'mass' ? '0.001' : '1'}
                       inputMode="numeric"
                       value={item.quantity}
                       onChange={(e) => updateItem(idx, 'quantity', e.target.value)}
@@ -442,7 +471,7 @@ export default function PurchaseForm() {
                     />
                   </div>
                   <div>
-                    <label className="text-xs text-slate-400 block mb-1">Purchase Price (₹)</label>
+                    <label className="text-xs text-slate-400 block mb-1">{item.measurement ? `Purchase rate (₹/${item.measurement.dimension === 'mass' ? 'kg' : 'L'})` : 'Purchase Price (₹)'}</label>
                     <input
                       type="number"
                       min="0"
@@ -453,7 +482,7 @@ export default function PurchaseForm() {
                       className="input w-full text-sm"
                     />
                   </div>
-                  <div>
+                  {!item.measurement && <div>
                     <label className="text-xs text-slate-400 block mb-1">Selling Price (₹)</label>
                     <input
                       type="number"
@@ -464,11 +493,11 @@ export default function PurchaseForm() {
                       placeholder="optional"
                       className="input w-full text-sm"
                     />
-                  </div>
+                  </div>}
                   <div className="flex flex-col justify-end pb-0.5">
                     <label className="text-xs text-slate-400 block mb-1">Line Total</label>
                     <p className="text-sm font-bold text-gold-400 px-2">
-                      {formatCurrency((parseFloat(item.quantity) || 0) * (parseFloat(item.purchasePrice) || 0))}
+                      {formatCurrency(purchaseLineTotal(item))}
                     </p>
                   </div>
                 </div>
@@ -539,7 +568,7 @@ export default function PurchaseForm() {
         initialFocusRef={productSearchInput}
         size="sm"
       >
-        <ProductPicker onSelect={handleSelectProduct} searchInput={productSearchInput} />
+        <ProductPicker onSelect={handleSelectProduct} searchInput={productSearchInput} initialSearch={route.get('product') || ''} />
       </Modal>
     </div>
   );

@@ -7,9 +7,22 @@ import { notifyAdmin } from '../services/notification.service.js';
 import { logAudit } from '../services/audit.service.js';
 import { submitMutation } from '../services/mutationSubmission.service.js';
 import { assertPositiveInteger } from '../utils/money.js';
+import { assertLegacyCountVariant, assertLegacyQuantityRequest, MAX_BASE_QUANTITY,
+  safeBaseInteger } from '../utils/measurement.js';
 import { escapeRegex, parsePagination } from '../utils/query.js';
 import { inventoryStockExpression } from '../utils/inventoryQuery.js';
 import { PERMISSIONS } from '../constants/permissions.js';
+
+const stockDimension = { $ifNull: ['$variants.measurement.dimension', 'count'] };
+const measured = { $ne: ['$variants.measurement.version', null] };
+const inventoryValue = (kind) => ({ $cond: [measured,
+  { $divide: [{ $multiply: ['$variants.stock', `$variants.measurement.rate.${kind}Minor`] },
+    { $multiply: ['$variants.measurement.rate.basisQuantityBase', 100] }] },
+  { $multiply: ['$variants.stock', `$variants.${kind === 'retail' ? 'retailPrice' : 'purchasePrice'}`] },
+] });
+const stockOfDimension = (dimension) => ({ $cond: [{ $eq: [stockDimension, dimension] }, '$variants.stock', 0] });
+const missingCost = { $cond: [{ $and: [{ $gt: ['$variants.stock', 0] },
+  { $eq: [{ $cond: [measured, '$variants.measurement.rate.purchaseMinor', '$variants.purchasePrice'] }, null] }] }, 1, 0] };
 
 /* ─── Inventory dashboard ─────────────────────────── */
 export const getInventoryDashboard = async (req, res, next) => {
@@ -26,15 +39,12 @@ export const getInventoryDashboard = async (req, res, next) => {
           _id: null,
           totalProducts: { $addToSet: '$_id' },
           totalVariants: { $sum: 1 },
-          totalStockUnits: { $sum: '$variants.stock' },
-          totalStockValue: {
-            $sum: {
-              $multiply: ['$variants.stock', { $ifNull: ['$variants.purchasePrice', '$variants.retailPrice'] }],
-            },
-          },
-          totalRetailValue: {
-            $sum: { $multiply: ['$variants.stock', '$variants.retailPrice'] },
-          },
+          totalStockUnits: { $sum: stockOfDimension('count') },
+          totalStockMassBase: { $sum: stockOfDimension('mass') },
+          totalStockVolumeBase: { $sum: stockOfDimension('volume') },
+          knownStockValue: { $sum: inventoryValue('purchase') },
+          unknownCostVariants: { $sum: missingCost },
+          totalRetailValue: { $sum: inventoryValue('retail') },
           outOfStockCount: { $sum: { $cond: [{ $lte: ['$variants.stock', 0] }, 1, 0] } },
           lowStockCount: {
             $sum: {
@@ -57,11 +67,17 @@ export const getInventoryDashboard = async (req, res, next) => {
           totalProducts: { $size: '$totalProducts' },
           totalVariants: 1,
           totalStockUnits: 1,
-          totalStockValue: { $round: ['$totalStockValue', 2] },
+          totalStockMassBase: 1,
+          totalStockVolumeBase: 1,
+          knownStockValue: { $round: ['$knownStockValue', 2] },
+          unknownCostVariants: 1,
+          totalStockValue: { $cond: [{ $gt: ['$unknownCostVariants', 0] }, null,
+            { $round: ['$knownStockValue', 2] }] },
           totalRetailValue: { $round: ['$totalRetailValue', 2] },
           outOfStockCount: 1,
           lowStockCount: 1,
-          potentialProfit: { $round: [{ $subtract: ['$totalRetailValue', '$totalStockValue'] }, 2] },
+          potentialProfit: { $cond: [{ $gt: ['$unknownCostVariants', 0] }, null,
+            { $round: [{ $subtract: ['$totalRetailValue', '$knownStockValue'] }, 2] }] },
         },
       },
     ]);
@@ -154,12 +170,16 @@ export const getLowStockProducts = async (req, res, next) => {
 export const adjustStock = async (req, res, next) => {
   try {
     const { productId, variantId, adjustmentType, quantity, reason, note } = req.body;
+    if (req.body.quantityBase == null) assertLegacyQuantityRequest(req.body);
     if (!mongoose.isValidObjectId(productId) || !mongoose.isValidObjectId(variantId)) {
       throw new AppError('A valid product and variant are required.', 400);
     }
     if (!ADJUSTMENT_REASONS.includes(reason)) throw new AppError('Invalid adjustment reason.', 400);
     if (!['add', 'remove'].includes(adjustmentType)) throw new AppError('Invalid adjustment type.', 400);
-    const qty = assertPositiveInteger(quantity, 'quantity', 1_000_000);
+    const measuredRequest = req.body.quantityBase != null;
+    const qty = measuredRequest ? safeBaseInteger(req.body.quantityBase, 'quantityBase')
+      : assertPositiveInteger(quantity, 'quantity', 1_000_000);
+    if (measuredRequest && quantity != null) throw new AppError('Choose canonical or count quantity.', 400);
 
     let details;
     const { record: result, replayed } = await submitMutation({ req, Model: StockLedger }, async (session) => {
@@ -168,8 +188,16 @@ export const adjustStock = async (req, res, next) => {
       }).session(session);
       const variant = product?.variants.id(variantId);
       if (!variant) throw new AppError('Product variant not found.', 404);
+      if (measuredRequest) {
+        if (!variant.measurement || qty % variant.measurement.incrementBase) {
+          throw new AppError('Measured stock adjustment has an invalid dimension or increment.', 400);
+        }
+      } else assertLegacyCountVariant(variant);
       const balanceBefore = variant.stock;
       const quantityChange = adjustmentType === 'add' ? qty : -qty;
+      if (!Number.isSafeInteger(balanceBefore + quantityChange) || balanceBefore + quantityChange > MAX_BASE_QUANTITY) {
+        throw new AppError('Adjusted stock exceeds the supported range.', 400);
+      }
       const filter = { _id: productId, tenantId: req.tenantId, 'variants._id': variantId };
       if (adjustmentType === 'remove') {
         filter.variants = { $elemMatch: { _id: variantId, stock: { $gte: qty } } };
@@ -186,6 +214,8 @@ export const adjustStock = async (req, res, next) => {
         productId,
         variantId,
         movementType: adjustmentType === 'add' ? 'ADJUSTMENT_ADD' : 'ADJUSTMENT_REMOVE',
+        ...(measuredRequest && { quantityBasis: { version: 2,
+          dimension: variant.measurement.dimension, baseUnit: variant.measurement.baseUnit } }),
         quantityChange,
         balanceBefore,
         balanceAfter,
@@ -212,7 +242,7 @@ export const adjustStock = async (req, res, next) => {
         action: 'stock_adjusted',
         user: req.user,
         resource: { type: 'Product', id: details.productId, label: `${details.productName} (${details.variantName})` },
-        description: `${adjustmentType} ${qty} units - ${reason}`,
+        description: `${adjustmentType} ${qty} ${measuredRequest ? variant.measurement.baseUnit : 'units'} - ${reason}`,
         req, session,
       });
       return ledger;
@@ -300,17 +330,12 @@ export const getStockValueReport = async (req, res, next) => {
           _id: '$categoryId',
           categoryName: { $first: '$category.name' },
           categoryEmoji: { $first: '$category.emoji' },
-          totalStockValue: {
-            $sum: {
-              $multiply: [
-                '$variants.stock',
-                { $ifNull: ['$variants.purchasePrice', '$variants.retailPrice'] },
-              ],
-            },
-          },
-          totalRetailValue: {
-            $sum: { $multiply: ['$variants.stock', '$variants.retailPrice'] },
-          },
+          totalStockUnits: { $sum: stockOfDimension('count') },
+          totalStockMassBase: { $sum: stockOfDimension('mass') },
+          totalStockVolumeBase: { $sum: stockOfDimension('volume') },
+          knownStockValue: { $sum: inventoryValue('purchase') },
+          unknownCostVariants: { $sum: missingCost },
+          totalRetailValue: { $sum: inventoryValue('retail') },
           productCount: { $addToSet: '$_id' },
           variantCount: { $sum: 1 },
         },
@@ -319,11 +344,16 @@ export const getStockValueReport = async (req, res, next) => {
         $project: {
           categoryName: 1,
           categoryEmoji: 1,
-          totalStockValue: { $round: ['$totalStockValue', 2] },
+          totalStockUnits: 1,
+          totalStockMassBase: 1,
+          totalStockVolumeBase: 1,
+          knownStockValue: { $round: ['$knownStockValue', 2] },
+          unknownCostVariants: 1,
+          totalStockValue: { $cond: [{ $gt: ['$unknownCostVariants', 0] }, null,
+            { $round: ['$knownStockValue', 2] }] },
           totalRetailValue: { $round: ['$totalRetailValue', 2] },
-          potentialProfit: {
-            $round: [{ $subtract: ['$totalRetailValue', '$totalStockValue'] }, 2],
-          },
+          potentialProfit: { $cond: [{ $gt: ['$unknownCostVariants', 0] }, null,
+            { $round: [{ $subtract: ['$totalRetailValue', '$knownStockValue'] }, 2] }] },
           productCount: { $size: '$productCount' },
           variantCount: 1,
         },

@@ -55,7 +55,7 @@ export const getStorefrontProducts = asyncHandler(async (req, res, next) => {
     tenantId: store._id,
     isActive: true,
     isOnline: true,
-    variants: { $elemMatch: { isActive: true } },
+    variants: { $elemMatch: { isActive: true, measurement: { $exists: false } } },
   };
 
   if (req.query.search) {
@@ -104,7 +104,9 @@ export const getStorefrontProducts = asyncHandler(async (req, res, next) => {
   const productQuery = priceSort ? Product.aggregate([
     { $match: filter },
     { $addFields: { _catalogVariant: { $let: {
-      vars: { active: { $filter: { input: '$variants', as: 'variant', cond: { $eq: ['$$variant.isActive', true] } } } },
+      vars: { active: { $filter: { input: '$variants', as: 'variant', cond: { $and: [
+        { $eq: ['$$variant.isActive', true] }, { $eq: [{ $ifNull: ['$$variant.measurement', null] }, null] },
+      ] } } } },
       in: { $ifNull: [
         { $arrayElemAt: [{ $filter: { input: '$$active', as: 'variant', cond: { $gt: ['$$variant.stock', 0] } } }, 0] },
         { $arrayElemAt: ['$$active', 0] },
@@ -135,6 +137,7 @@ export const getStorefrontProduct = asyncHandler(async (req, res, next) => {
     tenantId: store._id,
     isActive: true,
     isOnline: true,
+    variants: { $elemMatch: { isActive: true, measurement: { $exists: false } } },
   }).populate('categoryId', 'name emoji').select('-tenantId');
 
   if (!product) return next(new AppError('Product not found.', 404));
@@ -145,6 +148,7 @@ export const getStorefrontProduct = asyncHandler(async (req, res, next) => {
     _id: { $ne: product._id },
     isActive: true,
     isOnline: true,
+    variants: { $elemMatch: { isActive: true, measurement: { $exists: false } } },
   }).limit(8).select('name images variants brand categoryId isFeatured').lean({ virtuals: true });
 
   sendSuccess(res, { product: publicProduct(product), related: related.map(publicProduct) });
@@ -166,7 +170,7 @@ export const getCartProducts = asyncHandler(async (req, res, next) => {
       _id,
       name,
       mainImage,
-      variants: variants.filter((variant) => variant.isActive).map((variant) => ({
+      variants: variants.filter((variant) => variant.isActive && !variant.measurement).map((variant) => ({
         _id: variant._id,
         name: variant.name,
         unit: variant.unit,

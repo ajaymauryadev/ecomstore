@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import User from '../models/User.js';
 import { claimStoreSlug, requireNewStoreSlug, publicStorePath } from '../services/storeSlug.service.js';
 import { customerProfile, hasCustomerStore, scopedCustomer } from '../services/customerProfile.service.js';
@@ -146,6 +147,12 @@ export const refreshToken = asyncHandler(async (req, res, next) => {
     return next(new AppError('Invalid or expired refresh token.', 401));
   }
 
+  // Leave the cookie intact while the driver reconnects. A buffered session
+  // would otherwise tie up the login screen for the full connection timeout.
+  const unavailable = () => res.set('Retry-After', '2').status(503).json({
+    success: false, message: 'Session service temporarily unavailable.', retryAt: Date.now() + 2000,
+  });
+  if (mongoose.connection.readyState !== 1) return unavailable();
   const hashed = hashToken(raw);
   const result = await runInTransaction(async (session) => {
     const now = new Date();
@@ -220,7 +227,14 @@ export const refreshToken = asyncHandler(async (req, res, next) => {
     const profile = user.role === 'customer' && store
       ? await customerProfile(user, store._id, { create: true, session }) : null;
     return { user, store, profile, rememberMe, ...tokens };
+  }).catch(error => {
+    if (error instanceof mongoose.mongo.MongoNetworkError ||
+        error instanceof mongoose.mongo.MongoServerSelectionError ||
+        error.name === 'MongooseError' && /^Connection operation buffering timed out/.test(error.message))
+      return null;
+    throw error;
   });
+  if (!result) return unavailable();
 
   if (result.failure) {
     if (result.revokedSessionId) disconnectSessionSockets(decoded.userId, result.revokedSessionId);

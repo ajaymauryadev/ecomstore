@@ -5,6 +5,7 @@ import { hasPermission, PERMISSIONS } from '../../constants/permissions';
 import WorkspaceFrame from './WorkspaceFrame';
 import NotificationBell from './NotificationBell';
 import { OWNER_NAV_SECTIONS } from './StoreOwnerLayout';
+import ShopAssistant from './ShopAssistant';
 
 export const STAFF_NAV = [
   { label: 'Dashboard', icon: LayoutDashboard, to: ROUTES.STAFF.DASHBOARD, permission: PERMISSIONS.DASHBOARD_VIEW },
@@ -33,6 +34,6 @@ export default function StaffLayout() {
   return (
     <WorkspaceFrame sections={sections} accordionNavigation staffTabs mobileItems={items}
       user={user} store={store} logout={logout} isLoggingOut={isLoggingOut}
-      notifications={<NotificationBell />} />
+      notifications={<NotificationBell />} headerActions={<ShopAssistant />} />
   );
 }

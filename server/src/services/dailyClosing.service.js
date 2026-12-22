@@ -123,6 +123,16 @@ export async function computeClosingSummary(tenantId, { start, end }, session, m
     .select('pricing.grandTotal receivedAmount orderNumber customerInfo.name createdAt').session(session).lean() : [];
   const creditMinor = creditOrders.reduce((sum, order) => sum + Math.max(0,
     toMinorUnits(order.pricing.grandTotal) - toMinorUnits(order.receivedAmount ?? 0)), 0);
+  const counterPendingOrders = await Order.find({ ...placed, orderType: 'counter', udharCustomerId: null,
+    'settlement.version': { $exists: true } }).select('settlement.pending pricing.grandTotal receivedAmount').session(session).lean();
+  const counterPendingMinor = counterPendingOrders.reduce((sum, order) => sum + Math.max(0,
+    toMinorUnits(order.pricing.grandTotal) - toMinorUnits(order.receivedAmount ?? 0)), 0);
+  const counterRecordedMinor = counterPendingOrders.reduce((sum, order) => sum + toMinorUnits(order.pricing.grandTotal), 0);
+  const settledReceipts = await Order.find({ tenantId, orderType: 'counter', udharCustomerId: null,
+    'settlement.version': { $exists: true },
+    'checkoutPayments.paidAt': range }).select('checkoutPayments').session(session).lean();
+  const settledReceiptMinor = settledReceipts.reduce((sum, order) => sum + order.checkoutPayments.reduce((part, payment) =>
+    part + (withinDay(payment.paidAt, start, end) ? toMinorUnits(payment.amount) : 0), 0), 0);
   if (detail?.types.includes('creditSales')) for (const order of creditOrders) {
     add('creditSales', 'credit', Math.max(0, toMinorUnits(order.pricing.grandTotal) - toMinorUnits(order.receivedAmount ?? 0)) / 100,
       { id: order._id, reference: order.orderNumber, party: order.customerInfo?.name, date: order.createdAt });
@@ -209,7 +219,8 @@ export async function computeClosingSummary(tenantId, { start, end }, session, m
       upiSales: movements.upi.sales,
       onlineSales: fromMinorUnits(totals.bank.sales + totals.other.sales),
       creditSales: fromMinorUnits(creditMinor),
-      totalSales: fromMinorUnits(sum('sales') + creditMinor),
+      counterPendingSales: fromMinorUnits(counterPendingMinor),
+      totalSales: fromMinorUnits(sum('sales') - settledReceiptMinor + creditMinor + counterRecordedMinor),
       ordersCount,
       returnsTotal: fromMinorUnits(returnsMinor),
       supplierPayments: fromMinorUnits(sum('supplierPayments')),

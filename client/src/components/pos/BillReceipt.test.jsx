@@ -18,6 +18,15 @@ test('prints saved totals and a store-local date without recomputing the bill or
   expect(screen.getByText('Paid', { exact: true })).toBeInTheDocument();
 });
 
+test('renders saved bill amounts with Hindi and Hinglish receipt labels', () => {
+  const { rerender } = render(<ReceiptContent order={order} language="hi" />);
+  expect(screen.getByText('बिक्री रसीद')).toBeInTheDocument();
+  expect(screen.getByLabelText('Bill totals')).toHaveTextContent('₹199.00');
+  rerender(<ReceiptContent order={order} language="hinglish" />);
+  expect(screen.getByText('BIKRI RECEIPT')).toBeInTheDocument();
+  expect(screen.getByLabelText('Bill totals')).toHaveTextContent('₹199.00');
+});
+
 test('shows a credit purchase clearly and safely renders customer-provided text', () => {
   render(<ReceiptContent order={{ ...order, paymentMethod: 'credit', paymentStatus: 'pending', customerInfo: { name: '<script>alert(1)</script>' } }} store={{ name: 'Kirana' }} paper="thermal" />);
   expect(screen.getByRole('region', { name: 'Payment pending' })).toHaveTextContent('PAYMENT PENDING / उधार बाकी');
@@ -25,6 +34,15 @@ test('shows a credit purchase clearly and safely renders customer-provided text'
   expect(screen.getByText('<script>alert(1)</script>')).toBeInTheDocument();
   expect(document.querySelector('script')).toBeNull();
   expect(screen.getByText(/Refer to the account ledger/)).toBeInTheDocument();
+});
+
+test('labels an unpaid handed-over counter sale without inventing cash or Udhar', () => {
+  render(<ReceiptContent order={{ ...order, paymentStatus: 'pending', receivedAmount: 0,
+    settlement: { pending: 199, collected: 0 }, checkoutPayments: [] }} />);
+  expect(screen.getByRole('region', { name: 'Payment pending' })).toHaveTextContent('भुगतान बाकी');
+  expect(screen.getByText('Payment: Counter settlement pending')).toBeInTheDocument();
+  expect(screen.queryByText('Cash received')).toBeNull();
+  expect(screen.queryByText('Added to Udhar')).toBeNull();
 });
 
 test('makes the unpaid balance clear for a split cash, UPI and Udhar bill', () => {

@@ -6,6 +6,7 @@ import CustomerProfile from '../models/CustomerProfile.js';
 import Category from '../models/Category.js';
 import Product from '../models/Product.js';
 import Order from '../models/Order.js';
+import CounterBill from '../models/CounterBill.js';
 import Supplier from '../models/Supplier.js';
 import PurchaseEntry from '../models/PurchaseEntry.js';
 import StockLedger from '../models/StockLedger.js';
@@ -22,6 +23,8 @@ import CouponUsage from '../models/CouponUsage.js';
 import Offer from '../models/Offer.js';
 import Notification from '../models/Notification.js';
 import AuditLog from '../models/AuditLog.js';
+import AssistantBudget from '../models/AssistantBudget.js';
+import AssistantRequest from '../models/AssistantRequest.js';
 
 export const collections = {
   plans: Plan,
@@ -30,6 +33,7 @@ export const collections = {
   categories: Category,
   products: Product,
   orders: Order,
+  counterBills: CounterBill,
   suppliers: Supplier,
   purchases: PurchaseEntry,
   stockLedger: StockLedger,
@@ -46,6 +50,8 @@ export const collections = {
   offers: Offer,
   notifications: Notification,
   auditLogs: AuditLog,
+  assistantBudgets: AssistantBudget,
+  assistantRequests: AssistantRequest,
 };
 
 export const archiveModels = { store: Store, ...collections };

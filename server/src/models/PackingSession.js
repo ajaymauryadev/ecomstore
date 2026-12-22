@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { actorSnapshotSchema } from './ActorSnapshot.js';
+import { stockBasisSchema } from './QuantityBasis.js';
 
 export const PACKING_SESSION_STATUSES = ['in_progress', 'completed', 'verified', 'rejected'];
 
@@ -34,6 +35,7 @@ const packingItemSchema = new mongoose.Schema({
     min: 1,
     validate: { validator: Number.isSafeInteger, message: 'Required quantity must be a whole number' },
   },
+  quantityBasis: { type: stockBasisSchema, default: undefined },
   pickedQty: {
     type: Number,
     default: 0,

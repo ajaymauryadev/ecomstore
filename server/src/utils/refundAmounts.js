@@ -19,15 +19,19 @@ function allocate(amount, weights) {
 
 export const fulfilledQuantity = (item) => item.fulfilledQty ?? item.quantity;
 
+const fulfilledLineMinor = (item) => item.quantityBasis?.version === 2
+  ? Number(BigInt(item.quantityBasis.lineMinor) * BigInt(fulfilledQuantity(item)) / BigInt(item.quantity))
+  : toMinorUnits(item.price) * fulfilledQuantity(item);
+
 export function fulfilledDiscountMinor(order) {
   const eligibleSubtotal = sum(order.items.map((item) =>
-    item.couponEligible === false ? 0 : toMinorUnits(item.price) * fulfilledQuantity(item)));
+    item.couponEligible === false ? 0 : fulfilledLineMinor(item)));
   return Math.min(toMinorUnits(order.pricing.couponDiscount ?? 0), eligibleSubtotal);
 }
 
 export function buildRefundLines(order) {
   const quantities = order.items.map(fulfilledQuantity);
-  const selling = order.items.map((item, index) => toMinorUnits(item.price) * quantities[index]);
+  const selling = order.items.map(fulfilledLineMinor);
   const discount = fulfilledDiscountMinor(order);
   const isBillDiscount = order.orderType === 'counter' && !order.couponId && !order.couponCode;
   const discounts = allocate(discount, selling.map((value, index) =>
@@ -36,7 +40,8 @@ export function buildRefundLines(order) {
   const taxes = allocate(toMinorUnits(order.pricing.tax ?? 0), net);
   return order.items.map((item, index) => ({
     quantity: quantities[index],
-    itemDiscountMinor: Math.max(0, toMinorUnits(item.mrp ?? item.price) - toMinorUnits(item.price)) * quantities[index],
+    itemDiscountMinor: item.quantityBasis?.version === 2 ? 0
+      : Math.max(0, toMinorUnits(item.mrp ?? item.price) - toMinorUnits(item.price)) * quantities[index],
     billDiscountMinor: isBillDiscount ? discounts[index] : 0,
     couponDiscountMinor: isBillDiscount ? 0 : discounts[index],
     taxMinor: taxes[index],

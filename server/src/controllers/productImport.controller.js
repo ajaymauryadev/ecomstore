@@ -43,7 +43,9 @@ export const importProducts = asyncHandler(async (req, res) => {
       });
     }
     if (errors.length) throw new AppError('Resolve duplicates before importing. No products were saved.', 409, errors);
-    const summary = { productCount: products.length, variantCount: rowCount, preview: products.slice(0, 20).map((product) => ({ name: product.name, brand: product.brand, variantCount: product.variants.length })) };
+    const summary = { productCount: products.length, variantCount: rowCount, preview: products.slice(0, 20).map((product) => ({ name: product.name, brand: product.brand, variantCount: product.variants.length,
+      variants: product.variants.map((variant) => ({ name: variant.name, dimension: variant.measurement?.dimension || 'count', stock: variant.stock,
+        price: variant.retailPrice, basisQuantityBase: variant.measurement?.rate.basisQuantityBase })) })) };
     if (req.body.preview === 'true') return summary;
     const created = await Product.create(products.map(({ rows, ...product }) => product), { session, ordered: true });
     const ledger = created.flatMap((product) => product.variants.filter((variant) => variant.stock > 0).map((variant) => ({

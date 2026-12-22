@@ -11,10 +11,10 @@ import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 import toast from 'react-hot-toast';
 
-export default function ReceivePaymentModal({ customer, bill, onClose, onSaved }) {
+export default function ReceivePaymentModal({ customer, bill, initialAmount = '', onClose, onSaved }) {
   const { user, store } = useAuth();
   const timeZone = resolveStoreTimeZone(store?.settings?.timezone);
-  const [form, setForm] = useState({ amount: '', method: 'cash', description: '', date: accountingDate(undefined, resolveStoreTimeZone(store?.settings?.timezone)), orderId: bill?._id || '' });
+  const [form, setForm] = useState({ amount: String(initialAmount), method: 'cash', description: '', date: accountingDate(undefined, resolveStoreTimeZone(store?.settings?.timezone)), orderId: bill?._id || '' });
   const [failure, setFailure] = useState('');
   const paging = useCursorPages(customer._id);
   const [selectedBill, setSelectedBill] = useState(bill || null);

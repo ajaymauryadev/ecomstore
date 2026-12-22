@@ -3,7 +3,7 @@ import unzipper from 'unzipper';
 import Product, { UNIT_VALUES } from '../models/Product.js';
 import { AppError } from '../utils/AppError.js';
 
-export const PRODUCT_COLUMNS = ['name', 'brand', 'category', 'description', 'variant', 'unit', 'retailPrice', 'purchasePrice', 'wholesalePrice', 'offerPrice', 'stock', 'lowStockLimit', 'sku', 'barcode', 'isOnline', 'isActive'];
+export const PRODUCT_COLUMNS = ['name', 'brand', 'aliases', 'category', 'description', 'variant', 'unit', 'retailPrice', 'purchasePrice', 'wholesalePrice', 'offerPrice', 'stock', 'lowStockLimit', 'sku', 'barcode', 'isOnline', 'isActive', 'dimension', 'incrementBase', 'basisQuantityBase'];
 const key = (value) => String(value ?? '').trim().toLowerCase();
 export const productImportKey = (name, brand) => JSON.stringify([key(name), key(brand)]);
 
@@ -16,7 +16,7 @@ export async function productSample() {
   sheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
   sheet.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF243247' } };
   sheet.views = [{ state: 'frozen', ySplit: 1 }];
-  sheet.autoFilter = { from: 'A1', to: 'P1' };
+  sheet.autoFilter = { from: 'A1', to: 'T1' };
   ['sku', 'barcode'].forEach((column) => { sheet.getColumn(column).numFmt = '@'; });
   const instructions = workbook.addWorksheet('Instructions');
   instructions.getColumn(1).width = 110;
@@ -24,6 +24,9 @@ export async function productSample() {
     'Replace the example rows in Products before importing. Only .xlsx files are supported (2 MB, 500 variant rows maximum).',
     'Required columns: name, variant, retailPrice. One row per variant; matching name and brand group variants into one new product.',
     'Repeat the same brand, category, description, isOnline and isActive for each variant of a product.',
+    'aliases: optional alternative product names separated by commas; repeat the same aliases on each variant row.',
+    'dimension: leave blank for counted packs; use mass or volume for loose stock. For loose stock, enter incrementBase and basisQuantityBase in mg or mL. A kg is 1000000 mg; a liter is 1000 mL.',
+    'Measured stock must start at 0. Receive actual quantity and cost through Inventory or Purchase after importing. Prices are rupees per basisQuantityBase.',
     'Imports create new products only. Existing products or duplicate SKU/barcodes are rejected; no rows are saved if any row is invalid.',
     'category: exact existing category name in your store, or leave blank. Ambiguous category names must be renamed first.',
     'stock and lowStockLimit: whole numbers from 0 to 1000000. Defaults: stock 0, lowStockLimit 5.',
@@ -87,18 +90,32 @@ export async function parseProductSpreadsheet(buffer, { tenantId, categories = [
       if (categoryName && matches.length !== 1) throw new Error('category: use a unique existing category name in your store.');
       const product = {
         tenantId, name: text('name', 200, true), brand: text('brand', 100), description: text('description', 1000),
+        aliases: text('aliases', 1200).split(',').map((alias) => alias.trim()).filter(Boolean),
         categoryId: categoryName ? matches[0]._id : null, isOnline: boolean('isOnline'), isActive: boolean('isActive'),
       };
+      if (product.aliases.length > 20 || product.aliases.some((alias) => alias.length > 80)) throw new Error('aliases: use at most 20 names of 80 characters each.');
       const variant = {
         name: text('variant', 80, true), unit: values.unit || 'piece', retailPrice: number('retailPrice', undefined, false, true),
         purchasePrice: number('purchasePrice', null), wholesalePrice: number('wholesalePrice', null, false, true), offerPrice: number('offerPrice', null, false, true),
         stock: number('stock', 0, true), lowStockLimit: number('lowStockLimit', 5, true), sku: text('sku', 100), barcode: text('barcode', 100),
       };
       if (!UNIT_VALUES.includes(variant.unit)) throw new Error('unit: use a unit from the Instructions sheet.');
+      const dimension = key(values.dimension);
+      if (dimension && !['mass', 'volume'].includes(dimension)) throw new Error('dimension: use mass or volume.');
+      if (dimension) {
+        const incrementBase = number('incrementBase', undefined, true, true);
+        const basisQuantityBase = number('basisQuantityBase', undefined, true, true);
+        if (variant.stock !== 0) throw new Error('Measured stock must start at zero; receive stock through Inventory or Purchase.');
+        variant.measurement = { version: 1, dimension, baseUnit: dimension === 'mass' ? 'mg' : 'mL', incrementBase,
+          rate: { basisQuantityBase, retailMinor: Math.round(variant.retailPrice * 100),
+            wholesaleMinor: variant.wholesalePrice == null ? null : Math.round(variant.wholesalePrice * 100),
+            offerMinor: variant.offerPrice == null ? null : Math.round(variant.offerPrice * 100),
+            purchaseMinor: variant.purchasePrice == null ? null : Math.round(variant.purchasePrice * 100) } };
+      } else if (values.incrementBase || values.basisQuantityBase) throw new Error('dimension is required for measurement fields.');
       if ([variant.wholesalePrice, variant.offerPrice].some((value) => value != null && value > variant.retailPrice)) throw new Error('Offer and wholesale prices cannot exceed retail price.');
       const groupKey = productImportKey(product.name, product.brand);
       const group = groups.get(groupKey) || { ...product, variants: [], rows: [] };
-      if (['description', 'categoryId', 'isOnline', 'isActive'].some((field) => String(group[field]) !== String(product[field]))) throw new Error('Product details must match across all its variants.');
+      if (['description', 'categoryId', 'isOnline', 'isActive', 'aliases'].some((field) => String(group[field]) !== String(product[field]))) throw new Error('Product details must match across all its variants.');
       if (group.variants.length >= 100 || group.variants.some((entry) => key(entry.name) === key(variant.name))) throw new Error('Each product needs unique variant names and at most 100 variants.');
       for (const field of ['sku', 'barcode']) {
         if (variant[field] && identifiers[field].has(key(variant[field]))) throw new Error(`Duplicate ${field} in workbook.`);

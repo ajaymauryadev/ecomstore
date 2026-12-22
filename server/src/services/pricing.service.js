@@ -1,9 +1,11 @@
 import { AppError } from '../utils/AppError.js';
 import { fromMinorUnits, percentOf, toMinorUnits } from '../utils/money.js';
+import { assertLegacyCountVariant } from '../utils/measurement.js';
 
 // Variant offerPrice is an approved unit price. Managed Offer documents do not
 // have a billing contract and must never enter this calculation.
 export function variantSellingPrice(variant, { wholesale = false } = {}) {
+  assertLegacyCountVariant(variant);
   const mrpMinor = toMinorUnits(variant.retailPrice, 'retail price', { allowZero: false });
   const useWholesale = wholesale && variant.wholesalePrice != null;
   const value = useWholesale

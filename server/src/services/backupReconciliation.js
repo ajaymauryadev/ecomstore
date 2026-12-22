@@ -13,12 +13,24 @@ export function reconcileBackup(data) {
   const entries = data.udharEntries.map(decodeDocument).sort(lastByDate);
   const discrepancies = [];
   const orderIds = new Set(orders.map((order) => String(order._id)));
+  const bills = (data.counterBills ?? []).map(decodeDocument);
+  const billIds = new Set();
+  for (const bill of bills) {
+    if (billIds.has(String(bill._id)) || (bill.status === 'finalized' && !orderIds.has(String(bill.orderId)))) {
+      discrepancies.push({ type: 'counter-bill-order-link', id: String(bill._id) });
+    }
+    billIds.add(String(bill._id));
+  }
+  for (const order of orders) if (order.counterBillId && !billIds.has(String(order.counterBillId)) && data.counterBills) {
+    discrepancies.push({ type: 'order-counter-bill-link', id: String(order._id) });
+  }
   const purchases = new Set(data.purchases.map((purchase) => purchase._id.$oid));
   const returns = new Set(data.returns.map((item) => item._id.$oid));
   const references = { Order: orderIds, PurchaseEntry: purchases, Return: returns };
   const variantKey = (productId, variantId) => String(productId) + '/' + String(variantId);
   const variants = products.flatMap((product) => (product.variants || []).map((variant) => ({
     id: variantKey(product._id, variant._id), stock: Number(variant.stock),
+    dimension: variant.measurement?.dimension || 'count',
   })));
   const variantIds = new Set(variants.map((variant) => variant.id));
   const endingStock = new Map();
@@ -79,10 +91,12 @@ export function reconcileBackup(data) {
   }));
   return {
     orderTotalMinor: orderTotals.reduce((sum, order) => sum + order.total, 0),
-    stockUnits: variants.reduce((sum, variant) => sum + variant.stock, 0),
+    stockUnits: variants.reduce((sum, variant) => sum + (variant.dimension === 'count' ? variant.stock : 0), 0),
+    stockMassBase: variants.reduce((sum, variant) => sum + (variant.dimension === 'mass' ? variant.stock : 0), 0),
+    stockVolumeBase: variants.reduce((sum, variant) => sum + (variant.dimension === 'volume' ? variant.stock : 0), 0),
     udharBalanceMinor: customerBalances.reduce((sum, customer) => sum + customer.balance, 0),
     orderTotalsSha256: hash(JSON.stringify(orderTotals)),
-    stockBalancesSha256: hash(JSON.stringify(variants)),
+    stockBalancesSha256: hash(JSON.stringify(variants.map(({ id, stock }) => ({ id, stock })))),
     udharBalancesSha256: hash(JSON.stringify(customerBalances)),
     discrepancies,
   };

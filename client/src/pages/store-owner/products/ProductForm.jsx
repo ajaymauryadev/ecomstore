@@ -19,6 +19,7 @@ import toast from 'react-hot-toast';
 const EMPTY_PRODUCT = () => ({
   name: '',
   brand: '',
+  aliases: '',
   categoryId: '',
   description: '',
   images: [],
@@ -82,6 +83,7 @@ function formFromProduct({ product, revision }) {
     revision,
     name: product.name || '',
     brand: product.brand || '',
+    aliases: (product.aliases || []).join(', '),
     categoryId: product.categoryId?._id || product.categoryId || '',
     description: product.description || '',
     images: product.images || [],
@@ -158,6 +160,8 @@ function ProductEditor({ id, initialData, reloadProduct }) {
       if (!v.name?.trim()) e[`variant_${i}_name`] = 'Variant name required';
       if (!Number.isFinite(Number(v.retailPrice)) || Number(v.retailPrice) <= 0) e[`variant_${i}_price`] = 'Enter a valid selling price greater than zero.';
       if (!v._id && (!Number.isInteger(Number(v.stock)) || Number(v.stock) < 0)) e[`variant_${i}_stock`] = 'Enter stock as a whole number, zero or more.';
+      if (v.measurement && !v._id && Number(v.stock) !== 0) e[`variant_${i}_stock`] = 'Receive measured stock through Inventory after creating the variant.';
+      if (v.measurement && (!Number.isSafeInteger(Number(v.measurement.incrementBase)) || Number(v.measurement.incrementBase) < 1)) e[`variant_${i}_stock`] = 'Enter a valid measurement increment.';
     });
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -167,6 +171,7 @@ function ProductEditor({ id, initialData, reloadProduct }) {
     ...(isEdit && { revision: form.revision }),
     name: form.name.trim(),
     brand: form.brand.trim(),
+    aliases: form.aliases.split(',').map((name) => name.trim()).filter(Boolean),
     categoryId: form.categoryId || null,
     description: form.description.trim(),
     images: form.images,
@@ -177,7 +182,14 @@ function ProductEditor({ id, initialData, reloadProduct }) {
       retailPrice: parseFloat(v.retailPrice),
       wholesalePrice: v.wholesalePrice ? parseFloat(v.wholesalePrice) : null,
       offerPrice: v.offerPrice ? parseFloat(v.offerPrice) : null,
-      purchasePrice: v.purchasePrice ? parseFloat(v.purchasePrice) : null,
+      purchasePrice: v.purchasePrice !== '' && v.purchasePrice != null ? parseFloat(v.purchasePrice) : null,
+      ...(v.measurement && { measurement: { version: 1, dimension: v.measurement.dimension,
+        baseUnit: v.measurement.baseUnit, incrementBase: Number(v.measurement.incrementBase),
+        rate: { basisQuantityBase: Number(v.measurement.rate.basisQuantityBase),
+          retailMinor: Math.round(Number(v.retailPrice) * 100),
+          wholesaleMinor: v.wholesalePrice === '' || v.wholesalePrice == null ? null : Math.round(Number(v.wholesalePrice) * 100),
+          offerMinor: v.offerPrice === '' || v.offerPrice == null ? null : Math.round(Number(v.offerPrice) * 100),
+          purchaseMinor: v.purchasePrice === '' || v.purchasePrice == null ? null : Math.round(Number(v.purchasePrice) * 100) } } }),
       ...(!v._id && { stock: Number(v.stock) }),
       lowStockLimit: v.lowStockLimit ?? 5,
       sku: v.sku || '',
@@ -323,6 +335,9 @@ function ProductEditor({ id, initialData, reloadProduct }) {
               onChange={(e) => updateField('tags', e.target.value)}
               hint="Helps with search"
             />
+            <Input label="Other names / aliases" placeholder="Comma separated: cheeni, sugar, चीनी"
+              value={form.aliases} onChange={(e) => updateField('aliases', e.target.value)}
+              hint="Used in counter and catalog search. Keep shop-entered spelling." />
           </Section>
 
           {/* Images */}

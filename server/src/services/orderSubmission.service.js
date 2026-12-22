@@ -57,6 +57,9 @@ export const submitOrder = async ({ req, tenantId, operation, guest = false }, c
       return { order, guestAccessToken, replayed: false };
     }, { req, tenantId });
   } catch (error) {
+    if (error.code === 11000 && error.keyPattern?.counterBillId) {
+      throw new AppError('This bill has already been finalized. Reload its receipt.', 409);
+    }
     if (error.code !== 11000 || !error.keyPattern?.[keyPath]) throw error;
     const existing = await query().readConcern('majority');
     if (existing) return replay(existing);

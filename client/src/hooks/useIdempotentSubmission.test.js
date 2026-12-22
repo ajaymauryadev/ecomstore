@@ -47,6 +47,18 @@ test('releases a persisted draft after a confirmed validation rejection', async 
   expect(createOrder.mock.calls[1][0].idempotencyKey).not.toBe(createOrder.mock.calls[0][0].idempotencyKey);
 });
 
+test('releases a confirmed stale bill version instead of replaying the same doomed checkout', async () => {
+  const conflict = { status: 409, data: { message: 'Bill changed on another device. Reload it.' } };
+  const send = vi.fn().mockReturnValueOnce({ unwrap: () => Promise.reject(conflict) })
+    .mockReturnValue({ unwrap: () => Promise.resolve({ confirmed: true }) });
+  const { result } = renderHook(() => useIdempotentSubmission(send, 'store:stale-bill', { persist: true }));
+  await act(async () => { await expect(result.current.submit({ billId: 'bill', billVersion: 2 })).rejects.toBe(conflict); });
+  expect(result.current.retryPending).toBe(false);
+  await act(async () => { await result.current.submit({ billId: 'bill', billVersion: 3 }); });
+  expect(send.mock.calls[1][0]).toMatchObject({ billId: 'bill', billVersion: 3 });
+  expect(send.mock.calls[1][0].idempotencyKey).not.toBe(send.mock.calls[0][0].idempotencyKey);
+});
+
 test.each([409, 429, 'TIMEOUT_ERROR'])('keeps the original persisted request after %s and ignores edited payload on manual retry', async status => {
   const failure = { status, data: { retryAt: 12345 } };
   const send = vi.fn().mockReturnValueOnce({ unwrap: () => Promise.reject(failure) })

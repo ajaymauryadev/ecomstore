@@ -390,7 +390,7 @@ export default function OrdersManagement() {
   const pagination = data?.meta;
 
   return (
-    <div className="space-y-5">
+    <div className="orders-page space-y-5">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -422,7 +422,7 @@ export default function OrdersManagement() {
       </div>
 
       {/* Status filter chips */}
-      <div className="flex gap-2 flex-wrap">
+      <div className="order-filter-tabs flex gap-2 flex-wrap">
         {FILTER_TABS.map(({ label, value }) => (
           <button
             key={value}
@@ -456,7 +456,7 @@ export default function OrdersManagement() {
               <button
                 key={order._id}
                 onClick={() => selectOrder(order._id)}
-                className="w-full card hover:border-navy-600 transition-all text-left group"
+                className="order-summary-card w-full card hover:border-navy-600 transition-all text-left group"
               >
                 <div className="flex items-start gap-3">
                   <div className="flex-1 min-w-0">

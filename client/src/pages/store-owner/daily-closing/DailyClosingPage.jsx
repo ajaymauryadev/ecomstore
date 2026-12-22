@@ -350,6 +350,7 @@ export default function DailyClosingPage() {
                   ['Cash Sales', summary.cashSales, 'sales', 'cash'],
                   ['Online Sales', Number(summary.upiSales ?? 0) + Number(summary.onlineSales ?? 0), 'sales', 'digital'],
                   ['Udhar Sales', summary.creditSales, 'creditSales'],
+                  ['Counter payment pending', summary.counterPendingSales, 'totalSales'],
                 ].map(([label, value, kind, channel]) => <AmountButton key={label} label={label} value={value} onClick={() => openDetails(label, kind, channel)} />)}
               </div>
             </section>

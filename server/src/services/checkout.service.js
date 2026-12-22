@@ -12,6 +12,7 @@ import {
 } from '../utils/money.js';
 import { env } from '../config/env.js';
 import { variantSellingPrice, calculateBillTotals } from './pricing.service.js';
+import { assertLegacyQuantityRequest } from '../utils/measurement.js';
 
 export const PUBLIC_ORDER_TYPES = Object.freeze([
   'home_delivery', 'self_pickup',
@@ -34,6 +35,7 @@ const normalizeCart = (items) => {
 
   const grouped = new Map();
   items.forEach((item, index) => {
+    assertLegacyQuantityRequest(item);
     const productId = normalizeId(item?.productId, `items[${index}].productId`);
     const variantId = normalizeId(item?.variantId, `items[${index}].variantId`);
     const quantity = assertPositiveInteger(item?.quantity, `items[${index}].quantity`, 1000);

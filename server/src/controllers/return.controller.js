@@ -15,6 +15,33 @@ import { runInTransaction } from '../utils/transaction.js';
 import { assertPositiveInteger, fromMinorUnits, toMinorUnits } from '../utils/money.js';
 import { parsePagination } from '../utils/query.js';
 import { calculateReturnAmounts, fulfilledQuantity } from '../utils/refundAmounts.js';
+import { assertLegacyCountVariant, assertLegacyQuantityRequest, MAX_BASE_QUANTITY,
+  safeBaseInteger } from '../utils/measurement.js';
+
+const returnedQuantity = (requested, source, field) => {
+  if (source.quantityBasis?.version !== 2 || source.quantityBasis.dimension === 'count') {
+    assertLegacyQuantityRequest(requested);
+    return assertPositiveInteger(requested.qty, field, 1000);
+  }
+  if (requested.qty != null || requested.quantityBase == null) {
+    throw new AppError('Measured returns require canonical quantityBase.', 400);
+  }
+  const quantity = safeBaseInteger(requested.quantityBase, field);
+  if (quantity % source.quantityBasis.incrementBase) throw new AppError('Return quantity violates the measured increment.', 400);
+  return quantity;
+};
+
+const returnLineBasis = (source, quantity) => {
+  if (source.quantityBasis?.version !== 2 || source.quantityBasis.dimension === 'count') return undefined;
+  const basis = source.quantityBasis;
+  return { version: 2, dimension: basis.dimension, baseUnit: basis.baseUnit,
+    quantityBase: quantity, incrementBase: basis.incrementBase,
+    rateBasisQuantityBase: basis.rateBasisQuantityBase, rateMinor: basis.rateMinor,
+    lineMinor: Number(BigInt(basis.lineMinor) * BigInt(quantity) / BigInt(basis.quantityBase)),
+    costMinor: basis.costMinor == null ? null
+      : Number(BigInt(basis.costMinor) * BigInt(quantity) / BigInt(basis.quantityBase)),
+    measurementStatus: 'measured' };
+};
 
 const processedCustomerReturns = (order, session) => Return.find({
   tenantId: order.tenantId,
@@ -101,7 +128,7 @@ export const createReturn = asyncHandler(async (req, res, next) => {
         if (!orderItem || String(orderItem.productId) !== String(requested.productId)) {
           throw new AppError(`Return item ${index + 1} is not part of the order.`, 400);
         }
-        const qty = assertPositiveInteger(requested.qty, `items[${index}].qty`, 1000);
+        const qty = returnedQuantity(requested, orderItem, `items[${index}].quantity`);
         const fulfilled = fulfilledQuantity(orderItem);
         if (qty + (previouslyReturned.get(variantId) || 0) > fulfilled) {
           throw new AppError(`Return quantity exceeds the fulfilled quantity for ${orderItem.name}.`, 409);
@@ -114,6 +141,7 @@ export const createReturn = asyncHandler(async (req, res, next) => {
           variantName: orderItem.variantName,
           unit: orderItem.unit,
           qty,
+          ...(orderItem.quantityBasis && { quantityBasis: returnLineBasis(orderItem, qty) }),
           unitPrice: fromMinorUnits(unitMinor),
           reason: String(requested.reason || '').trim().slice(0, 300),
           condition: requested.condition,
@@ -141,6 +169,7 @@ export const createReturn = asyncHandler(async (req, res, next) => {
       normalizedExchanges = [];
       for (let index = 0; index < exchangeItems.length; index += 1) {
         const requested = exchangeItems[index];
+        assertLegacyQuantityRequest(requested);
         const qty = assertPositiveInteger(requested.qty, `exchangeItems[${index}].qty`, 1000);
         const product = await Product.findOne({
           _id: requested.productId,
@@ -150,6 +179,7 @@ export const createReturn = asyncHandler(async (req, res, next) => {
         }).session(session);
         const variant = product?.variants.id(requested.variantId);
         if (!variant) throw new AppError('An exchange item is unavailable.', 409);
+        assertLegacyCountVariant(variant);
         const unitMinor = toMinorUnits(variant.offerPrice ?? variant.retailPrice, 'exchange price', { allowZero: false });
         normalizedExchanges.push({
           productId: product._id,
@@ -194,7 +224,7 @@ export const createReturn = asyncHandler(async (req, res, next) => {
         if (!purchased || String(purchased.productId) !== String(requested.productId)) {
           throw new AppError(`Return item ${index + 1} is not part of the purchase.`, 400);
         }
-        const qty = assertPositiveInteger(requested.qty, `items[${index}].qty`, 1000);
+        const qty = returnedQuantity(requested, purchased, `items[${index}].quantity`);
         if (qty + (previouslyReturned.get(variantId) || 0) > purchased.quantity) {
           throw new AppError(`Return quantity exceeds purchased quantity for ${purchased.productName}.`, 409);
         }
@@ -206,6 +236,7 @@ export const createReturn = asyncHandler(async (req, res, next) => {
           variantName: purchased.variantName,
           unit: purchased.unit,
           qty,
+          ...(purchased.quantityBasis && { quantityBasis: returnLineBasis(purchased, qty) }),
           unitPrice: fromMinorUnits(unitMinor),
           refundAmount: 0,
           reason: String(requested.reason || '').trim().slice(0, 300),
@@ -230,7 +261,8 @@ export const createReturn = asyncHandler(async (req, res, next) => {
       }
     }
 
-    const valueMinor = normalizedItems.reduce((sum, item) => sum + toMinorUnits(item.unitPrice) * item.qty, 0);
+    const valueMinor = normalizedItems.reduce((sum, item) => sum +
+      (item.quantityBasis?.lineMinor ?? toMinorUnits(item.unitPrice) * item.qty), 0);
     const [ret] = await Return.create([{
       tenantId: req.tenantId,
       type,
@@ -319,7 +351,17 @@ export const processReturn = asyncHandler(async (req, res, next) => {
       }).select('variants').session(session);
       const variant = product?.variants.id(item.variantId);
       if (!variant) throw new AppError('Return stock item no longer exists.', 409);
+      if (item.quantityBasis?.version === 2 && item.quantityBasis.dimension !== 'count') {
+        if (variant.measurement?.dimension !== item.quantityBasis.dimension ||
+            variant.measurement?.baseUnit !== item.quantityBasis.baseUnit ||
+            Math.abs(change) % variant.measurement.incrementBase) {
+          throw new AppError('Return stock measurement no longer matches the variant.', 409);
+        }
+      } else assertLegacyCountVariant(variant);
       const balanceBefore = variant.stock;
+      if (!Number.isSafeInteger(balanceBefore + change) || balanceBefore + change > MAX_BASE_QUANTITY) {
+        throw new AppError('Return stock exceeds the supported range.', 400);
+      }
       const filter = { _id: item.productId, tenantId: req.tenantId, 'variants._id': item.variantId };
       if (change < 0) filter.variants = { $elemMatch: { _id: item.variantId, stock: { $gte: -change } } };
       const result = await Product.updateOne(
@@ -333,6 +375,8 @@ export const processReturn = asyncHandler(async (req, res, next) => {
         productId: item.productId,
         variantId: item.variantId,
         movementType,
+        ...(item.quantityBasis?.version === 2 && { quantityBasis: { version: 2,
+          dimension: item.quantityBasis.dimension, baseUnit: item.quantityBasis.baseUnit } }),
         quantityChange: change,
         balanceBefore,
         balanceAfter: balanceBefore + change,

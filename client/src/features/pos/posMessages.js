@@ -1,0 +1,58 @@
+export const POS_LANGUAGES = [
+  { value: 'en', label: 'English' },
+  { value: 'hi', label: 'हिन्दी' },
+  { value: 'hinglish', label: 'Roman Hinglish' },
+];
+
+const messages = {
+  en: {
+    title: 'Sell', intro: 'Choose a bill, add items, then record the actual payment.',
+    quick: '+ Quick Sale', named: '+ Named bill', hold: 'Hold bill', cancel: 'Cancel draft', undo: 'Undo item',
+    search: 'Search or scan barcode', searchHint: 'Search name, alias or barcode…', items: 'Bill Items',
+    empty: 'Your bill is empty', total: 'Total', payment: 'Payment', cash: 'Cash', upi: 'UPI', split: 'Split',
+    credit: 'Udhar', pending: 'Hand over · payment pending', checkout: 'Collect Payment',
+    quantity: 'Quantity', amount: 'By amount', byQuantity: 'By quantity', addMeasured: 'Add measured item',
+    customer: 'Customer', options: 'More bill options', namePrompt: 'Temporary bill name',
+    receiptTitle: 'SALES RECEIPT', receiptPending: 'PAYMENT PENDING', receiptRecorded: 'Recorded', receiptPhone: 'Phone',
+    receiptStatus_paid: 'Paid', receiptStatus_pending: 'Payment pending', receiptStatus_partial: 'Partially paid', receiptStatus_refunded: 'Refunded', receiptStatus_partially_refunded: 'Partially refunded', receiptStatus_failed: 'Payment failed',
+    receiptCreditNote: 'Balance added to Udhar. Please pay the pending amount.', receiptPayNote: 'Please pay the pending amount.', receiptDue: 'Amount still due',
+    receiptWalkIn: 'Walk-in Customer', receiptUnspecified: 'Not specified', receiptCounterPending: 'Counter settlement pending', receiptDetails: 'Bill details', receiptBillNumber: 'Bill#', receiptPendingShort: 'Pending',
+    receiptItem: 'Item / description', receiptQty: 'Qty', receiptRate: 'Rate', receiptAmount: 'Amount', receiptSubtotal: 'Subtotal', receiptDiscount: 'Discount', receiptTax: 'Tax', receiptDelivery: 'Delivery',
+    receiptCashReceived: 'Cash received', receiptUpiReceived: 'UPI received', receiptAddedCredit: 'Added to Udhar', receiptCreditDue: 'Pending amount (Udhar)', receiptThanks: 'Thank you for shopping with us.', receiptKeep: 'Please keep this receipt for your records.',
+    receiptGenerated: 'Bill Generated', receiptSaved: 'Bill saved successfully', receiptRecordedMessage: 'Your sale has been recorded. Print or save a PDF below.', receiptPrint: 'Print / Save PDF', receiptNewSale: 'New Sale',
+  },
+  hi: {
+    title: 'बिक्री', intro: 'बिल चुनें, सामान जोड़ें और मिला हुआ भुगतान दर्ज करें।',
+    quick: '+ तुरंत बिक्री', named: '+ नाम वाला बिल', hold: 'बिल रोकें', cancel: 'ड्राफ्ट रद्द करें', undo: 'आइटम का बदलाव वापस लें',
+    search: 'सामान खोजें या बारकोड स्कैन करें', searchHint: 'नाम, दूसरा नाम या बारकोड…', items: 'बिल का सामान',
+    empty: 'बिल खाली है', total: 'कुल', payment: 'भुगतान', cash: 'नकद', upi: 'यूपीआई', split: 'मिला-जुला',
+    credit: 'उधार', pending: 'सामान दें · भुगतान बाकी', checkout: 'भुगतान दर्ज करें',
+    quantity: 'मात्रा', amount: 'रुपये से', byQuantity: 'मात्रा से', addMeasured: 'नापा हुआ सामान जोड़ें',
+    customer: 'ग्राहक', options: 'बिल के और विकल्प', namePrompt: 'अस्थायी बिल का नाम',
+    receiptTitle: 'बिक्री रसीद', receiptPending: 'भुगतान बाकी', receiptRecorded: 'दर्ज', receiptPhone: 'फ़ोन',
+    receiptStatus_paid: 'भुगतान हुआ', receiptStatus_pending: 'भुगतान बाकी', receiptStatus_partial: 'कुछ भुगतान हुआ', receiptStatus_refunded: 'राशि लौटाई', receiptStatus_partially_refunded: 'कुछ राशि लौटाई', receiptStatus_failed: 'भुगतान विफल',
+    receiptCreditNote: 'बाकी रकम उधार में जुड़ गई है। कृपया भुगतान करें।', receiptPayNote: 'कृपया बाकी रकम चुकाएँ।', receiptDue: 'बाकी रकम',
+    receiptWalkIn: 'बिना नाम का ग्राहक', receiptUnspecified: 'दर्ज नहीं', receiptCounterPending: 'काउंटर भुगतान बाकी', receiptDetails: 'बिल की जानकारी', receiptBillNumber: 'बिल नं.', receiptPendingShort: 'बाकी',
+    receiptItem: 'सामान', receiptQty: 'मात्रा', receiptRate: 'दर', receiptAmount: 'रकम', receiptSubtotal: 'उप-योग', receiptDiscount: 'छूट', receiptTax: 'कर', receiptDelivery: 'डिलीवरी',
+    receiptCashReceived: 'नकद मिला', receiptUpiReceived: 'यूपीआई मिला', receiptAddedCredit: 'उधार में जोड़ा', receiptCreditDue: 'उधार बाकी', receiptThanks: 'खरीदारी के लिए धन्यवाद।', receiptKeep: 'यह रसीद संभालकर रखें।',
+    receiptGenerated: 'बिल बन गया', receiptSaved: 'बिल सहेजा गया', receiptRecordedMessage: 'बिक्री दर्ज हो गई है। रसीद प्रिंट करें या PDF सहेजें।', receiptPrint: 'प्रिंट / PDF', receiptNewSale: 'नई बिक्री',
+  },
+  hinglish: {
+    title: 'Bikri', intro: 'Bill chunein, samaan jodein, phir mila hua payment darj karein.',
+    quick: '+ Quick Sale', named: '+ Naam wala bill', hold: 'Bill rokein', cancel: 'Draft cancel', undo: 'Undo item',
+    search: 'Samaan ya barcode khojein', searchHint: 'Naam, alias ya barcode…', items: 'Bill ka samaan',
+    empty: 'Bill khaali hai', total: 'Kul', payment: 'Payment', cash: 'Cash', upi: 'UPI', split: 'Split',
+    credit: 'Udhar', pending: 'Samaan dein · payment baaki', checkout: 'Payment darj karein',
+    quantity: 'Maatra', amount: 'Rupaye se', byQuantity: 'Maatra se', addMeasured: 'Naapa samaan jodein',
+    customer: 'Customer', options: 'Bill ke aur options', namePrompt: 'Bill ka temporary naam',
+    receiptTitle: 'BIKRI RECEIPT', receiptPending: 'PAYMENT BAAKI', receiptRecorded: 'Darj', receiptPhone: 'Phone',
+    receiptStatus_paid: 'Payment ho gaya', receiptStatus_pending: 'Payment baaki', receiptStatus_partial: 'Kuch payment hua', receiptStatus_refunded: 'Paisa wapas', receiptStatus_partially_refunded: 'Kuch paisa wapas', receiptStatus_failed: 'Payment fail',
+    receiptCreditNote: 'Baaki rakam Udhar mein jud gayi. Kripya payment karein.', receiptPayNote: 'Kripya baaki rakam chukayein.', receiptDue: 'Baaki rakam',
+    receiptWalkIn: 'Walk-in Customer', receiptUnspecified: 'Darj nahin', receiptCounterPending: 'Counter payment baaki', receiptDetails: 'Bill details', receiptBillNumber: 'Bill no.', receiptPendingShort: 'Baaki',
+    receiptItem: 'Samaan', receiptQty: 'Maatra', receiptRate: 'Rate', receiptAmount: 'Rakam', receiptSubtotal: 'Subtotal', receiptDiscount: 'Chhoot', receiptTax: 'Tax', receiptDelivery: 'Delivery',
+    receiptCashReceived: 'Cash mila', receiptUpiReceived: 'UPI mila', receiptAddedCredit: 'Udhar mein joda', receiptCreditDue: 'Udhar baaki', receiptThanks: 'Kharidari ke liye shukriya.', receiptKeep: 'Yeh receipt sambhal kar rakhein.',
+    receiptGenerated: 'Bill ban gaya', receiptSaved: 'Bill save ho gaya', receiptRecordedMessage: 'Bikri darj ho gayi. Print karein ya PDF save karein.', receiptPrint: 'Print / PDF', receiptNewSale: 'Nayi Sale',
+  },
+};
+
+export const posMessage = (language, key) => messages[language]?.[key] || messages.en[key] || key;

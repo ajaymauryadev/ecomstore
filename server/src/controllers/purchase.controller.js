@@ -11,6 +11,8 @@ import { PAYMENT_METHODS, postSupplierPayment, recordPurchaseOpening } from '../
 import { assertPositiveInteger, fromMinorUnits, toMinorUnits } from '../utils/money.js';
 import { escapeRegex, parsePagination } from '../utils/query.js';
 import { PERMISSIONS } from '../constants/permissions.js';
+import { assertLegacyCountVariant, assertLegacyQuantityRequest, amountForQuantity,
+  MAX_BASE_QUANTITY, packageToBase, safeBaseInteger, safeMinorInteger } from '../utils/measurement.js';
 
 /* ─── Helper: update stock + create ledger entry ──── */
 async function applyPurchaseStock(items, tenantId, userId, purchaseId, session) {
@@ -22,13 +24,24 @@ async function applyPurchaseStock(items, tenantId, userId, purchaseId, session) 
 
     const variant = product.variants.id(item.variantId);
     if (!variant) throw new AppError(`Variant ${item.variantId} not found in product`, 404);
+    if (variant.measurement && item.quantityBasis?.dimension !== variant.measurement.dimension) {
+      throw new AppError('Purchase quantity does not match the measured stock dimension.', 400);
+    }
+    if (!variant.measurement) assertLegacyCountVariant(variant);
 
     const balanceBefore = variant.stock;
     const newStock = balanceBefore + item.quantity;
+    if (!Number.isSafeInteger(newStock) || newStock > MAX_BASE_QUANTITY) throw new AppError('Purchase stock exceeds the supported range.', 400);
 
     // Update selling price if provided
-    if (item.sellingPrice) {
+    if (item.sellingPrice && !variant.measurement) {
       variant.retailPrice = item.sellingPrice;
+    }
+
+    if (variant.measurement) {
+      const costRate = item.quantityBasis.rateMinor;
+      variant.measurement.rate.purchaseMinor = costRate;
+      variant.purchasePrice = fromMinorUnits(costRate);
     }
 
     variant.stock = newStock;
@@ -39,6 +52,8 @@ async function applyPurchaseStock(items, tenantId, userId, purchaseId, session) 
       productId: item.productId,
       variantId: item.variantId,
       movementType: 'PURCHASE_IN',
+      ...(item.quantityBasis && { quantityBasis: { version: 2,
+        dimension: item.quantityBasis.dimension, baseUnit: item.quantityBasis.baseUnit } }),
       quantityChange: +item.quantity,
       balanceBefore,
       balanceAfter: newStock,
@@ -83,6 +98,19 @@ export const createPurchase = async (req, res, next) => {
       const key = `${item.productId}:${item.variantId}`;
       if (seen.has(key)) throw new AppError('Purchase variants must be unique.', 400);
       seen.add(key);
+      if (item.quantityBase != null || item.packageCount != null) {
+        if (item.quantity != null || item.purchasePrice != null || item.sellingPrice != null || item.quantityBasis != null) {
+          throw new AppError('Measured purchases require canonical quantity and rate fields.', 400);
+        }
+        if (item.quantityBase != null && item.packageCount != null) throw new AppError('Choose loose quantity or explicit package conversion.', 400);
+        const quantity = item.quantityBase == null ? undefined : safeBaseInteger(item.quantityBase, `items[${index}].quantityBase`);
+        const packageCount = item.packageCount == null ? undefined : safeBaseInteger(item.packageCount, 'package count');
+        if (packageCount != null && !mongoose.isValidObjectId(item.packageVariantId)) throw new AppError('Choose a valid source package variant.', 400);
+        const purchaseRateMinor = safeMinorInteger(item.purchaseRateMinor, 'purchase rate');
+        return { productId: item.productId, variantId: item.variantId, quantity, packageCount,
+          packageVariantId: item.packageVariantId, purchaseRateMinor };
+      }
+      assertLegacyQuantityRequest(item);
       const quantity = assertPositiveInteger(item.quantity, `items[${index}].quantity`, 1_000_000);
       const purchasePrice = fromMinorUnits(toMinorUnits(item.purchasePrice, 'purchase price', { allowZero: false }));
       const sellingPrice = item.sellingPrice == null
@@ -90,21 +118,47 @@ export const createPurchase = async (req, res, next) => {
         : fromMinorUnits(toMinorUnits(item.sellingPrice, 'selling price', { allowZero: false }));
       return { ...item, quantity, purchasePrice, sellingPrice };
     });
-    const expectedTotalMinor = normalizedItems.reduce(
-      (sum, item) => sum + toMinorUnits(item.purchasePrice, 'purchase price') * item.quantity,
-      0
-    );
     const paidMinor = toMinorUnits(paidAmount, 'paid amount');
-    if (!Number.isSafeInteger(expectedTotalMinor) || expectedTotalMinor <= 0) {
-      throw new AppError('Purchase total is outside the supported range.', 400);
-    }
-    if (paidMinor > expectedTotalMinor) throw new AppError('Paid amount exceeds purchase total.', 400);
     if (paidMinor > 0 && !PAYMENT_METHODS.includes(paymentMethod)) {
       throw new AppError('Choose the actual payment method for any amount paid.', 400);
     }
 
     let stockUpdates = [];
     const { record: savedPurchase, replayed } = await submitMutation({ req, Model: PurchaseEntry }, async (session) => {
+      const purchaseItems = [];
+      for (const item of normalizedItems) {
+        if (item.purchaseRateMinor == null) { purchaseItems.push(item); continue; }
+        const product = await Product.findOne({ _id: item.productId, tenantId: req.tenantId,
+          'variants._id': item.variantId }).session(session);
+        const variant = product?.variants.id(item.variantId);
+        if (!variant?.measurement) throw new AppError('Measured purchase variant was not found.', 409);
+        const measurement = variant.measurement;
+        let quantity = item.quantity;
+        if (item.packageCount != null) {
+          const packageVariant = product.variants.id(item.packageVariantId);
+          if (!packageVariant || packageVariant.measurement ||
+              packageVariant.packageContent?.dimension !== measurement.dimension ||
+              packageVariant.packageContent?.baseUnit !== measurement.baseUnit) {
+            throw new AppError('Source package content does not match the loose stock dimension.', 400);
+          }
+          quantity = packageToBase(item.packageCount, packageVariant.packageContent);
+        }
+        const lineMinor = amountForQuantity({ quantityBase: quantity,
+          basisQuantityBase: measurement.rate.basisQuantityBase, rateMinor: item.purchaseRateMinor,
+          incrementBase: measurement.incrementBase });
+        purchaseItems.push({ productId: item.productId, variantId: item.variantId,
+          quantity, purchasePrice: fromMinorUnits(item.purchaseRateMinor),
+          quantityBasis: { version: 2, dimension: measurement.dimension, baseUnit: measurement.baseUnit,
+            quantityBase: quantity, incrementBase: measurement.incrementBase,
+            rateBasisQuantityBase: measurement.rate.basisQuantityBase, rateMinor: item.purchaseRateMinor,
+            lineMinor, costMinor: lineMinor, measurementStatus: 'measured' } });
+      }
+      const expectedTotalMinor = purchaseItems.reduce((sum, item) => sum +
+        (item.quantityBasis?.lineMinor ?? toMinorUnits(item.purchasePrice, 'purchase price') * item.quantity), 0);
+      if (!Number.isSafeInteger(expectedTotalMinor) || expectedTotalMinor <= 0) {
+        throw new AppError('Purchase total is outside the supported range.', 400);
+      }
+      if (paidMinor > expectedTotalMinor) throw new AppError('Paid amount exceeds purchase total.', 400);
       const supplier = supplierId
       ? await Supplier.findOne({ _id: supplierId, tenantId: req.tenantId }).session(session) : null;
       if (supplierId && !supplier) throw new AppError('Supplier not found.', 404);
@@ -116,7 +170,7 @@ export const createPurchase = async (req, res, next) => {
         purchaseDate,
         vehicleType,
         vehicleNumber: String(vehicleNumber || '').trim().slice(0, 40),
-        items: normalizedItems,
+        items: purchaseItems,
         legacyPaidAmount: 0,
         paymentMethod,
         note: String(note || '').trim().slice(0, 500),

@@ -6,6 +6,20 @@ import { describe, expect, test, vi } from 'vitest';
 import Modal from '../Modal';
 
 describe('Modal', () => {
+  test('closing both stacked dialogs releases the page and restores scrolling', () => {
+    const root = document.createElement('div');
+    root.id = 'root';
+    root.inert = false;
+    document.body.appendChild(root);
+    const overflow = document.body.style.overflow;
+    const dialogs = open => <><Modal title="Bills" isOpen={open} /><Modal title="Cancel draft" isOpen={open} /></>;
+    const { rerender } = render(dialogs(true));
+    expect(root.inert).toBe(true);
+    rerender(dialogs(false));
+    expect(root.inert).toBe(false);
+    expect(document.body.style.overflow).toBe(overflow);
+    root.remove();
+  });
   test('labels the dialog, traps focus, closes with Escape, restores focus, and has no serious axe violations', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();

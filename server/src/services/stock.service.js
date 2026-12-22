@@ -3,6 +3,7 @@ import StockLedger from '../models/StockLedger.js';
 import Return, { ACTIVE_RETURN_STATUSES } from '../models/Return.js';
 import { AppError } from '../utils/AppError.js';
 import { assertPositiveInteger } from '../utils/money.js';
+import { MAX_BASE_QUANTITY } from '../utils/measurement.js';
 
 const getVariantStock = async ({ tenantId, productId, variantId, session }) => {
   const product = await Product.findOne({ _id: productId, tenantId, 'variants._id': variantId })
@@ -16,13 +17,20 @@ const getVariantStock = async ({ tenantId, productId, variantId, session }) => {
 export const reserveOrderStock = async ({ tenantId, order, actorId, session, movementType = 'ORDER_RESERVED' }) => {
   const ledgerRows = [];
   for (const item of order.items) {
-    const quantity = assertPositiveInteger(item.quantity, 'order item quantity', 1000);
+    const measured = item.quantityBasis?.version === 2 && item.quantityBasis.dimension !== 'count';
+    const quantity = measured ? item.quantityBasis.quantityBase : assertPositiveInteger(item.quantity, 'order item quantity', 1000);
+    if (measured && (!Number.isSafeInteger(quantity) || quantity <= 0 || quantity > MAX_BASE_QUANTITY)) {
+      throw new AppError('Measured order quantity is invalid.', 400);
+    }
     const result = await Product.updateOne(
       {
         _id: item.productId,
         tenantId,
         variants: {
-          $elemMatch: { _id: item.variantId, isActive: true, stock: { $gte: quantity } },
+          $elemMatch: { _id: item.variantId, isActive: true,
+            ...(measured ? { 'measurement.version': 1, 'measurement.dimension': item.quantityBasis.dimension,
+              'measurement.baseUnit': item.quantityBasis.baseUnit } : { measurement: { $exists: false } }),
+            stock: { $gte: quantity } },
         },
       },
       { $inc: { 'variants.$[variant].stock': -quantity } },
@@ -40,6 +48,8 @@ export const reserveOrderStock = async ({ tenantId, order, actorId, session, mov
       productId: item.productId,
       variantId: item.variantId,
       movementType,
+      ...(measured && { quantityBasis: { version: 2, dimension: item.quantityBasis.dimension,
+        baseUnit: item.quantityBasis.baseUnit } }),
       quantityChange: -quantity,
       balanceBefore,
       balanceAfter: balanceBefore - quantity,

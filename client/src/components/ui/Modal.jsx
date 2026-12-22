@@ -18,6 +18,29 @@ const FOCUSABLE = [
   'textarea:not([disabled])', '[tabindex]:not([tabindex="-1"])',
 ].join(',');
 
+// Sibling portals can unmount in either order. Only the last one releases the page.
+let openCount = 0;
+let restorePage;
+function lockPage() {
+  if (openCount++ === 0) {
+    const root = document.getElementById('root');
+    const inert = root?.inert;
+    const overflow = document.body.style.overflow;
+    if (root) root.inert = true;
+    document.body.style.overflow = 'hidden';
+    restorePage = () => {
+      document.body.style.overflow = overflow;
+      if (root) root.inert = inert;
+    };
+  }
+  return () => {
+    if (--openCount === 0) {
+      restorePage();
+      restorePage = null;
+    }
+  };
+}
+
 export default function Modal({
   isOpen,
   onClose,
@@ -45,14 +68,10 @@ export default function Modal({
     if (!isOpen) return undefined;
     const opener = document.activeElement;
     const dialog = dialogRef.current;
-    const appRoot = document.getElementById('root');
-    const previousInert = appRoot?.inert;
-    const previousOverflow = document.body.style.overflow;
     const target = optionsRef.current.initialFocusRef?.current || dialog.querySelector(FOCUSABLE) || dialog;
 
     target.focus();
-    if (appRoot) appRoot.inert = true;
-    document.body.style.overflow = 'hidden';
+    const unlock = lockPage();
 
     const handleKey = (event) => {
       const dialogs = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
@@ -83,8 +102,7 @@ export default function Modal({
     document.addEventListener('keydown', handleKey);
     return () => {
       document.removeEventListener('keydown', handleKey);
-      document.body.style.overflow = previousOverflow;
-      if (appRoot) appRoot.inert = previousInert;
+      unlock();
       if (opener?.isConnected) opener.focus?.({ preventScroll: true });
     };
   }, [isOpen]);

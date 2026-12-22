@@ -9,10 +9,11 @@ import { escapeRegex, parsePagination } from '../utils/query.js';
 import { runInTransaction } from '../utils/transaction.js';
 import { assertPositiveInteger, toMinorUnits } from '../utils/money.js';
 import { lockCategoryReferences } from '../services/categoryHierarchy.service.js';
+import { assertLegacyCountVariant, assertLegacyQuantityRequest } from '../utils/measurement.js';
 
 const VARIANT_FIELDS = [
   'name', 'unit', 'retailPrice', 'wholesalePrice', 'offerPrice', 'purchasePrice',
-  'lowStockLimit', 'sku', 'barcode', 'isActive', 'sortOrder',
+  'lowStockLimit', 'sku', 'barcode', 'isActive', 'sortOrder', 'measurement', 'packageContent',
 ];
 
 const productRevision = (product) => {
@@ -28,7 +29,7 @@ const productRevision = (product) => {
 
 const PRODUCT_FIELDS = Object.freeze([
   'name', 'brand', 'description', 'categoryId', 'images', 'variants',
-  'isActive', 'isOnline', 'isFeatured', 'tags',
+  'isActive', 'isOnline', 'isFeatured', 'tags', 'aliases',
 ]);
 const productPayload = (body) => Object.fromEntries(
   PRODUCT_FIELDS.filter((field) => body[field] !== undefined).map((field) => [field, body[field]])
@@ -45,7 +46,7 @@ export const getProducts = asyncHandler(async (req, res) => {
       { name: search }, { brand: search },
       { 'variants.sku': search }, { 'variants.barcode': search },
       { 'variants.name': search },
-      { tags: { $in: [search] } },
+      { tags: { $in: [search] } }, { aliases: { $in: [search] } },
     ];
   }
 
@@ -83,9 +84,9 @@ export const getProducts = asyncHandler(async (req, res) => {
 
   const productQuery = Product.find(filter).sort({ ...sort, _id: 1 }).skip(skip).limit(limit);
   if (req.query.view === 'pos') {
-    // Billing needs selling prices and stock, not category joins, purchase costs
-    // or hydrated Mongoose virtuals.
-    productQuery.select('name brand tags images isActive variants._id variants.name variants.unit variants.retailPrice variants.offerPrice variants.stock variants.isActive variants.sku variants.barcode').lean();
+    // Billing needs selling prices, stock and catalog images, without category
+    // joins, purchase costs or hydrated Mongoose virtuals.
+    productQuery.select('name brand tags aliases isActive images.url images.isMain variants._id variants.name variants.unit variants.retailPrice variants.offerPrice variants.stock variants.isActive variants.measurement variants.sku variants.barcode').lean();
   } else {
     productQuery.populate('categoryId', 'name emoji');
   }
@@ -115,6 +116,9 @@ const verifyCategory = async (categoryId, tenantId, session) => {
 export const createProduct = asyncHandler(async (req, res) => {
   const product = await runInTransaction(async (session) => {
     await verifyCategory(req.body.categoryId, req.tenantId, session);
+    if (req.body.variants?.some((variant) => variant.measurement && Number(variant.stock || 0) !== 0)) {
+      throw new AppError('Create measured variants at zero stock, then receive stock through Inventory or Purchase.', 400);
+    }
     const [created] = await Product.create([{ ...productPayload(req.body), tenantId: req.tenantId }], { session });
     const ledger = created.variants
       .filter((variant) => Number(variant.stock) > 0)
@@ -162,6 +166,15 @@ export const updateProduct = asyncHandler(async (req, res) => {
         seen.add(variantId);
         const existing = current.variants.id(variantId);
         if (!existing) throw new AppError('Product variant no longer exists. Reload the product before editing.', 409);
+        if (incoming.measurement !== undefined) {
+          if (!existing.measurement || incoming.measurement.version !== 1 ||
+              incoming.measurement.dimension !== existing.measurement.dimension ||
+              incoming.measurement.baseUnit !== existing.measurement.baseUnit ||
+              incoming.measurement.incrementBase !== existing.measurement.incrementBase ||
+              incoming.measurement.rate?.basisQuantityBase !== existing.measurement.rate.basisQuantityBase) {
+            throw new AppError('Converting an existing variant requires an isolated migration rehearsal.', 409);
+          }
+        }
         if (incoming.stock !== undefined && Number(incoming.stock) !== existing.stock) {
           throw new AppError('Use Inventory stock adjustments to change stock for an existing variant.', 409);
         }
@@ -171,6 +184,7 @@ export const updateProduct = asyncHandler(async (req, res) => {
 
       if (current.variants.length >= 100) throw new AppError('A product can have at most 100 variants.', 409);
       const stock = Number(incoming.stock ?? 0);
+      if (incoming.measurement && stock !== 0) throw new AppError('New measured stock must be received through Inventory or Purchase.', 400);
       const created = current.variants.create({ ...fields, stock });
       current.variants.push(created);
       if (stock > 0) ledger.push({
@@ -223,6 +237,7 @@ export const toggleProductField = asyncHandler(async (req, res, next) => {
 });
 
 export const updateVariantStock = asyncHandler(async (req, res, next) => {
+  assertLegacyQuantityRequest(req.body);
   const { stock, operation = 'set' } = req.body;
   if (!['set', 'add', 'subtract'].includes(operation)) return next(new AppError('Invalid stock operation.', 400));
   const amount = operation === 'set' ? Number(stock) : assertPositiveInteger(stock, 'stock', 1_000_000);
@@ -235,6 +250,7 @@ export const updateVariantStock = asyncHandler(async (req, res, next) => {
     }).session(session);
     const variant = product?.variants.id(req.params.variantId);
     if (!variant) throw new AppError('Variant not found.', 404);
+    assertLegacyCountVariant(variant);
     const before = variant.stock;
     const after = operation === 'add' ? before + amount
       : operation === 'subtract' ? before - amount
@@ -309,6 +325,7 @@ export const bulkUpdatePrices = asyncHandler(async (req, res, next) => {
     updates.forEach((update) => {
       const variant = productMap.get(String(update.productId))?.variants.id(update.variantId);
       if (!variant) throw new AppError('One or more product variants were not found.', 404);
+      assertLegacyCountVariant(variant);
       const retail = update.retailPrice ?? variant.retailPrice;
       const offer = update.offerPrice === null ? null : (update.offerPrice ?? variant.offerPrice);
       const wholesale = update.wholesalePrice === null

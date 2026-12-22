@@ -14,6 +14,7 @@ import {
   useGetReturnStatsQuery,
 } from '../../../features/returns/returnsApi';
 import { useGetProductsQuery } from '../../../features/products/productApi';
+import { useGetPurchasesQuery, useGetPurchaseQuery } from '../../../features/purchases/purchaseApi';
 import { useGetAdminOrdersQuery } from '../../../features/orders/orderApi';
 import { useAuth } from '../../../hooks/useAuth';
 import { hasPermission, PERMISSIONS } from '../../../constants/permissions';
@@ -86,6 +87,8 @@ function CreateReturnForm({ type, onSuccess, onCancel }) {
   const [refundMethod, setRefundMethod] = useState('cash');
   const [orderSearch, setOrderSearch] = useState('');
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [purchaseSearch, setPurchaseSearch] = useState('');
+  const [selectedPurchaseId, setSelectedPurchaseId] = useState('');
   const [adjustBalance, setAdjustBalance] = useState(true);
   const [notes, setNotes] = useSavedViewState('ReturnsPage:CreateReturnForm:notes', '');
   const [showVariantPicker, setShowVariantPicker] = useState(null);
@@ -95,6 +98,11 @@ function CreateReturnForm({ type, onSuccess, onCancel }) {
     { skip: type !== 'customer_return' || !store?.slug || Boolean(selectedOrder) || orderSearch.length < 3 }
   );
   const orders = ordersData?.data ?? [];
+  const { data: purchasesData } = useGetPurchasesQuery({ search: purchaseSearch, limit: 10 },
+    { skip: type !== 'purchase_return' || purchaseSearch.length < 2 });
+  const { data: selectedPurchaseData } = useGetPurchaseQuery(selectedPurchaseId,
+    { skip: type !== 'purchase_return' || !selectedPurchaseId });
+  const selectedPurchase = selectedPurchaseData?.data?.purchase;
 
   const [createReturn, { isLoading }] = useCreateReturnMutation();
   const { submit: submitCreation, retryPending } = useIdempotentSubmission(createReturn, 'return:create', { persist: true });
@@ -110,6 +118,7 @@ function CreateReturnForm({ type, onSuccess, onCancel }) {
         variantName: variant.name,
         unit: variant.unit,
         qty: 1,
+        measurement: variant.measurement || (variant.quantityBasis?.dimension !== 'count' ? variant.quantityBasis : null),
         unitPrice: variant.offerPrice || variant.retailPrice,
         reason: '',
         condition: 'good',
@@ -143,13 +152,23 @@ function CreateReturnForm({ type, onSuccess, onCancel }) {
 
   const handleSubmit = async () => {
     if (!retryPending && type === 'customer_return' && !selectedOrder) return toast.error('Select the original order');
+    if (!retryPending && type === 'purchase_return' && (!selectedPurchase?.supplierId?._id || !selectedPurchaseId)) return toast.error('Select a purchase linked to a supplier');
     if (!retryPending && !items.length) return toast.error('Add at least one item');
+    if (!retryPending && items.some((entry) => {
+      const base = Number(entry.qty) * (entry.measurement?.dimension === 'mass' ? 1000 : 1);
+      return !Number.isSafeInteger(base) || base <= 0 ||
+        (entry.measurement && base % entry.measurement.incrementBase !== 0);
+    })) return toast.error('Enter an exact return quantity in the configured increment.');
     try {
       await submitCreation({
         type,
         orderId: selectedOrder?._id,
-        items: items.map(({ productId, variantId, qty, reason, condition, restockItem }) =>
-          ({ productId, variantId, qty: Number(qty), reason, condition, restockItem })),
+        ...(type === 'purchase_return' && { supplierId: selectedPurchase.supplierId._id,
+          purchaseEntryId: selectedPurchaseId }),
+        items: items.map(({ productId, variantId, qty, reason, condition, restockItem, measurement }) =>
+          ({ productId, variantId,
+            ...(measurement ? { quantityBase: Number(qty) * (measurement.dimension === 'mass' ? 1000 : 1) }
+              : { qty: Number(qty) }), reason, condition, restockItem })),
         exchangeItems: exchangeItems.map(({ _id, ...i }) => ({ ...i, qty: Number(i.qty), unitPrice: Number(i.unitPrice) })),
         refundMethod,
         adjustSupplierBalance: adjustBalance,
@@ -233,18 +252,30 @@ function CreateReturnForm({ type, onSuccess, onCancel }) {
                 disabled={items.some((item) => item.variantId === line.variantId)}
                 onClick={() => addReturnItem(
                   { _id: line.productId, name: line.name },
-                  { _id: line.variantId, name: line.variantName, unit: line.unit, retailPrice: line.price }
+                  { _id: line.variantId, name: line.variantName, unit: line.unit, retailPrice: line.price,
+                    quantityBasis: line.quantityBasis }
                 )}
                 className="rounded-lg border border-navy-600 px-3 py-2 text-xs text-slate-200 disabled:opacity-40">
                 {line.name} · {line.variantName}
               </button>
             ))}
           </div>
-        ) : <ProductSearch onSelect={(p) => {
-          const active = p.variants?.filter((v) => v.isActive) ?? [];
-          if (active.length === 1) addReturnItem(p, active[0]);
-          else setShowVariantPicker({ product: p, mode: 'return' });
-        }} placeholder="Search product to return..." />}
+        ) : <div className="space-y-2">
+          <input className="input w-full" placeholder="Search purchase invoice or supplier"
+            value={purchaseSearch} onChange={(e) => { setPurchaseSearch(e.target.value); setSelectedPurchaseId(''); setItems([]); }} />
+          {!selectedPurchaseId && (purchasesData?.data?.purchases || []).map((purchase) => <button
+            key={purchase._id} type="button" className="btn-secondary w-full text-left"
+            onClick={() => { setSelectedPurchaseId(purchase._id); setPurchaseSearch(purchase.invoiceNumber || purchase.supplierName || 'Purchase'); }}>
+            {purchase.invoiceNumber || purchase._id} · {purchase.supplierName || purchase.supplierId?.name || 'Supplier'}
+          </button>)}
+          {selectedPurchase && <div className="flex flex-wrap gap-2">{selectedPurchase.items?.map((line) =>
+            <button key={line.variantId} type="button" className="btn-secondary" disabled={items.some((entry) => entry.variantId === line.variantId)}
+              onClick={() => addReturnItem({ _id: line.productId, name: line.productName },
+                { _id: line.variantId, name: line.variantName, unit: line.unit,
+                  retailPrice: line.purchasePrice, quantityBasis: line.quantityBasis })}>
+              {line.productName} · {line.variantName}
+            </button>)}</div>}
+        </div>}
         {items.map((item) => (
           <div key={item._id} className="bg-navy-900/60 border border-navy-700/40 rounded-xl p-3 space-y-2">
             <div className="flex items-center justify-between">
@@ -253,8 +284,8 @@ function CreateReturnForm({ type, onSuccess, onCancel }) {
             </div>
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div>
-                <label className="text-slate-500 block mb-1">Qty</label>
-                <input type="number" min="1" value={item.qty} onChange={(e) => updateItem(item._id, 'qty', e.target.value)}
+                <label className="text-slate-500 block mb-1">Qty {item.measurement?.dimension === 'mass' ? '(grams)' : item.measurement?.dimension === 'volume' ? '(mL)' : ''}</label>
+                <input type="number" min="0" step={item.measurement?.dimension === 'mass' ? '0.001' : '1'} value={item.qty} onChange={(e) => updateItem(item._id, 'qty', e.target.value)}
                   className="w-full bg-navy-800 border border-navy-600 rounded-lg px-2 py-1.5 text-slate-200 focus:outline-none focus:border-gold-500/60" />
               </div>
               <div>

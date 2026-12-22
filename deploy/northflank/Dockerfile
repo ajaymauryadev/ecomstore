@@ -5,6 +5,9 @@ RUN npm ci
 COPY client/ ./
 ENV VITE_API_URL=/api/v1 VITE_WS_URL="" VITE_DISABLE_WEBSOCKETS=false
 RUN npm run build
+# Compress at build time, outside the small API runtime's CPU budget.
+RUN test -s dist/vad/ort-wasm-simd-threaded.wasm && test -s dist/vad/silero_vad_v5.onnx && \
+    find dist/assets dist/vad -type f -size +8k \( -name '*.js' -o -name '*.mjs' -o -name '*.css' -o -name '*.wasm' -o -name '*.onnx' \) -exec gzip -6 -k {} +
 
 FROM caddy:2.11.9-alpine AS caddy
 

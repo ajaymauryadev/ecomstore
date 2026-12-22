@@ -80,12 +80,13 @@ async function withStorefrontFixture(use, { realtime = false } = {}) {
     const { default: Product } = await import('../../server/src/models/Product.js');
     const { default: Order } = await import('../../server/src/models/Order.js');
     const { default: StockLedger } = await import('../../server/src/models/StockLedger.js');
+    const { default: CounterBill } = await import('../../server/src/models/CounterBill.js');
     const { default: Coupon } = await import('../../server/src/models/Coupon.js');
     const { default: UdharCustomer } = await import('../../server/src/models/UdharCustomer.js');
     const { default: UdharEntry } = await import('../../server/src/models/UdharEntry.js');
     const { default: Supplier } = await import('../../server/src/models/Supplier.js');
     const { default: PurchaseEntry } = await import('../../server/src/models/PurchaseEntry.js');
-    await Promise.all([Store.init(), Product.init(), Order.init(), StockLedger.init()]);
+    await Promise.all([Store.init(), Product.init(), Order.init(), StockLedger.init(), CounterBill.init()]);
 
     const seedStore = async (slug, ownerLogin = {}) => {
       const ownerId = new mongoose.Types.ObjectId();
@@ -111,7 +112,7 @@ async function withStorefrontFixture(use, { realtime = false } = {}) {
       });
       return { store, product };
     };
-    await use({ origin, apiOrigin, seedStore, Product, Order, StockLedger, Coupon, User, UdharCustomer, UdharEntry, Supplier, PurchaseEntry });
+    await use({ origin, apiOrigin, seedStore, Product, Order, StockLedger, CounterBill, Coupon, User, UdharCustomer, UdharEntry, Supplier, PurchaseEntry });
   } finally {
     try {
       if (sockets) await new Promise((resolve) => sockets.close(resolve));
@@ -150,5 +151,6 @@ export const test = base.extend({
 
 export const realtimeTest = base.extend({
   isolatedFonts,
-  storefront: [async ({}, use) => withStorefrontFixture(use, { realtime: true }), { scope: 'worker', timeout: 300_000 }],
+  // Each speech scenario needs a fresh organization-wide minute and day budget.
+  storefront: [async ({}, use) => withStorefrontFixture(use, { realtime: true }), { scope: 'test', timeout: 300_000 }],
 });

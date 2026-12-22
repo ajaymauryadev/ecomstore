@@ -37,7 +37,11 @@ export function validateRecoveryArchive(archive, expectedTenantId) {
       !Number.isFinite(Date.parse(archive.exportedAt)) || !/^\d+$/.test(archive.snapshotTime) ||
       !Array.isArray(archive.mediaOrigins) || !archive.mediaOrigins.every((origin) =>
         typeof origin === 'string' && /^https?:\/\//.test(origin) && URL.canParse(origin) && new URL(origin).origin === origin) ||
-      ![Object.keys(collections), Object.keys(collections).filter((key) => key !== 'customerProfiles')]
+      ![[], ['customerProfiles'], ['counterBills'], ['counterBills', 'customerProfiles'],
+        ['assistantBudgets', 'assistantRequests'], ['assistantBudgets', 'assistantRequests', 'customerProfiles'],
+        ['assistantBudgets', 'assistantRequests', 'counterBills'],
+        ['assistantBudgets', 'assistantRequests', 'counterBills', 'customerProfiles']]
+        .map((omitted) => Object.keys(collections).filter((key) => !omitted.includes(key)))
         .some((keys) => sameKeys(archive.data, keys) && sameKeys(archive.counts, keys) &&
           sameKeys(archive.manifest?.collections, ['store', ...keys]))) {
     throw new Error('Unsupported or incomplete recovery archive.');

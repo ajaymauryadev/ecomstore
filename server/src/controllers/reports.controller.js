@@ -36,15 +36,27 @@ const fulfilledEvent = {
 };
 
 // A null line cost records a missing snapshot. Zero is a valid cost or quantity.
-const lineCost = (unitCost, quantity) => ({
+const lineCost = (unitCost, quantity, basis) => ({
   $switch: {
     branches: [
       { case: { $eq: [quantity, 0] }, then: 0 },
+      ...(basis ? [{ case: { $eq: [`${basis}.version`, 2] }, then: {
+        $cond: [{ $isNumber: `${basis}.costMinor` },
+          { $divide: [{ $multiply: [`${basis}.costMinor`, quantity] },
+            { $multiply: [`${basis}.quantityBase`, 100] }] }, null],
+      } }] : []),
       { case: { $isNumber: unitCost }, then: { $multiply: [unitCost, quantity] } },
     ],
     default: null,
   },
 });
+
+const lineRevenue = (item) => ({ $cond: [{ $eq: [`${item}.quantityBasis.version`, 2] },
+  { $divide: [`${item}.quantityBasis.lineMinor`, 100] },
+  { $multiply: [`${item}.price`, `${item}.quantity`] }] });
+const lineQuantity = (item, dimension) => ({ $cond: [
+  { $eq: [{ $ifNull: [`${item}.quantityBasis.dimension`, 'count'] }, dimension] },
+  `${item}.quantity`, 0] });
 
 const countUnknownCosts = (input) => ({
   $size: { $filter: { input, cond: { $eq: ['$$this', null] } } },
@@ -84,7 +96,7 @@ export const getProfitLoss = asyncHandler(async (req, res) => {
         lineCosts: { $map: {
           input: { $ifNull: ['$items', []] },
           as: 'item',
-          in: lineCost('$$item.unitCost', { $ifNull: ['$$item.fulfilledQty', '$$item.quantity'] }),
+          in: lineCost('$$item.unitCost', { $ifNull: ['$$item.fulfilledQty', '$$item.quantity'] }, '$$item.quantityBasis'),
         } },
       } },
       { $group: {
@@ -130,7 +142,12 @@ export const getProfitLoss = asyncHandler(async (req, res) => {
       {
         $group: {
           _id: null,
-          totalQty: { $sum: { $abs: '$quantityChange' } },
+          totalQty: { $sum: { $cond: [{ $eq: [{ $ifNull: ['$quantityBasis.dimension', 'count'] }, 'count'] },
+            { $abs: '$quantityChange' }, 0] } },
+          totalMassBase: { $sum: { $cond: [{ $eq: ['$quantityBasis.dimension', 'mass'] },
+            { $abs: '$quantityChange' }, 0] } },
+          totalVolumeBase: { $sum: { $cond: [{ $eq: ['$quantityBasis.dimension', 'volume'] },
+            { $abs: '$quantityChange' }, 0] } },
         },
       },
     ]),
@@ -158,12 +175,12 @@ export const getProfitLoss = asyncHandler(async (req, res) => {
               input: '$originalItems',
               cond: { $eq: ['$$this.variantId', '$$returned.variantId'] },
             } } } },
-            in: lineCost('$$original.unitCost', '$$returned.qty'),
+            in: lineCost('$$original.unitCost', '$$returned.qty', '$$original.quantityBasis'),
           } },
         } },
         exchangeCosts: { $map: {
           input: { $ifNull: ['$exchangeItems', []] },
-          in: lineCost('$$this.unitCost', '$$this.qty'),
+          in: lineCost('$$this.unitCost', '$$this.qty', '$$this.quantityBasis'),
         } },
       } },
       { $group: {
@@ -203,6 +220,8 @@ export const getProfitLoss = asyncHandler(async (req, res) => {
     salaryCost: +salaryCost.toFixed(2),
     damageValue: 0,
     damageQty: damageLossAgg[0]?.totalQty ?? 0,
+    damageMassBase: damageLossAgg[0]?.totalMassBase ?? 0,
+    damageVolumeBase: damageLossAgg[0]?.totalVolumeBase ?? 0,
     returnsTotal: +returnsTotal.toFixed(2),
     netProfit: unknownCostLines ? null : +netProfit.toFixed(2),
     supplierDues: +(supplierDues[0]?.total ?? 0).toFixed(2),
@@ -311,8 +330,10 @@ export const getProductSales = asyncHandler(async (req, res) => {
       $group: {
         _id: '$items.productId',
         productName: { $first: '$items.name' },
-        totalQty: { $sum: '$items.quantity' },
-        totalRevenue: { $sum: { $multiply: ['$items.price', '$items.quantity'] } },
+        totalQty: { $sum: lineQuantity('$items', 'count') },
+        totalMassBase: { $sum: lineQuantity('$items', 'mass') },
+        totalVolumeBase: { $sum: lineQuantity('$items', 'volume') },
+        totalRevenue: { $sum: lineRevenue('$items') },
         orderCount: { $sum: 1 },
       },
     },
@@ -354,8 +375,10 @@ export const getCategorySales = asyncHandler(async (req, res) => {
         _id: '$category._id',
         categoryName: { $first: '$category.name' },
         categoryEmoji: { $first: '$category.emoji' },
-        totalRevenue: { $sum: { $multiply: ['$items.price', '$items.quantity'] } },
-        totalQty: { $sum: '$items.quantity' },
+        totalRevenue: { $sum: lineRevenue('$items') },
+        totalQty: { $sum: lineQuantity('$items', 'count') },
+        totalMassBase: { $sum: lineQuantity('$items', 'mass') },
+        totalVolumeBase: { $sum: lineQuantity('$items', 'volume') },
         orderCount: { $sum: 1 },
       },
     },

@@ -82,7 +82,10 @@ export const useIdempotentSubmission = (sendRequest, scope, { persist = false } 
       const status = error?.status;
       // A confirmed validation rejection has not committed a write. Let the
       // cashier correct the draft; keep the original key for uncertain results.
-      const confirmedRejection = [400, 404, 410, 422].includes(status);
+      // The POS bill-version check runs before order creation. Replaying that
+      // exact 409 with the same version cannot succeed and must not pin the draft.
+      const staleBillVersion = status === 409 && error?.data?.message === 'Bill changed on another device. Reload it.';
+      const confirmedRejection = staleBillVersion || [400, 404, 410, 422].includes(status);
       const shouldRetry = (persist && !confirmedRejection) || typeof status !== 'number' || status >= 500 || status === 408 || status === 429
         || (attemptRef.current === attempt && (status === 401 || status === 403));
       if (activeScope.current === scopeId) attemptRef.current = shouldRetry ? attempt : null;
