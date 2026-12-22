@@ -40,7 +40,13 @@ test('paid Hindi uses WAV, Groq-only routing, verified bill changes and Hindi TT
     });
     expect((await page.request.post(storefront.apiOrigin + '/api/v1/auth/login', { data: login })).status()).toBe(200);
     await page.goto(storefront.origin + '/store/pos');
+    await page.setViewportSize({ width: 360, height: 800 });
+    const phoneMic = page.getByRole('button', { name: 'Start voice billing', exact: true });
+    await expect(phoneMic).toBeVisible();
     await page.getByLabel(/Paid Hindi/).click();
+    await expect(phoneMic).toBeEnabled();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(page.locator('.pos-voice-toggle')).toBeEnabled();
     await page.locator('.pos-voice-toggle').click();
     for (const [i, text] of clips.entries()) {
       await expect(page.locator('.pos-voice-state')).toHaveText('listening');
