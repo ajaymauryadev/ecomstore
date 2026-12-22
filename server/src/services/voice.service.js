@@ -2,6 +2,7 @@ import VoiceBudget from '../models/VoiceBudget.js';
 
 const providers = {
   openrouter_groq: { url: 'https://openrouter.ai/api/v1/audio/transcriptions', model: 'openai/whisper-large-v3', key: 'OPENROUTER_API_KEY' },
+  openrouter_gemini: { url: 'https://openrouter.ai/api/v1/chat/completions', model: 'google/gemini-3-flash-preview', key: 'OPENROUTER_API_KEY' },
   groq: { url: 'https://api.groq.com/openai/v1/audio/transcriptions', model: 'whisper-large-v3-turbo', key: 'GROQ_API_KEY' },
 };
 const groqModels = new Set(['whisper-large-v3-turbo', 'whisper-large-v3']);
@@ -63,10 +64,11 @@ function audioType(file) {
 
 export function voiceStatus() {
   const provider = process.env.VOICE_STT_PROVIDER || 'browser';
-  if (provider === 'openrouter_groq') {
+  if (provider === 'openrouter_groq' || provider === 'openrouter_gemini') {
     const ready = process.env.VOICE_ENABLED === 'true' && !!process.env.OPENROUTER_API_KEY &&
       process.env.VOICE_PAID_HINDI === 'true';
-    return { ready, paidHindi: true, provider: 'OpenRouter · Groq Whisper V3',
+    return { ready, paidHindi: true, provider: provider === 'openrouter_gemini' ?
+      'OpenRouter · Gemini 3 Flash' : 'OpenRouter · Groq Whisper V3',
       reason: ready ? null : 'Hindi audio service unavailable.' };
   }
   if (provider === 'browser') {
@@ -91,7 +93,7 @@ export class VoiceError extends Error { constructor(message, status = 503) { sup
 function quotaWindow(tenantId, now = Date.now()) {
   const stamp = new Date(now).toISOString();
   const day = stamp.slice(0, 10).replaceAll('-', '');
-  const paid = process.env.VOICE_STT_PROVIDER === 'openrouter_groq';
+  const paid = ['openrouter_groq', 'openrouter_gemini'].includes(process.env.VOICE_STT_PROVIDER);
   return { period: (paid ? 'router-stt-' : 'groq-') + stamp.slice(0, 7), store: 'freeDays.' + day + '_' + tenantId,
     global: 'freeDays.' + day + '_global', minute: 'freeMinutes.' + stamp.slice(0, 16).replace(/[-:T]/g, ''),
     dailyLimit: paid ? 200 : Number(process.env.VOICE_GROQ_DAILY_REQUESTS),
@@ -126,7 +128,8 @@ export async function transcribeVoice({ file, durationSeconds, tenantId, recentP
   const maxSeconds = Math.min(Number(process.env.VOICE_MAX_AUDIO_SECONDS) || 12, 15);
   if (!Number.isFinite(seconds) || seconds <= 0 || seconds > maxSeconds) throw new VoiceError('Recording is too long.', 400);
   const name = process.env.VOICE_STT_PROVIDER || 'browser';
-  const paid = name === 'openrouter_groq';
+  const paid = name === 'openrouter_groq' || name === 'openrouter_gemini';
+  const gemini = name === 'openrouter_gemini';
   if (paid && (!voiceStatus().ready || extension !== 'wav' || file.size > 480044 ||
       file.buffer.readUInt16LE(20) !== 1 || file.buffer.readUInt16LE(22) !== 1 ||
       file.buffer.readUInt32LE(24) !== 16000 || file.buffer.readUInt16LE(34) !== 16 ||
@@ -172,10 +175,16 @@ export async function transcribeVoice({ file, durationSeconds, tenantId, recentP
   try {
     const headers = { Authorization: `Bearer ${key}` };
     if (paid) headers['Content-Type'] = 'application/json';
-    const body = paid ? JSON.stringify({ model: provider.model, language: 'hi', temperature: 0, prompt,
+    const body = gemini ? JSON.stringify({ model: provider.model, temperature: 0, max_tokens: 240,
+      provider: { zdr: true }, messages: [{ role: 'user', content: [
+        { type: 'text', text: 'Listen to this Hindi or Hinglish grocery POS audio and transcribe the spoken words in Hindi. ' +
+          'Preserve every number, customer name and product. Use this store vocabulary for spelling only: ' + prompt +
+          '. Separate spoken item phrases with commas. If a word remains unclear, write [अस्पष्ट] instead of guessing. Output only the transcript.' },
+        { type: 'input_audio', input_audio: { format: 'wav', data: file.buffer.toString('base64') } },
+      ] }] }) : paid ? JSON.stringify({ model: provider.model, language: 'hi', temperature: 0, prompt,
       input_audio: { format: 'wav', data: file.buffer.toString('base64') },
       response_format: 'verbose_json', provider: { only: ['groq'], allow_fallbacks: false } }) : form;
-    const response = await fetch(provider.url, { method: 'POST', headers, body, signal: AbortSignal.timeout(paid ? 6000 : 15000) });
+    const response = await fetch(provider.url, { method: 'POST', headers, body, signal: AbortSignal.timeout(paid ? 8000 : 15000) });
     if (response.status === 429) {
       const delay = Number(response.headers?.get('retry-after'));
       throw cooldown('speech_provider', 'Speech provider rate limit reached. Use manual POS.',
@@ -183,12 +192,14 @@ export async function transcribeVoice({ file, durationSeconds, tenantId, recentP
     }
     if (!response.ok) throw new VoiceError('Speech provider unavailable. Use manual POS.');
     const json = await response.json();
+    const transcript = gemini && typeof json.choices?.[0]?.message?.content === 'string' ?
+      json.choices[0].message.content.replace(/,?\s*[\r\n]+\s*/gu, ', ') : json.text;
     const silence = Array.isArray(json.segments) && json.segments.length &&
       json.segments.every(segment => segment?.no_speech_prob > 0.6 && segment.avg_logprob < -1);
-    if (silence || typeof json.text !== 'string' || !json.text.trim())
+    if (silence || typeof transcript !== 'string' || !transcript.trim())
       throw new VoiceError('No speech recognized. Retry or type the command.', 422);
-    if (json.text.length > 500) throw new VoiceError('Speech was too long. Retry with a shorter command.', 422);
-    return { text: json.text.trim(), estimatedCostUsd: null, actualCostUsd: paid ? json.usage?.cost ?? null : null };
+    if (transcript.length > 500) throw new VoiceError('Speech was too long. Retry with a shorter command.', 422);
+    return { text: transcript.trim(), estimatedCostUsd: null, actualCostUsd: paid ? json.usage?.cost ?? null : null };
   } catch (error) {
     if (error instanceof VoiceError) throw error;
     throw new VoiceError('Speech request timed out or failed. Use manual POS.');

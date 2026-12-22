@@ -118,7 +118,7 @@ the following runtime variables into that same service. Local .env files are exc
 
 ```dotenv
 VOICE_ENABLED=true
-VOICE_STT_PROVIDER=openrouter_groq
+VOICE_STT_PROVIDER=openrouter_gemini
 VOICE_PAID_HINDI=true
 VOICE_STT_LANGUAGE=hi
 VOICE_FAST_BROWSER=true
@@ -130,7 +130,10 @@ RETAIL_INTENT_MODEL=scaledown/toolcall-fast:free
 ```
 
 Use HTTPS and allow microphone access. Keep the same origin for Socket.IO.
-Speech transcription uses paid OpenRouter requests, capped by the app at 20/minute
+Gemini 3 Flash processes the POS audio through OpenRouter with ZDR routing;
+this service also migrates its existing `openrouter_groq` setting to Gemini at
+startup when paid Hindi is enabled. The Groq path remains available elsewhere. Speech uses
+paid OpenRouter requests, capped by the app at 20/minute
 and 200/day globally. Ambiguous commands can also use paid text inference.
 The spoken total and short method selection use local rules. Answer cash or online
 only after receiving payment externally. Online records UPI. This records a real

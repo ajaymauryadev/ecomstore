@@ -40,6 +40,15 @@ test('paid Hindi needs distinct consent and sends audio even with browser recogn
   expect(emitted.at(-1).event).toMatchObject({ mimeType: 'audio/wav', durationSeconds: 0.5 });
   expect(emitted.at(-1).event.text).toBeUndefined();
 });
+test('Gemini POS audio uses a separate, accurately named consent', () => {
+  state.config = { ready: true, paidHindi: true, provider: 'OpenRouter · Gemini 3 Flash' };
+  localStorage.setItem('test-gemini:router-groq-hi', 'yes');
+  render(<VoicePOSPanel consentKey="test-gemini" />);
+  expect(screen.getByRole('button', { name: 'Start voice billing' })).toBeDisabled();
+  fireEvent.click(screen.getByLabelText(/OpenRouter से Gemini/));
+  expect(screen.getByRole('button', { name: 'Start voice billing' })).toBeEnabled();
+  expect(screen.getByText(/Gemini via OpenRouter/)).toBeVisible();
+});
 async function begin(props = {}) {
   const rendered = render(<VoicePOSPanel consentKey="phase04-test" {...props} />);
   const checkbox = screen.queryByRole('checkbox');

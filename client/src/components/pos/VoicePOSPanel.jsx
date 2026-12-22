@@ -39,6 +39,7 @@ export default function VoicePOSPanel({ disabled, products, consentKey, scopeKey
   const [optedIn, setLive] = useState(false);
   const browserOnly = data?.data?.browserOnly === true;
   const paidHindi = data?.data?.paidHindi === true;
+  const paidProvider = data?.data?.provider?.includes('Gemini') ? 'Gemini' : 'Groq';
   const live = !paidHindi && (browserOnly || optedIn);
   const canStream = data?.data?.browserStreaming && window.isSecureContext && Boolean(browserRecognizer());
   const provider = live ? 'browser' : 'audio';
@@ -54,7 +55,8 @@ export default function VoicePOSPanel({ disabled, products, consentKey, scopeKey
     }, Math.max(0, resetAt - Date.now()) + 250);
     return () => clearTimeout(timer);
   }, [refetch, resetAt, provider]);
-  const permissionKey = paidHindi ? consentKey + ':router-groq-hi' : browserOnly ? consentKey + ':browser-catalog' : consentKey;
+  const permissionKey = paidHindi ? consentKey + ':router-' + paidProvider.toLowerCase() + '-hi' :
+    browserOnly ? consentKey + ':browser-catalog' : consentKey;
   const [grantedKey, setGrantedKey] = useState(null);
   const consent = grantedKey === permissionKey;
   const [status, setStatus] = useState('idle');
@@ -262,11 +264,11 @@ export default function VoicePOSPanel({ disabled, products, consentKey, scopeKey
     if (!s.paused && !mutedRef.current && !s.pending) s.capture?.resume();
   };
   return <div className="pos-voice-controls" data-ready={ready} aria-label="Voice command">
-    {paidHindi && consent && <span className="text-xs">Hindi · Groq via OpenRouter · Paid</span>}
+    {paidHindi && consent && <span className="text-xs">Hindi · {paidProvider} via OpenRouter · Paid</span>}
     {!consent && (!browserOnly || canStream) && <label className="text-xs text-slate-400"><input type="checkbox" checked={false} onChange={() => {
       try { localStorage.setItem(permissionKey, 'yes'); } catch { /* Page consent only. */ }
       setGrantedKey(permissionKey);
-    }} /> {paidHindi ? 'Paid Hindi · आवाज़ और सामान के नाम OpenRouter से Groq को भेजें।' :
+    }} /> {paidHindi ? `Paid Hindi · आवाज़ और सामान के नाम OpenRouter से ${paidProvider} को भेजें।` :
       browserOnly ? 'Allow Live Hindi. Your browser may send audio and product names to its speech service.' :
       'Allow speech processing for this sale.'}</label>}
     <button type="button" className="btn-primary pos-voice-toggle"

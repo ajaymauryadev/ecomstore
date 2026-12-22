@@ -5,7 +5,7 @@ import UdharCustomer from '../models/UdharCustomer.js';
 import RetailConversation from '../models/RetailConversation.js';
 import { draftClauses, historyRequest, interpretRetail, spokenLabel } from './retailUnderstanding.js';
 import { catalogMatches, customerCandidates, exactCatalogMatches, namedDrafts, productCandidates, resolveCandidates, spokenCandidate } from './retailRetrieval.js';
-import { withIntentBudget, intentFailureMessage, interpretWithProvider, resolveDraftSteps } from './retailIntentProvider.js';
+import { withIntentBudget, intentFailureMessage, interpretWithProvider, interpretSpokenListWithProvider, resolveDraftSteps } from './retailIntentProvider.js';
 import { repairAdditions } from './retailSpeechRepair.js';
 import { planHistory, planRetailTurn } from './retailPlanner.js';
 import { modelContext, proposedTurn, referenceIn, refreshTurns } from './retailContext.js';
@@ -101,6 +101,18 @@ function speechLabel(label, labels) {
     'रिस्क': ['रस्क', 'rusk'], risk: ['रस्क', 'rusk'] };
   const forms = Object.hasOwn(options, label) ? options[label] : [];
   return forms.find(name => labels.has(name));
+}
+
+function hasSeveralSpokenProducts(text, products) {
+  const phrase = ' ' + normalizeCommand(text).replaceAll(',', ' ') + ' ';
+  let found = 0;
+  for (const product of products) {
+    if ([product.name, ...(product.aliases || [])].some(label => {
+      const term = normalizeCommand(label);
+      return term.length >= 3 && phrase.includes(' ' + term + ' ');
+    }) && ++found >= 2) return true;
+  }
+  return false;
 }
 
 // Match the entire utterance against labels of the current bill only.
@@ -302,6 +314,10 @@ async function interpretTurn({ tenantId, actorId, counterId = 'default', session
   // An explicit new order is not a quantity answer for the prior basket.
   const explicitAdd = fastBrowser && / ऐड कर दो$/u.test(text) && interpretRetail(text).action;
   if (explicitAdd?.kind === 'add_items' && state.pending?.kind === 'quantity') state.pending = null;
+  const namedOpening = fastBrowser && normalizeCommand(text).match(
+    /^([\p{L}\p{M}]+(?: [\p{L}\p{M}]+){0,2}) के नाम (?:पर|पे)(?:\s|$)/u);
+  if (state.pending?.kind === 'repeat_named' &&
+      (Date.parse(state.pending.expiresAt) <= Date.now() || namedOpening)) state.pending = null;
   const previousPending = state.pending;
   let catalog;
   const loadProducts = () => catalog ||= Promise.resolve(Product.find({ tenantId, isActive: true })
@@ -311,6 +327,10 @@ async function interpretTurn({ tenantId, actorId, counterId = 'default', session
   const checkout = fastBrowser && checkoutDialogue(text, bill, previousPending);
   const history = !checkout && historyRequest(text);
   let result = checkout || !history && draftClauses(text);
+  if (!result && !history && previousPending?.kind === 'repeat_named' &&
+      !/[?？]/u.test(text) && !/(?:हटा|निकाल|remove|delete|रद्द|cancel|नहीं|मत)/iu.test(text) &&
+      normalizeCommand(text).split(/\s+/u).some(word => Number.isFinite(parseRetailNumber(word))))
+    result = { status: 'clarify', question: previousPending.question, pending: previousPending };
   const recipient = fastBrowser && !/[?？]/u.test(text) &&
     normalizeCommand(text).match(/^([\p{L}\p{M}]+(?: [\p{L}\p{M}]+){0,2}) के नाम (?:पर|पे)$/u);
   if (!result && !history && recipient && !previousPending) {
@@ -349,6 +369,19 @@ async function interpretTurn({ tenantId, actorId, counterId = 'default', session
   const local = fastBrowser && !history && !result && (!previousPending || looseQuestion || missing) &&
     (await directRemoval(text, bill, loadProducts) || await spokenList(text, loadProducts));
   if (local) result = local;
+  // Keep open-ended multi-item speech in one atomic proposal. The model must
+  // identify every item with exact spoken spans; the normal catalog and bill
+  // validation below still decides whether anything can be changed.
+  if (fastBrowser && !history && !previousPending && (!result || result.status === 'no_action') &&
+      !/(?:हटा|निकाल|remove|delete|रद्द|cancel|नहीं|मत|payment|भुगतान|cash|कैश|यूपीआई|upi)/iu.test(text) &&
+      normalizeCommand(text).split(/\s+/u).filter(word => Number.isFinite(parseRetailNumber(word))).length >= 2) {
+    try {
+      const products = await loadProducts();
+      const list = hasSeveralSpokenProducts(text, products) ?
+        await interpretSpokenListWithProvider(text, products) : null;
+      if (list) result = list;
+    } catch (error) { if (!result) result = { status: 'clarify', question: intentFailureMessage(error) }; }
+  }
   if (!result && !history && !previousPending && explicitAdd?.kind === 'add_items' &&
       explicitAdd.targetName === 'context' && explicitAdd.items.length === 1 && explicitAdd.items[0].kind === 'count') {
     const products = await loadProducts();
@@ -396,7 +429,14 @@ async function interpretTurn({ tenantId, actorId, counterId = 'default', session
     }
     catch (error) { result = { status: 'clarify', question: intentFailureMessage(error) }; }
   }
-  if (result.status === 'clarify' && ['quantity', 'confirm', 'spoken_item', 'missing_product', 'recipient', 'voice_checkout'].includes(result.pending?.kind)) {
+  if (fastBrowser && !previousPending && namedOpening &&
+      ['clarify', 'no_action'].includes(result.status) && !result.pending &&
+      normalizeCommand(text).split(/\s+/u).some(word => Number.isFinite(parseRetailNumber(word)))) {
+    const question = 'बिल नहीं बदला। ग्राहक का नाम और सारा सामान एक साथ फिर बोलिए।';
+    result = { status: 'clarify', question, pending: { kind: 'repeat_named', question,
+      target: namedOpening[1] } };
+  }
+  if (result.status === 'clarify' && ['quantity', 'confirm', 'spoken_item', 'missing_product', 'recipient', 'voice_checkout', 'repeat_named'].includes(result.pending?.kind)) {
     const ttl = result.pending.kind === 'spoken_item' ? 20 : 45;
     state.pending = { ...result.pending, questionId: randomUUID(), billId: bill?._id ? String(bill._id) : null,
       billVersion: bill?.version ?? null, expiresAt: new Date(Date.now() + ttl * 1000).toISOString() };

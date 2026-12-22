@@ -13,7 +13,18 @@ test('paid Hindi uses WAV, Groq-only routing, verified bill changes and Hindi TT
   Object.assign(process.env, settings);
   globalThis.fetch = async (url, options) => {
     if (!String(url).startsWith('https://openrouter.ai/')) return original(url, options);
-    if (!String(url).endsWith('/audio/transcriptions')) otherRequests.push(url);
+    if (!String(url).endsWith('/audio/transcriptions')) {
+      otherRequests.push(url);
+      expect(url).toBe('https://openrouter.ai/api/v1/chat/completions');
+      const payload = JSON.parse(options.body);
+      expect(payload.provider.only).toEqual(['groq']);
+      expect(payload.messages[1].content).toContain('अजय के लिए');
+      return { ok: true, json: async () => ({ choices: [{ finish_reason: 'stop', message: {
+        content: JSON.stringify({ t: 'अजय', ok: true, items: [
+          { p: 'जीरा', n: 'पाँच', k: 'a' }, { p: 'हल्दी', n: 'दस', k: 'a' },
+        ] }),
+      } }] }) };
+    }
     expect(url).toBe('https://openrouter.ai/api/v1/audio/transcriptions');
     expect(options.headers.Authorization).toBe('Bearer fixture-key');
     const payload = JSON.parse(options.body);
@@ -143,6 +154,12 @@ test('paid Hindi uses WAV, Groq-only routing, verified bill changes and Hindi TT
     expect(fresh.lines.map(line => line.view.lineMinor)).toEqual([500, 500, 500]);
     expect(fresh.totals.grandTotalMinor).toBe(1500);
     expect(otherRequests).toEqual([]);
+    await say('अजय के लिए जीरा पाँच रुपये का रख दो और हल्दी दस रुपये की जोड़ देना');
+    const conversational = await storefront.CounterBill.findOne({ tenantId: store._id, active: true });
+    expect(conversational.displayName).toBe('अजय');
+    expect(conversational.lines.map(line => line.view.lineMinor)).toEqual([500, 1000]);
+    expect(conversational.totals.grandTotalMinor).toBe(1500);
+    expect(otherRequests).toEqual(['https://openrouter.ai/api/v1/chat/completions']);
   } finally {
     globalThis.fetch = original;
     for (const key of Object.keys(settings)) if (before[key] === undefined) delete process.env[key]; else process.env[key] = before[key];

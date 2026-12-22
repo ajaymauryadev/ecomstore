@@ -35,6 +35,34 @@ test('paid Hindi sends bounded WAV only to Groq through OpenRouter after a quota
   expect(send).toHaveBeenCalledTimes(1);
 });
 
+test('paid Gemini transcribes POS WAV through OpenRouter with store vocabulary and no bill write', async () => {
+  for (const [name, value] of Object.entries({ VOICE_ENABLED: 'true', VOICE_STT_PROVIDER: 'openrouter_gemini',
+    OPENROUTER_API_KEY: 'router', VOICE_PAID_HINDI: 'true' })) vi.stubEnv(name, value);
+  const { encodeWav } = await import('../../client/src/components/pos/voiceCapture.js');
+  const buffer = Buffer.from(encodeWav(new Float32Array(16000)));
+  const clip = { file: { buffer, size: buffer.length, mimetype: 'audio/wav' }, tenantId: 'store', durationSeconds: 1 };
+  const send = vi.fn(async () => ({ ok: true, json: async () => ({ choices: [{ message: {
+    content: 'अजय के नाम पे 20 की चीनी' } }], usage: { cost: 0.00042 } }) }));
+  vi.stubGlobal('fetch', send);
+  expect(voiceStatus()).toMatchObject({ ready: true, paidHindi: true, provider: 'OpenRouter · Gemini 3 Flash' });
+  expect(await transcribeVoice(clip)).toMatchObject({ text: 'अजय के नाम पे 20 की चीनी', actualCostUsd: 0.00042 });
+  expect(VoiceBudget.findOneAndUpdate.mock.calls.at(-1)[0].period).toMatch(/^router-stt-/);
+  const [url, options] = send.mock.calls[0];
+  expect(url).toBe('https://openrouter.ai/api/v1/chat/completions');
+  const payload = JSON.parse(options.body);
+  expect(payload).toMatchObject({ model: 'google/gemini-3-flash-preview', provider: { zdr: true },
+    messages: [{ content: [{ type: 'text' }, { type: 'input_audio', input_audio: { format: 'wav' } }] }] });
+  expect(payload.messages[0].content[0].text).toContain('जीरा');
+  expect(payload.messages[0].content[0].text).not.toContain('tenantId');
+  expect(Buffer.from(payload.messages[0].content[1].input_audio.data, 'base64')).toEqual(buffer);
+  send.mockImplementationOnce(async () => ({ ok: true, json: async () => ({ choices: [{ message: {
+    content: 'एक दूध पैकेट\nएक बिस्कुट पैकेट' } }] }) }));
+  expect((await transcribeVoice(clip)).text).toBe('एक दूध पैकेट, एक बिस्कुट पैकेट');
+  buffer.writeUInt32LE(8000, 24);
+  await expect(transcribeVoice(clip)).rejects.toMatchObject({ status: 400 });
+  expect(send).toHaveBeenCalledTimes(2);
+});
+
 test.each([
   ['speech_minute', { freeMinutes: { 202612181342: 8 } }, '2026-12-18T13:43:00Z'],
   ['speech_daily', { freeDays: { '20261218_global': 100 }, freeMinutes: { 202612181342: 8 } }, '2026-12-19T00:00:00Z'],

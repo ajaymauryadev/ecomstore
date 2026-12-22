@@ -16,6 +16,7 @@ vi.mock('../src/models/Product.js', () => ({ default: { find(filter) {
 } } }));
 vi.mock('../src/models/UdharCustomer.js', () => ({ default: { find() { return { select() { return this; }, limit() { return this; }, async lean() { return fixture.customers; } }; } } }));
 import { understandVoiceUtterance } from '../src/services/retailConversation.service.js';
+import { withIntentBudget, interpretSpokenListWithProvider } from '../src/services/retailIntentProvider.js';
 
 const base = { tenantId: 'store1', actorId: 'operator1', counterId: 'counter1',
   sessionId: '12345678-1234-1234-1234-123456789abc' };
@@ -758,6 +759,29 @@ test('a pause after a customer name targets only the following order', async () 
   expect((await browserTurn(3, 'जीरा भी हटा दो')).action.lineId).toBe('line1');
   expect(requests).toEqual([]);
 });
+
+test('a cut named order does not send its next unaddressed fragment to the active bill', async () => {
+  fixture.products = [loose('Atta', 'आटा'), loose('Coriander', 'धनिया'),
+    loose('Chilli', 'मिर्ची'), ...['Milk|दूध पैकेट', 'Biscuit|बिस्कुट पैकेट', 'Salt|नमक पैकेट']
+      .map((entry) => { const [name, alias] = entry.split('|'); return { _id: name, name, aliases: [alias],
+        variants: [{ _id: name + '-packet', name: 'Packet', isActive: true }] }; })];
+  const first = await browserTurn(7701, 'रम खिलावन के नाम पे 10 का आटा, 10 की धनिया, 10 की चीली, मिर्ची');
+  const second = await browserTurn(7702, 'एक दूध पैकेट, एक बिस्कुट पैकेट, एक नमक पैकेट');
+  expect(first).toMatchObject({ status: 'clarify', pending: { kind: 'repeat_named', target: 'रम खिलावन' } });
+  expect(second).toMatchObject({ status: 'clarify', pending: { kind: 'repeat_named' } });
+  expect(second.action).toBeUndefined();
+  expect((await browserTurn(7703, 'अजय के नाम पर 10 का आटा')).action)
+    .toMatchObject({ kind: 'add_items', targetName: 'अजय', items: [{ amountMinor: 1000 }] });
+});
+
+test('the corrected real Hindi clip can propose its full named basket through existing POS matching', async () => {
+  fixture.products = [loose('Jeera', 'जीरा'), loose('Haldi', 'हल्दी'), loose('Sugar', 'चीनी'),
+    loose('Besan', 'बेसन'), loose('Rice', 'चावल')];
+  const result = await browserTurn(7704, 'अजय के नाम पे 5 का जीरा, 10 की हल्दी, 20 की चीनी, 10 का बेसन, 10 का चावल।');
+  expect(result.action).toMatchObject({ kind: 'add_items', targetName: 'अजय',
+    items: [500, 1000, 2000, 1000, 1000].map(amountMinor => ({ amountMinor })),
+    resolvedItems: ['Jeera', 'Haldi', 'Sugar', 'Besan', 'Rice'].map(productId => ({ productId })) });
+});
 test('keeps an incomplete named order pending for one missing label only', async () => {
   const requests = plannerFixture();
   fixture.products.push(loose('Haldi', 'हल्दी'), loose('Atta', 'आटा'));
@@ -825,4 +849,68 @@ test('clear conversational addition is local, negation and mixed deletion do not
   expect((await say(2, 'केशव के नाम पर पांच का जीरा मत डालो')).action).toBeUndefined();
   expect((await say(3, 'केशव के नाम पर पांच का जीरा 10 की चीनी हटा दो')).action).toBeUndefined();
   expect(requests).toEqual([]);
+});
+
+test('free-form Hindi multi-item speech uses one structured decision and tenant catalog validation', async () => {
+  fixture.products = [loose('Jeera', 'जीरा'), loose('Haldi', 'हल्दी')];
+  vi.stubEnv('RETAIL_INTENT_LLM_ENABLED', 'true');
+  vi.stubEnv('RETAIL_INTENT_PROVIDER', 'openrouter');
+  vi.stubEnv('RETAIL_INTENT_MODEL', 'fixture/planner');
+  vi.stubEnv('VOICE_PAID_TEXT', 'openai/gpt-oss-20b');
+  vi.stubEnv('OPENROUTER_API_KEY', 'fixture');
+  const decision = { t: 'अजय', ok: true, items: [
+    { p: 'जीरा', n: 'पाँच', k: 'a' }, { p: 'हल्दी', n: 'दस', k: 'a' },
+  ] };
+  const requests = [];
+  vi.stubGlobal('fetch', vi.fn(async (_url, options) => {
+    requests.push(JSON.parse(options.body));
+    return { ok: true, json: async () => ({ choices: [{ finish_reason: 'stop',
+      message: { content: JSON.stringify(decision) } }] }) };
+  }));
+  const result = await browserTurn(901, 'अजय के लिए जीरा पाँच रुपये का रख दो और हल्दी दस रुपये की जोड़ देना');
+  expect(result.action).toMatchObject({ kind: 'add_items', targetName: 'अजय',
+    items: [{ productText: 'जीरा', amountMinor: 500 }, { productText: 'हल्दी', amountMinor: 1000 }],
+    resolvedItems: [{ productId: 'Jeera' }, { productId: 'Haldi' }] });
+  expect(requests).toHaveLength(1);
+  expect(requests[0].messages[1].content).not.toContain('productId');
+  const withoutConnector = await browserTurn(902, 'अजय के लिए जीरा पाँच रुपये का रख दो हल्दी दस रुपये की जोड़ देना');
+  expect(withoutConnector.action).toMatchObject({ targetName: 'अजय', items: [
+    { productText: 'जीरा', amountMinor: 500 }, { productText: 'हल्दी', amountMinor: 1000 },
+  ] });
+  expect(requests).toHaveLength(2);
+  decision.items[0].n = 'पाँच रुपये';
+  decision.items[1].n = 'दस रुपये';
+  expect((await browserTurn(903, 'अजय के लिए जीरा पाँच रुपये का रख दो और हल्दी दस रुपये की जोड़ देना')).action)
+    .toMatchObject({ items: [{ amountMinor: 500 }, { amountMinor: 1000 }] });
+});
+
+test('natural speech planner refuses missing, omitted or invented item evidence', async () => {
+  vi.stubEnv('RETAIL_INTENT_LLM_ENABLED', 'true');
+  vi.stubEnv('RETAIL_INTENT_PROVIDER', 'openrouter');
+  vi.stubEnv('RETAIL_INTENT_MODEL', 'fixture/planner');
+  vi.stubEnv('VOICE_PAID_TEXT', 'openai/gpt-oss-20b');
+  vi.stubEnv('OPENROUTER_API_KEY', 'fixture');
+  const products = [loose('Jeera', 'जीरा'), loose('Sugar', 'चीनी'), loose('Haldi', 'हल्दी')];
+  const probe = (text, decision) => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ choices: [
+      { finish_reason: 'stop', message: { content: JSON.stringify(decision) } },
+    ] }) })));
+    return withIntentBudget(() => interpretSpokenListWithProvider(text, products), true);
+  };
+  const heard = 'अजय के नाम पर 5 का जीरा, 10 की हल्दी, पीस की चीनी';
+  expect(await probe(heard, { t: 'अजय', ok: true, items: [
+    { p: 'जीरा', n: '5', k: 'a' }, { p: 'हल्दी', n: '10', k: 'a' },
+    { p: 'चीनी', n: 'पीस', k: 'a' },
+  ] })).toBeNull();
+  expect(await probe(heard, { t: 'अजय', ok: true, items: [
+    { p: 'जीरा', n: '5', k: 'a' }, { p: 'हल्दी', n: '10', k: 'a' },
+  ] })).toBeNull();
+  expect(await probe('राम के नाम पर 10 का जीरा और एक दूध पैकेट', { t: 'राम', ok: true,
+    items: [{ p: 'जीरा', n: '10', k: 'c' }, { p: 'दूध', n: 'एक', k: 'c' }] })).toBeNull();
+  expect(await probe('अजय के नाम पर 5 का जीरा और 10 की हल्दी', { t: 'रमेश', ok: true,
+    items: [{ p: 'जीरा', n: '5', k: 'a' }, { p: 'हल्दी', n: '10', k: 'a' }] })).toBeNull();
+  expect(await probe('अजय के नाम पर 5 का जीरा और 10 की हल्दी', { t: 'अजय', ok: true,
+    items: [{ p: 'Jeera', n: '5', k: 'a' }, { p: 'हल्दी', n: '10', k: 'a' }] })).toBeNull();
+  expect(await probe('अजय को जीरा पाँच, हल्दी दस रुपये की', { t: 'अजय', ok: true,
+    items: [{ p: 'जीरा', n: 'पाँच', k: 'a' }, { p: 'हल्दी', n: 'दस', k: 'a' }] })).toBeNull();
 });
