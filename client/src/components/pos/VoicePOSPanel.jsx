@@ -172,6 +172,7 @@ export default function VoicePOSPanel({ disabled, products, consentKey, scopeKey
         } else if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
           const utterance = new SpeechSynthesisUtterance(event.text);
           utterance.lang = 'hi-IN';
+          utterance.voice = speechSynthesis.getVoices?.().find((voice) => voice.lang?.toLowerCase().startsWith('hi')) || null;
           await new Promise((resolve) => { s.finishPlayback = resolve; utterance.onend = resolve;
             utterance.onerror = resolve; speechSynthesis.speak(utterance); });
         } else setMessage('Audio playback unavailable. Use manual POS.');
@@ -227,8 +228,10 @@ export default function VoicePOSPanel({ disabled, products, consentKey, scopeKey
           ...(alternatives?.length && { alternatives }) }),
         onFailure: (reason) => { stop(); setMessage(reason); },
       }) : await createVoiceCapture(stream, (audio, durationSeconds) => {
-        if (durationSeconds >= 0.2 && durationSeconds <= 15 && audio.byteLength <= 2_000_000)
-          submit({ audio, mimeType: 'audio/wav', durationSeconds });
+        if (durationSeconds > 15 || audio.byteLength > 2_000_000) {
+          const message = 'एक बार में 15 सेकंड तक बोलिए।';
+          setMessage(message); operationHandler.current?.({ status: 'error', message });
+        } else if (durationSeconds >= 0.2) submit({ audio, mimeType: 'audio/wav', durationSeconds });
       });
       if (id !== sequence.current) { release(s); return; }
       if (live) s.startTimer = setTimeout(() => {

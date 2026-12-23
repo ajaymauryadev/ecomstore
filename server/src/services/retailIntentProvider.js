@@ -115,7 +115,7 @@ export async function structuredResponse(format, prompt, data) {
     const started = Date.now();
     try {
       return await complete({ provider: selected, config: providers.openrouter, key: process.env.OPENROUTER_API_KEY,
-        model: turn.model, mode: 'json', format, prompt, data, timeout: 2200, paid: true });
+        model: turn.model, mode: 'json', format, prompt, data, timeout: 4500, paid: true });
     } catch (error) {
       if (error.name === 'TimeoutError') error.timeout = true;
       throw error;

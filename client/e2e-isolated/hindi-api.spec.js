@@ -30,8 +30,11 @@ test('paid Hindi uses WAV, Groq-only routing, verified bill changes and Hindi TT
     const payload = JSON.parse(options.body);
     expect(payload.provider).toEqual({ only: ['groq'], allow_fallbacks: false });
     expect(payload.language).toBe('hi');
-    expect(payload.prompt).toContain('बिल बना दो');
+    expect(payload.prompt).toContain('Rusk');
+    expect(payload.prompt).toContain('रस्क');
+    expect(payload.prompt).not.toContain('बिल बना दो');
     expect(payload.prompt).not.toContain('पैसे मिले');
+    expect(payload.prompt).not.toContain('रुपये, किलो, ग्राम, पीस');
     expect(Buffer.from(payload.input_audio.data, 'base64').toString('ascii', 0, 4)).toBe('RIFF');
     return { ok: true, json: async () => ({ text: clips[calls++] }) };
   };

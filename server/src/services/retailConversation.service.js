@@ -9,7 +9,8 @@ import { withIntentBudget, intentFailureMessage, interpretWithProvider, interpre
 import { repairAdditions } from './retailSpeechRepair.js';
 import { planHistory, planRetailTurn } from './retailPlanner.js';
 import { modelContext, proposedTurn, referenceIn, refreshTurns } from './retailContext.js';
-import { interpretBillInquiry } from './retailBillInquiry.js';
+import { interpretBillInquiry, isDistantBillReference } from './retailBillInquiry.js';
+import { splitAddAndTotal } from './retailToolPlan.js';
 import { calculateBillTotals, variantSellingPrice } from './pricing.service.js';
 import { toMinorUnits } from '../utils/money.js';
 import { normalizeCommand, parseRetailNumber } from './retailCommand.parser.js';
@@ -175,6 +176,18 @@ async function spokenList(raw, loadProducts) {
       !trailing[2].split(' ').some(word => parseRetailNumber(word) > 0))
     order = (trailing[1] || '') + trailing[3] + ' ' + trailing[4] + ' ' + trailing[2];
   const parsed = interpretRetail(order);
+  if (parsed.status === 'clarify' && parsed.pending?.basketAmount) {
+    const { action, itemIndex, productText } = parsed.pending;
+    const products = await loadProducts();
+    if (products.length > 10000 || action.items.length > 12) return null;
+    const slots = action.items.map((item, index) => index === itemIndex ? { productText } : item);
+    const matches = exactCatalogMatches(slots, products);
+    if (!matches.every(rows => rows.length === 1)) return null;
+    const chosen = matches[itemIndex][0];
+    const variant = products.find(product => String(product._id) === chosen.productId)
+      ?.variants.find(entry => String(entry._id) === chosen.id);
+    return variant?.measurement ? parsed : null;
+  }
   if (parsed.action?.kind !== 'add_items' || parsed.action.targetName === 'quick') return null;
   const { action } = parsed;
   const repaired = order !== text;
@@ -347,6 +360,8 @@ async function interpretTurn({ tenantId, actorId, counterId = 'default', session
   const normalizedText = String(text || '').trim().toLocaleLowerCase();
   if (state.lastText === normalizedText && state.lastTextAt && Date.now() - new Date(state.lastTextAt).getTime() < 3000)
     return { status: 'duplicate' };
+  const toolPlan = !state.pending && splitAddAndTotal(text);
+  if (toolPlan?.readTotal) text = toolPlan.text;
   const bill = bills.find((entry) => entry.active) || null;
   const changed = String(state.activeBillId || '') !== String(bill?._id || '') || state.billVersion !== (bill?.version ?? null);
   if (changed) state.pending = null;
@@ -357,8 +372,10 @@ async function interpretTurn({ tenantId, actorId, counterId = 'default', session
   // An explicit new order is not a quantity answer for the prior basket.
   const explicitAdd = fastBrowser && / ऐड कर दो$/u.test(text) && interpretRetail(text).action;
   if (explicitAdd?.kind === 'add_items' && state.pending?.kind === 'quantity') state.pending = null;
-  const namedOpening = fastBrowser && normalizeCommand(text).match(
+  const namedOpening = normalizeCommand(text).match(
     /^([\p{L}\p{M}]+(?: [\p{L}\p{M}]+){0,2}) के नाम (?:पर|पे)(?:\s|$)/u);
+  if (state.pending?.basketAmount && namedOpening) state.pending = null;
+  if (state.pending?.kind === 'missing_product' && namedOpening) state.pending = null;
   if (state.pending?.kind === 'repeat_named' &&
       (Date.parse(state.pending.expiresAt) <= Date.now() || namedOpening)) state.pending = null;
   const previousPending = state.pending;
@@ -367,7 +384,8 @@ async function interpretTurn({ tenantId, actorId, counterId = 'default', session
     .select('name brand aliases variants').limit(10001).lean());
   const memory = !previousPending && bill && vocabulary?.billId === String(bill._id) &&
     vocabulary.version === bill.version ? vocabulary : null;
-  const billRead = await interpretBillInquiry(text, bills, bill);
+  const billRead = await interpretBillInquiry(text, bills, bill, state.lastReadBill);
+  const distantBill = isDistantBillReference(text);
   if (billRead) state.pending = null;
   let checkout = !billRead && fastBrowser && checkoutDialogue(text, bill, previousPending);
   if (checkout?.status === 'clarify' && previousPending?.kind === 'voice_checkout') {
@@ -375,7 +393,8 @@ async function interpretTurn({ tenantId, actorId, counterId = 'default', session
     catch (error) { checkout = { status: 'clarify', question: intentFailureMessage(error) }; }
   }
   const history = !checkout && historyRequest(text);
-  let result = billRead || checkout || !history && draftClauses(text);
+  let result = billRead || distantBill && { status: 'clarify', question: 'कौन सा बिल? ग्राहक का पूरा नाम फिर बताइए।' } ||
+    checkout || !history && draftClauses(text);
   if (result?.status === 'no_action' && conversationalInput(text)?.remove) result = null;
   if (!result && !history && previousPending?.kind === 'repeat_named' &&
       !/[?？]/u.test(text) && !/(?:हटा|निकाल|remove|delete|रद्द|cancel|नहीं|मत)/iu.test(text) &&
@@ -393,12 +412,20 @@ async function interpretTurn({ tenantId, actorId, counterId = 'default', session
     else result = { status: 'clarify', question: 'बिल नहीं बदला। ग्राहक और सामान फिर बोलिए।' };
   }
   const looseQuestion = previousPending?.loose && previousPending.kind === 'quantity';
-  const missing = fastBrowser && previousPending?.kind === 'missing_product';
+  const basketAmount = looseQuestion && previousPending.basketAmount;
+  const missing = previousPending?.kind === 'missing_product';
+  if (missing && Date.parse(previousPending.expiresAt) <= Date.now() && !result) {
+    state.pending = null;
+    result = { status: 'clarify', question: 'समय निकल गया। ग्राहक और सारे सामान फिर बोलिए।' };
+  }
   if (missing && !result && !history && Date.parse(previousPending.expiresAt) > Date.now() && !/[?？]/u.test(text)) {
     const label = normalizeCommand(text).replace(/^(?:का|की|ka|ki) /u, '');
     const products = await loadProducts();
     const labels = new Set(products.flatMap(p => [p.name, ...(p.aliases || [])]).map(normalizeCommand));
-    if (labels.has(label) || speechLabel(label, labels)) {
+    if (/^(?:नहीं|नही|no|nahi|nahin|रहने दो|cancel)$/u.test(label)) {
+      state.pending = null;
+      result = { status: 'cancelled' };
+    } else if (labels.has(label) || speechLabel(label, labels)) {
       if (previousPending.retry) {
         const { items, index, target } = previousPending.retry;
         const productText = speechLabel(label, labels) || label;
@@ -414,11 +441,33 @@ async function interpretTurn({ tenantId, actorId, counterId = 'default', session
           reply.action.items.at(-1).amountMinor === previousPending.amount * 100) result = reply;
         else result = { status: 'clarify', question: 'बिल नहीं बदला। सामान फिर बोलिए।' };
       }
-    }
+    } else result = { status: 'clarify', question: previousPending.question, pending: previousPending };
   }
-  const local = fastBrowser && !history && !result && (!previousPending || looseQuestion || missing) &&
-    (await directRemoval(text, bill, loadProducts) || await spokenList(text, loadProducts));
+  const namedAmountGap = namedOpening && /(?:^| )(?:पीस|pis|pees|pieces?) (?:की|का|के|ki|ka|ke) /u
+    .test(normalizeCommand(text));
+  const namedAudioList = namedOpening && (text.match(/,/gu) || []).length >= 2;
+  const local = !history && !result && (!previousPending || looseQuestion || missing) &&
+    (fastBrowser && await directRemoval(text, bill, loadProducts) ||
+      (fastBrowser || namedAmountGap || namedAudioList) && await spokenList(text, loadProducts));
   if (local) result = local;
+  if (basketAmount && !result && !history) {
+    const reply = normalizeCommand(text).match(/^(\S+)(?: (?:रुपये|रुपए|rupaye|rupees|rs))?$/u);
+    const amount = reply && parseRetailNumber(reply[1]);
+    const { action, itemIndex, productText } = previousPending;
+    if (Date.parse(previousPending.expiresAt) <= Date.now()) {
+      state.pending = null;
+      result = { status: 'clarify', question: 'समय निकल गया। ग्राहक और सारे सामान फिर बोलिए।' };
+    } else if (previousPending.billVersion === (bill?.version ?? null) &&
+        String(previousPending.billId || '') === String(bill?._id || '') &&
+        Number.isFinite(amount) && amount > 0 && amount <= 1000000 &&
+        action?.kind === 'add_items' && Array.isArray(action.items) &&
+        Number.isInteger(itemIndex) && action.items[itemIndex] === null) {
+      const items = action.items.map((item, index) => index === itemIndex ?
+        { kind: 'amount', amountMinor: Math.round(amount * 100), productText } : item);
+      result = { status: 'proposal', evidence: text, action: { ...action, items,
+        confirmedQuestionId: previousPending.questionId } };
+    } else result = { status: 'clarify', question: previousPending.question, pending: previousPending };
+  }
   // Keep open-ended multi-item speech in one atomic proposal. The model must
   // identify every item with exact spoken spans; the normal catalog and bill
   // validation below still decides whether anything can be changed.
@@ -491,6 +540,11 @@ async function interpretTurn({ tenantId, actorId, counterId = 'default', session
     state.pending = { ...result.pending, questionId: randomUUID(), billId: bill?._id ? String(bill._id) : null,
       billVersion: bill?.version ?? null, expiresAt: new Date(Date.now() + ttl * 1000).toISOString() };
   }
+  if (toolPlan?.readTotal && result.status === 'proposal') {
+    if (result.action?.kind !== 'add_items')
+      result = { status: 'clarify', question: 'बिल नहीं बदला। पहले जोड़ने वाला सामान साफ़ बोलिए।' };
+    else result.action.readSavedTotal = true;
+  }
   if (result.status === 'proposal') {
     const action = result.action;
     if (action.kind === 'payment_received' && !bill && state.recentFinalizedBillId &&
@@ -542,18 +596,18 @@ async function interpretTurn({ tenantId, actorId, counterId = 'default', session
             if (corrected.length) result.corrected = [...new Set([...(result.corrected || []), ...corrected])];
           } catch (error) {
             result = { status: 'clarify', question: intentFailureMessage(error) };
-            // One missing name can be supplied without replaying the entire order.
-            // Store no chosen IDs. The reply must pass fresh catalog and bill checks.
-            if (local && fresh && error.timeout && additions.filter(rows => !rows.length).length === 1 &&
-                additions.every(rows => !rows.length || rows.length === 1 && rows[0].score <= 1)) {
-              const index = additions.findIndex(rows => !rows.length);
-              const question = 'बिल नहीं बदला। “' + items[index].productText + '” की जगह सामान का सही नाम बोलिए।';
-              state.pending = { kind: 'missing_product', question, questionId: randomUUID(),
-                billId: bill?._id ? String(bill._id) : null, billVersion: bill?.version ?? null,
-                expiresAt: new Date(Date.now() + 45000).toISOString(),
-                retry: { items, index, target: action.targetName } };
-              result = { status: 'clarify', question, pending: state.pending };
-            }
+          }
+          // A single unknown spoken label can be corrected without replaying the
+          // basket. Store no chosen IDs; the reply passes fresh catalog checks.
+          if (local && fresh && additions.filter(rows => !rows.length).length === 1 &&
+              additions.every(rows => !rows.length || rows.length === 1 && rows[0].score <= 1)) {
+            const index = additions.findIndex(rows => !rows.length);
+            const question = 'बिल नहीं बदला। “' + items[index].productText + '” की जगह सामान का सही नाम बोलिए।';
+            state.pending = { kind: 'missing_product', question, questionId: randomUUID(),
+              billId: bill?._id ? String(bill._id) : null, billVersion: bill?.version ?? null,
+              expiresAt: new Date(Date.now() + 45000).toISOString(),
+              retry: { items, index, target: action.targetName } };
+            result = { status: 'clarify', question, pending: state.pending };
           }
         }
         for (const [index, item] of items.entries()) {
@@ -580,7 +634,7 @@ async function interpretTurn({ tenantId, actorId, counterId = 'default', session
             const pending = question(productQuestion(item, candidates, action), bill, action, candidates, 'product', index);
             state.pending = pending;
             result = { status: 'clarify', question: pending.question, candidates: pending.candidates }; break;
-          } else { result = { status: 'clarify', question: `${item.productText} nahi mila.` }; break; }
+          } else { result = { status: 'clarify', question: `“${item.productText}” नाम का सामान नहीं मिला। सही नाम बताइए।` }; break; }
         }
         if (result.status === 'proposal' && action.resolvedItems.length === 1 && action.kind !== 'add_items') {
           const { productId, variantId } = action.resolvedItems[0];
@@ -631,6 +685,8 @@ async function interpretTurn({ tenantId, actorId, counterId = 'default', session
     if (result.status === 'proposal' && !bill && !action.destination && ['finalize', 'apply_discount', 'clear_draft',
       'undo_last_action', 'add_relative', 'replace_item', 'remove_item', 'set_item_quantity'].includes(action.kind)) result = { status: 'clarify', question: 'Kis bill mein?' };
     if (result.status === 'proposal') {
+      state.lastReadBill = action.kind === 'read_bill' ? { billId: action.destination.id,
+        version: action.destination.version, expiresAt: new Date(Date.now() + 2 * minute) } : null;
       if (action.kind !== 'read_bill') state.recentAction = proposedTurn(action, utteranceId, bill);
       if (action.kind === 'finalize' && bill) {
         state.recentFinalizedBillId = action.destination?.id || bill._id;

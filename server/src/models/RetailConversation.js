@@ -19,6 +19,7 @@ const retailConversationSchema = new mongoose.Schema({
   }, { _id: false })], default: [] },
   recentFinalizedBillId: { type: mongoose.Schema.Types.ObjectId, default: null },
   recentFinalizedAt: Date,
+  lastReadBill: { billId: mongoose.Schema.Types.ObjectId, version: Number, expiresAt: Date },
   heldBillIds: { type: [mongoose.Schema.Types.ObjectId], default: [] },
   pending: { type: mongoose.Schema.Types.Mixed, default: null },
   recentUtteranceIds: { type: [String], default: [] },

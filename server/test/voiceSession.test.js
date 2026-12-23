@@ -45,7 +45,32 @@ test('paid Hindi uses speech segments, fast interpretation and browser TTS after
   await handlers.get('voice:utterance')({ utteranceId: '12345678-1234-1234-1234-123456789abc',
     audio: Buffer.alloc(1200), mimeType: 'audio/wav', durationSeconds: 1 });
   expect(understanding.interpret.mock.calls[0][0]).toMatchObject({ fastBrowser: true, text: 'रस्क एक पीस' });
+  expect(events.find(event => event.name === 'voice:operation').payload.message).toBe('जोड़ दिया।');
   expect(events.at(-1).payload).toMatchObject({ text: 'जोड़ दिया।', fallback: true });
+});
+test('spoken receipt reply uses Hindi grammar even when the operation message is Romanized', async () => {
+  stt.status.mockReturnValue({ ready: true, paidHindi: true });
+  stt.transcribe.mockResolvedValue({ text: 'रसीद सुनाओ' });
+  understanding.interpret.mockResolvedValue({ status: 'proposal', action: { kind: 'receipt' } });
+  billing.execute.mockResolvedValue({ status: 'applied', message: 'Raseed taiyar hai.' });
+  const { handlers, events } = fakeSocket();
+  handlers.get('voice:session')({ action: 'start' });
+  await handlers.get('voice:utterance')({ utteranceId: '12345678-1234-1234-1234-123456789abd',
+    audio: Buffer.alloc(1200), mimeType: 'audio/wav', durationSeconds: 1 });
+  expect(events.find(event => event.name === 'voice:audio').payload.text).toBe('रसीद तैयार है।');
+});
+test('completed cash checkout says the bill is ready in singular Hindi', async () => {
+  stt.status.mockReturnValue({ ready: true, paidHindi: true });
+  stt.transcribe.mockResolvedValue({ text: 'कैश में पूरे पैसे मिल गए' });
+  understanding.interpret.mockResolvedValue({ status: 'proposal', action: {
+    kind: 'payment_received', method: 'cash', amountMinor: 84000, fullVoicePayment: true } });
+  billing.execute.mockResolvedValue({ status: 'applied', finalized: true, message: 'paid' });
+  const { handlers, events } = fakeSocket();
+  handlers.get('voice:session')({ action: 'start' });
+  await handlers.get('voice:utterance')({ utteranceId: '12345678-1234-1234-1234-123456789abe',
+    audio: Buffer.alloc(1200), mimeType: 'audio/wav', durationSeconds: 1 });
+  expect(events.find(event => event.name === 'voice:audio').payload.text)
+    .toBe('कैश ₹840 दर्ज हुआ। बिल तैयार है।');
 });
 test.each(['add_items', 'remove_item'])('production reports only safe timing fields for %s', async kind => {
   vi.stubEnv('NODE_ENV', 'production');

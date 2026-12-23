@@ -13,9 +13,12 @@ test('named voice note can be read, rephrased add and remove, then paid after a 
   const before = { ...process.env };
   const original = globalThis.fetch;
   const calls = [];
-  const transcripts = [note.transcripts.gemini3Flash, question.transcripts.gemini3Flash,
+  const transcripts = [note.transcripts.gemini3Flash, question.transcripts.groqLargeV3,
+    'उस बिल में कितने आइटम हैं?',
+    'इस बिल में कौन-कौन से आइटम हैं?',
     'भैया राम खिलावन के बिल में दस रुपये का आटा रख दीजिए',
-    'दूध पैकेट अब नहीं चाहिए, बिल से निकाल दीजिए', 'बिल बना दो',
+    'दूध पैकेट अब नहीं चाहिए, बिल से निकाल दीजिए',
+    'राम खिलावन के बिल में दस रुपये का आटा जोड़ दो और कुल बताओ', 'बिल बना दो',
     'पेमेंट कैश में रिसीव हो गया'];
   let audioCount = 0;
   Object.assign(process.env, settings);
@@ -32,7 +35,8 @@ test('named voice note can be read, rephrased add and remove, then paid after a 
     const input = JSON.parse(payload.messages[1].content);
     const decision = input.names ? { matches: [
       { heard: 'चिल्ली मिर्ची', english: 'Chilli', hindi: 'मिर्ची', alternative: '' },
-    ] } : input.text?.includes('आटा रख') ? { op: 'add', product: 'आटा', row: 0 } :
+    ] } : input.text?.includes('आटा रख') || input.text?.includes('आटा जोड़') ?
+      { op: 'add', product: 'आटा', row: 0 } :
       input.text?.includes('दूध पैकेट') ? { op: 'remove', product: 'दूध पैकेट', row: 4 } :
         { method: 'cash', methodSpan: 'कैश', receiptSpan: 'रिसीव हो गया' };
     return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify(decision) } }] }) };
@@ -86,13 +90,33 @@ test('named voice note can be read, rephrased add and remove, then paid after a 
     const beforeRead = { version: bill.version, actions: bill.actions.length };
     await page.evaluate(() => window.clip());
     await expect(page.locator('.pos-command-feedback')).toContainText('6 आइटम');
-    await expect(page.locator('.pos-command-feedback')).toContainText('कुल ₹85.00');
-    await expect(page.locator('.pos-command-feedback')).toContainText('वास्तविक मात्रा दर्ज नहीं');
+    await expect(page.locator('.pos-command-feedback')).toContainText('कुल ₹85');
+    await expect(page.locator('.pos-command-feedback')).toContainText('Atta लगभग 200 ग्राम, ₹10');
+    await expect(page.locator('.pos-command-feedback')).not.toContainText('लाइन');
     await expect.poll(() => calls).toEqual([
       'google/gemini-3-flash-preview', 'openai/gpt-oss-20b', 'google/gemini-3-flash-preview',
     ]);
     const afterRead = await storefront.CounterBill.findById(bill._id);
     expect({ version: afterRead.version, actions: afterRead.actions.length }).toEqual(beforeRead);
+    expect(await storefront.Order.countDocuments({ tenantId: store._id })).toBe(0);
+    const { default: RetailConversation } = await import('../../server/src/models/RetailConversation.js');
+    await expect.poll(async () => String((await RetailConversation.findOne({ tenantId: store._id }))
+      ?.lastReadBill?.billId)).toBe(String(bill._id));
+    await page.evaluate(() => window.clip());
+    await expect(page.locator('.pos-command-feedback')).toContainText('सुना: उस बिल में कितने आइटम हैं?');
+    await expect(page.locator('.pos-command-feedback')).toContainText('6 आइटम');
+    expect((await storefront.CounterBill.findById(bill._id)).version).toBe(beforeRead.version);
+    await page.evaluate(() => window.clip());
+    await expect(page.locator('.pos-command-feedback')).toContainText('सुना: इस बिल में कौन-कौन से आइटम हैं?');
+    await expect(page.locator('.pos-command-feedback')).toContainText('Atta लगभग 200 ग्राम, ₹10');
+    await expect(page.locator('.pos-command-feedback')).not.toContainText('साफ कमांड');
+    await expect.poll(() => calls).toEqual([
+      'google/gemini-3-flash-preview', 'openai/gpt-oss-20b',
+      'google/gemini-3-flash-preview', 'google/gemini-3-flash-preview', 'google/gemini-3-flash-preview',
+    ]);
+    await expect(page.locator('.pos-voice-state')).toHaveText('listening');
+    const afterSecondRead = await storefront.CounterBill.findById(bill._id);
+    expect({ version: afterSecondRead.version, actions: afterSecondRead.actions.length }).toEqual(beforeRead);
     expect(await storefront.Order.countDocuments({ tenantId: store._id })).toBe(0);
     await page.evaluate(() => window.clip());
     await expect.poll(async () => (await storefront.CounterBill.findById(bill._id))?.totals.grandTotalMinor).toBe(9500);
@@ -100,16 +124,20 @@ test('named voice note can be read, rephrased add and remove, then paid after a 
     await expect.poll(async () => (await storefront.CounterBill.findById(bill._id))?.totals.grandTotalMinor).toBe(7000);
     expect((await storefront.CounterBill.findById(bill._id)).lines.some(line => line.view.name === 'Milk')).toBe(false);
     await page.evaluate(() => window.clip());
-    await expect(page.locator('.pos-command-feedback')).toContainText('₹70');
+    await expect.poll(async () => (await storefront.CounterBill.findById(bill._id))?.totals.grandTotalMinor).toBe(8000);
+    await expect(page.locator('.pos-command-feedback')).toContainText('कुल 80 रुपये');
+    expect(await storefront.Order.countDocuments({ tenantId: store._id })).toBe(0);
+    await page.evaluate(() => window.clip());
+    await expect(page.locator('.pos-command-feedback')).toContainText('₹80');
     expect(await storefront.Order.countDocuments({ tenantId: store._id })).toBe(0);
     await page.evaluate(() => window.clip());
     await expect.poll(async () => storefront.Order.countDocuments({ tenantId: store._id })).toBe(1);
     const finished = await storefront.CounterBill.findById(bill._id);
     expect(finished.status).toBe('finalized');
-    expect(finished.totals.grandTotalMinor).toBe(7000);
+    expect(finished.totals.grandTotalMinor).toBe(8000);
     const order = await storefront.Order.findOne({ tenantId: store._id });
     expect(order.paymentStatus).toBe('paid');
-    expect(order.checkoutPayments.map(payment => [payment.method, payment.amount])).toEqual([['cash', 70]]);
+    expect(order.checkoutPayments.map(payment => [payment.method, payment.amount])).toEqual([['cash', 80]]);
     expect(audioCount).toBe(transcripts.length);
   } finally {
     globalThis.fetch = original;

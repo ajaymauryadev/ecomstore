@@ -30,17 +30,15 @@ async function catalogGroups(tenantId) {
   } catch { return []; }
 }
 
-async function catalogPrompt(tenantId, recentProductIds) {
+async function catalogPrompt(tenantId, recentProductIds, labelsOnly = false) {
   const groups = await catalogGroups(tenantId);
   const seen = new Set();
   // Give short Hindi clips context without suggesting that payment was received.
-  let text = process.env.VOICE_PAID_HINDI === 'true'
-    ? 'दुकान का बिल। जोड़ दो, हटा दो, बिल बना दो। कैश, ऑनलाइन, रुपये, किलो, ग्राम, पीस। सामान'
-    : 'दुकान का बिल। रुपये, किलो, ग्राम, पीस। सामान';
+  let text = labelsOnly ? '' : 'दुकान में सामान और बिल के बारे में हिंदी बातचीत। रुपये, किलो, ग्राम, पीस। सामान';
   const append = term => {
     if (!term || term.length > 50 || seen.has(term.toLowerCase()) || text.length + term.length + 2 > 420) return;
     seen.add(term.toLowerCase());
-    text += ', ' + term;
+    text += (text ? ', ' : '') + term;
   };
   // Cache only store labels. Prioritize bilingual labels on this socket without
   // sending a customer, an identifier, a price or a previous transcript.
@@ -125,8 +123,9 @@ export async function transcribeVoice({ file, durationSeconds, tenantId, recentP
   const extension = audioType(file);
   if (!extension || file.size < 1000 || file.size > 2_000_000) throw new VoiceError('Record a short supported audio clip.', 400);
   const seconds = Number(durationSeconds);
-  const maxSeconds = Math.min(Number(process.env.VOICE_MAX_AUDIO_SECONDS) || 12, 15);
-  if (!Number.isFinite(seconds) || seconds <= 0 || seconds > maxSeconds) throw new VoiceError('Recording is too long.', 400);
+  const maxSeconds = Math.min(Number(process.env.VOICE_MAX_AUDIO_SECONDS) || 15, 15);
+  if (!Number.isFinite(seconds) || seconds <= 0) throw new VoiceError('आवाज़ साफ़ रिकॉर्ड नहीं हुई। फिर बोलिए।', 400);
+  if (seconds > maxSeconds) throw new VoiceError(`एक बार में ${maxSeconds} सेकंड तक बोलिए।`, 400);
   const name = process.env.VOICE_STT_PROVIDER || 'browser';
   const paid = name === 'openrouter_groq' || name === 'openrouter_gemini';
   const gemini = name === 'openrouter_gemini';
@@ -168,8 +167,10 @@ export async function transcribeVoice({ file, durationSeconds, tenantId, recentP
   form.append('model', name === 'groq' ? process.env.VOICE_STT_MODEL || provider.model : provider.model);
   const language = process.env.VOICE_STT_LANGUAGE || 'auto';
   if (['hi', 'en'].includes(language)) form.append('language', language);
-  const prompt = await catalogPrompt(tenantId, recentProductIds);
-  form.append('prompt', prompt);
+  // Whisper may repeat a generic prompt as recognized speech on a short clip.
+  // Give it only verified store labels; Gemini keeps its explicit instruction.
+  const prompt = await catalogPrompt(tenantId, recentProductIds, name !== 'openrouter_gemini');
+  if (prompt) form.append('prompt', prompt);
   form.append('temperature', '0');
   form.append('response_format', 'verbose_json');
   try {
@@ -181,7 +182,8 @@ export async function transcribeVoice({ file, durationSeconds, tenantId, recentP
           'Preserve every number, customer name and product. Use this store vocabulary for spelling only: ' + prompt +
           '. Separate spoken item phrases with commas. If a word remains unclear, write [अस्पष्ट] instead of guessing. Output only the transcript.' },
         { type: 'input_audio', input_audio: { format: 'wav', data: file.buffer.toString('base64') } },
-      ] }] }) : paid ? JSON.stringify({ model: provider.model, language: 'hi', temperature: 0, prompt,
+      ] }] }) : paid ? JSON.stringify({ model: provider.model, language: 'hi', temperature: 0,
+      ...(prompt && { prompt }),
       input_audio: { format: 'wav', data: file.buffer.toString('base64') },
       response_format: 'verbose_json', provider: { only: ['groq'], allow_fallbacks: false } }) : form;
     const response = await fetch(provider.url, { method: 'POST', headers, body, signal: AbortSignal.timeout(paid ? 8000 : 15000) });

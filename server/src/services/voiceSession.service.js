@@ -74,6 +74,25 @@ export async function synthesizeReply(text, signal) {
   return bytes;
 }
 
+function spokenHindi(message) {
+  return String(message)
+    .replace(/Jod diya\./gu, 'जोड़ दिया।')
+    .replace(/Hata diya\./gu, 'हटा दिया।')
+    .replace(/Badal diya\./gu, 'बदल दिया।')
+    .replace(/Bill saaf kiya\./gu, 'बिल खाली कर दिया।')
+    .replace(/Naya bill shuru\./gu, 'नया बिल शुरू हो गया।')
+    .replace(/Bill rok diya\./gu, 'बिल रोक दिया।')
+    .replace(/Bill cancel kiya\./gu, 'बिल रद्द कर दिया।')
+    .replace(/Bill nahi badla\. Phir se boliye\./gu, 'बिल नहीं बदला। फिर से बोलिए।')
+    .replace(/Pehle hi sun liya\./gu, 'पहले ही सुन लिया।')
+    .replace(/Pichhla badlav wapas\./gu, 'पिछला बदलाव वापस कर दिया।')
+    .replace(/Raseed taiyar hai\./gu, 'रसीद तैयार है।')
+    .replace(/(\d+)(?:\.00)? rupaye/gu, '$1 रुपये')
+    .replace(/\bhue\./gu, 'हुए।')
+    .replace(/\bmile\./gu, 'मिले।')
+    .replace(/\bwapas\./gu, 'वापस।');
+}
+
 export function registerVoiceSession(socket) {
   if (!socket.user?.tenantId || !['store_owner', 'staff', 'packer', 'delivery'].includes(socket.user.role) ||
       !socket.permissions?.includes(PERMISSIONS.POS_ACCESS)) return;
@@ -156,7 +175,7 @@ export function registerVoiceSession(socket) {
       const turn = utteranceId.slice(-8);
       let waitForProduct = false;
       traceTurn({ turn, heard: result.text.slice(0, 300), mode, sttMs: Date.now() - started, costUsd: result.actualCostUsd });
-      let outcome = { status: 'no_action', message: 'कोई बिल बदलाव नहीं हुआ। साफ़ कमांड बोलिए।' };
+      let outcome = { status: 'no_action', message: 'मैं बात समझ नहीं पाया। बिल नहीं बदला। फिर बताइए।' };
       try {
         outcome = await serialized(`${socket.user.tenantId}:${socket.user.userId}:${counterId}`, async () => {
           const user = await currentSocketUser(socket.user);
@@ -213,11 +232,12 @@ export function registerVoiceSession(socket) {
             return { status: 'clarify', message: interpretation.question };
           }
           if (interpretation.status === 'duplicate') return { status: 'duplicate', message: 'Pehle hi sun liya.' };
-          return { status: 'no_action', message: 'कोई बिल बदलाव नहीं हुआ। साफ़ कमांड बोलिए।' };
+          return { status: 'no_action', message: 'मैं बात समझ नहीं पाया। बिल नहीं बदला। फिर बताइए।' };
         });
       } catch (error) { outcome = { status: 'error', message: error.status ? error.message : 'Bill nahi badla. Phir se boliye.' }; }
       if (outcome) status = outcome.status;
       if (!outcome || !active || generation !== captured || !socket.connected) return;
+      if (typeof outcome.message === 'string') outcome = { ...outcome, message: spokenHindi(outcome.message) };
       if (!browser && outcome.status === 'applied' && outcome.bill?.active && outcome.bill.status === 'open') {
         recent = { ids: outcome.bill.lines.slice(-3).reverse().map(line => String(line.productId)), until: Date.now() + 60_000 };
       }
@@ -226,8 +246,7 @@ export function registerVoiceSession(socket) {
       traceTurn({ turn, status: outcome.status, message: outcome.message, ms: Date.now() - started });
       busy = false;
       if (hindiAudio) {
-        const reply = outcome.message.replace('Jod diya.', 'जोड़ दिया।').replace('Hata diya.', 'हटा दिया।');
-        socket.emit('voice:audio', { type: 'audio.response', utteranceId, text: reply, audio: null, fallback: true });
+        socket.emit('voice:audio', { type: 'audio.response', utteranceId, text: outcome.message, audio: null, fallback: true });
         return;
       }
       if (fastBrowser && (waitForProduct || outcome.status === 'applied' && outcome.bill && !outcome.finalized)) {

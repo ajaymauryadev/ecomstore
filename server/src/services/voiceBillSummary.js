@@ -1,4 +1,6 @@
-const rupees = minor => `₹${(minor / 100).toFixed(2)}`;
+import { quantityForAmount } from '../utils/measurement.js';
+
+const rupees = minor => `₹${minor % 100 ? (minor / 100).toFixed(2) : minor / 100}`;
 const decimal = (base, divisor) => {
   const whole = Math.floor(base / divisor);
   const fraction = String(base % divisor).padStart(String(divisor).length - 1, '0').replace(/0+$/u, '');
@@ -18,18 +20,32 @@ function quantity(line) {
   if (Number.isSafeInteger(line.qty) && line.qty > 0) {
     const unit = /packet|pack|पैकेट/u.test([line.view?.variantName, line.view?.unit].join(' ').toLowerCase())
       ? 'पैकेट' : 'पीस';
-    return `${line.qty} ${unit}`;
+    return `${line.qty === 1 ? 'एक' : line.qty} ${unit}`;
   }
-  if (line.amountMinor && !line.actualQuantityBase)
-    return `${rupees(line.amountMinor)} का; वास्तविक मात्रा दर्ज नहीं`;
+  if (line.amountMinor && !line.actualQuantityBase) {
+    const measurement = line.view?.measurement;
+    const rate = measurement?.rate;
+    if (rate) {
+      try {
+        const estimate = quantityForAmount({ requestedMinor: line.amountMinor,
+          basisQuantityBase: rate.basisQuantityBase, rateMinor: rate.offerMinor ?? rate.retailMinor,
+          incrementBase: measurement.incrementBase }).expectedQuantityBase;
+        return `लगभग ${measuredQuantity(estimate, measurement)}`;
+      } catch { /* A saved quote may lack a usable rate; do not invent a quantity. */ }
+    }
+    return 'मात्रा उपलब्ध नहीं';
+  }
   return measuredQuantity(line.actualQuantityBase || line.quantityBase, line.view?.measurement);
 }
 
 export function summarizeVoiceBill(bill, totals) {
   const name = bill.displayName || 'मौजूदा';
-  const rows = bill.lines.map((line, index) => {
-    const label = [line.view?.name, line.view?.variantName].filter(Boolean).join(' ') || 'बिना नाम का सामान';
-    return `${index + 1}. ${label}: ${quantity(line)}, लाइन ${rupees(line.view?.lineMinor || 0)}`;
+  const rows = bill.lines.map((line) => {
+    const variant = String(line.view?.variantName || '').trim();
+    const genericVariant = /^(?:loose|pack(?:et)?|\d+\s*(?:pieces?|pcs?|पीस|पैकेट))$/iu.test(variant);
+    const label = [line.view?.name, ...(!genericVariant && variant ? [variant] : [])].filter(Boolean).join(' ')
+      || 'बिना नाम का सामान';
+    return `${label} ${quantity(line)}, ${rupees(line.view?.lineMinor || 0)}`;
   });
   return `${name} के बिल में ${bill.lines.length} आइटम हैं।${rows.length ? ' ' + rows.join('; ') + '।' : ''}`
     + `${totals.discountMinor ? ` छूट ${rupees(totals.discountMinor)}।` : ''} कुल ${rupees(totals.grandTotalMinor)}।`;

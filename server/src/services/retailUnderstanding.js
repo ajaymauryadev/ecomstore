@@ -39,6 +39,11 @@ export function pendingMethod(text) {
 }
 
 function itemFromClause(clause) {
+  // Speech often ends a priced clause with a copula: "दस की मिर्च है".
+  // A quantity must already be present; catalog resolution still decides the item.
+  const withoutCopula = clause.replace(/\s+(?:है|hai)$/u, '');
+  if (withoutCopula !== clause && new RegExp(`^${NUMBER}\\s`, 'u').test(withoutCopula))
+    return itemFromClause(withoutCopula);
   const spokenAdd = clause.match(new RegExp(`^([\\p{L}][\\p{L}\\p{M} ]{0,79}?)\\s+(?:add\\s+(?:kar\\s+)?(?:do|dena|karo)|ऐड\\s+कर\\s+दो|जोड़\\s+दो|डाल\\s+दो)\\s+(${NUMBER})\\s*(?:rupaye|rupees|rs|रुपये|रुपए)?\\s*(?:ka|ke|ki|का|के|की)$`, 'u'));
   if (spokenAdd && validAmount(value(spokenAdd[2]))) return { kind: 'amount',
     amountMinor: Math.round(value(spokenAdd[2]) * 100), productText: spokenAdd[1] };
@@ -226,7 +231,8 @@ export function interpretRetail(text, context = {}) {
   if (!raw || raw.length > 500) return clarify('Phir se boliye?');
   const normalized = normalizeCommand(raw).replace(/\bpaune\s+(\d+(?:\.\d+)?)\b/g,
     (_match, n) => Number(n) > 0 ? String(Number(n) - .25) : _match)
-    .replace(/पौने\s+(\d+(?:\.\d+)?)/g, (_match, n) => Number(n) > 0 ? String(Number(n) - .25) : _match);
+    .replace(/पौने\s+(\d+(?:\.\d+)?)/g, (_match, n) => Number(n) > 0 ? String(Number(n) - .25) : _match)
+    .replace(new RegExp(`^(?:अब|अभी|ab)\\s+(?=${NUMBER}\\s)`, 'u'), '');
   const pending = context.pending && Date.parse(context.pending.expiresAt) > Date.now() &&
     String(context.pending.billId || '') === String(context.billId || '') && context.pending.billVersion === context.billVersion
     ? context.pending : null;
@@ -405,6 +411,14 @@ export function interpretRetail(text, context = {}) {
     const items = clauses.map(itemFromClause);
     if (items.every(Boolean)) return proposal({ kind: 'add_items', targetName: targetName || 'context', items }, raw);
     const missing = items.map((item, index) => item ? -1 : index).filter((index) => index >= 0);
+    const uncertainAmount = missing.length === 1 && clauses[missing[0]].match(
+      /^(?:पीस|pis|pees|pieces?)\s+(?:की|का|के|ki|ka|ke)\s+([\p{L}\p{M}]+(?: [\p{L}\p{M}]+){0,2})$/u);
+    if (targetName && targetName !== 'context' && clauses.length > 1 && uncertainAmount) {
+      const productText = uncertainAmount[1];
+      const question = `${productText} कितने रुपये की?`;
+      return clarify(question, { kind: 'quantity', basketAmount: true, loose: true, question,
+        action: { kind: 'add_items', targetName, items }, productText, itemIndex: missing[0] });
+    }
     if (clauses.length > 1 && missing.length === 1 && /^[\p{L}][\p{L}\p{M} ]{0,79}$/u.test(clauses[missing[0]])) {
       const productText = clauses[missing[0]];
       const pendingAction = { kind: 'add_items', targetName: targetName || 'context', items };

@@ -203,7 +203,9 @@ async function addToNamedBill(req, counterId, action, context, items) {
       displayName: customer?.name || targetName, udharCustomerId: customer?._id || null,
       previousBillIds: active ? [active._id, ...active.previousBillIds].slice(0, 50) : [] });
   });
-  return billResult(saved, saved.displayName + (action.transferKey ? ' के बिल में पिछला सामान भेज दिया।' : ' के बिल में जोड़ दिया।'));
+  const message = saved.displayName + (action.transferKey ? ' के बिल में पिछला सामान भेज दिया।' : ' के बिल में जोड़ दिया।');
+  return billResult(saved, action.readSavedTotal === true ?
+    message + ' कुल ' + money(billTotals(saved).grandTotalMinor) + '.' : message);
 }
 
 async function switchTo(req, bill) {
@@ -379,5 +381,8 @@ export async function executeVoiceBilling(req, counterId, interpretation, uttera
     set_item_quantity: 'Badal diya.',
     remove_item: 'Hata diya.', undo_last_action: 'Pichhla badlav wapas.', clear_draft: 'Bill saaf kiya.',
     apply_discount: 'Chhoot laga di.', remove_discount: 'Chhoot hata di.' };
-  return billResult(saved, action.kind === 'get_bill_total' ? `${money(billTotals(saved).grandTotalMinor)} hue.` : replies[action.kind]);
+  const message = action.kind === 'get_bill_total' ? `${money(billTotals(saved).grandTotalMinor)} hue.` :
+    action.kind === 'add_items' && action.readSavedTotal === true ?
+      `Jod diya. कुल ${money(billTotals(saved).grandTotalMinor)}.` : replies[action.kind];
+  return billResult(saved, message);
 }

@@ -66,6 +66,36 @@ test('bill read asks for a full name when the spoken prefix matches multiple bil
   expect((await call(3004, 'इस बिल में कितने आइटम हैं?')).action.destination.id).toBe('ram1');
   expect((await call(3005, 'राम कुमार के बिल में कितने आइटम हैं?')).action.destination.id).toBe('ram2');
   expect((await call(3006, 'राम के बिल में चीनी जोड़ दो')).action?.kind).not.toBe('read_bill');
+  expect((await call(3007, 'इस बिल में कौन-कौन से आइटम हैं?'))).toMatchObject({
+    status: 'proposal', action: { kind: 'read_bill', destination: { id: 'ram1', version: 2 } },
+  });
+  expect((await call(3008, 'राम के बिल में क्या-क्या सामान है?')).status).toBe('clarify');
+});
+
+test('a recent named bill read binds only a read-only "उस बिल" follow-up', async () => {
+  fixture.bills = [
+    { _id: 'ajay', version: 2, active: true, status: 'open', displayName: 'अजय', lines: [] },
+    { _id: 'ram', version: 4, active: false, status: 'held', displayName: 'राम खिलावन', lines: [] },
+  ];
+  expect((await call(3020, 'राम खिलावन के बिल में कितने आइटम हैं?')).action.destination.id).toBe('ram');
+  expect((await call(3021, 'उस बिल में कितने आइटम हैं?')).action?.destination.id).toBe('ram');
+  expect((await call(3022, 'उस बिल से चीनी हटा दो')).action).toBeUndefined();
+  fixture.bills[1].version++;
+  expect((await call(3023, 'उस बिल में कितने आइटम हैं?')).action).toBeUndefined();
+  expect((await call(3024, 'इस बिल में कितने आइटम हैं?')).action.destination.id).toBe('ajay');
+  fixture.state.lastReadBill.expiresAt = new Date(Date.now() - 1000);
+  expect((await call(3025, 'उस बिल में कितने आइटम हैं?')).action).toBeUndefined();
+});
+
+test('a bounded add then total request plans one add and a saved-total read', async () => {
+  fixture.products = [loose('Sugar', 'चीनी')];
+  const planned = await browserTurn(3010, '20 रुपये की चीनी जोड़ दो और कुल बताओ');
+  expect(planned).toMatchObject({ status: 'proposal', action: { kind: 'add_items',
+    items: [{ amountMinor: 2000 }], resolvedItems: [{ productId: 'Sugar' }], readSavedTotal: true } });
+  expect((await browserTurn(3011, '20 रुपये की चीनी हटाओ और कुल बताओ')).action).toBeUndefined();
+  expect((await browserTurn(3012, '20 रुपये की चीनी जोड़ दो और पेमेंट करो और कुल बताओ')).action).toBeUndefined();
+  expect((await browserTurn(3013, '20 रुपये की अनजानी चीज़ जोड़ दो और कुल बताओ')).action).toBeUndefined();
+  expect((await browserTurn(3010, '20 रुपये की चीनी जोड़ दो और कुल बताओ')).status).toBe('duplicate');
 });
 
 test('semantic fallback understands varied add and remove wording and a completed cash reply', async () => {
@@ -704,6 +734,17 @@ test('misheard Hindi and English product names resolve within the store catalog'
     resolvedItems: [{ productId: 'rusk', variantId: 'r' }] } });
   expect(await call(43, 'एक पीस की तरह दे')).toMatchObject({ status: 'clarify' });
 });
+test('spoken ten-rupee chilli and one milk resolve on the active bill', async () => {
+  fixture.products = [loose('Chilli', 'मिर्च'), { _id: 'milk', name: 'Milk', aliases: ['दूध'],
+    variants: [{ _id: 'milk-piece', name: '1 piece', isActive: true }] }];
+  const result = await call(44, 'अब दस की मिर्च है, एक दूध');
+  expect(result).toMatchObject({ status: 'proposal', action: { kind: 'add_items',
+    targetName: 'context', items: [{ kind: 'amount', amountMinor: 1000, productText: 'मिर्च' },
+      { kind: 'count', quantity: 1, productText: 'दूध' }],
+    resolvedItems: [{ productId: 'Chilli' }, { productId: 'milk' }] },
+  context: { billId: 'bill1', billVersion: 3 } });
+  expect(fixture.productFilter).toMatchObject({ tenantId: 'store1', isActive: true });
+});
 test('a known rupee transcription collision asks before any money item is added', async () => {
   fixture.products = [{ _id: 'sugar', name: 'Sugar', aliases: ['चीनी'], variants: [
     { _id: 'loose', name: 'Loose', isActive: true }] }];
@@ -909,6 +950,50 @@ test('the corrected real Hindi clip can propose its full named basket through ex
     items: [500, 1000, 2000, 1000, 1000].map(amountMinor => ({ amountMinor })),
     resolvedItems: ['Jeera', 'Haldi', 'Sugar', 'Besan', 'Rice'].map(productId => ({ productId })) });
 });
+test('one unclear amount in the supplied named basket pauses all items and resumes after a numeric answer', async () => {
+  fixture.products = [loose('Jeera', 'जीरा'), loose('Haldi', 'हल्दी'), loose('Sugar', 'चीनी'),
+    loose('Besan', 'बेसन'), loose('Rice', 'चावल')];
+  const heard = voiceNotes.notes[0].transcripts.groqLargeV3;
+  const first = await browserTurn(7720, heard);
+  expect(first).toMatchObject({ status: 'clarify', pending: { kind: 'quantity',
+    productText: 'चीनी', basketAmount: true } });
+  expect(first.action).toBeUndefined();
+  expect((await browserTurn(7721, 'बीस की चीनी')).action).toBeUndefined();
+  const resumed = await browserTurn(7722, 'बीस रुपये');
+  expect(resumed).toMatchObject({ status: 'proposal', action: { kind: 'add_items', targetName: 'अजय',
+    items: [500, 1000, 2000, 1000, 1000].map(amountMinor => ({ amountMinor })),
+    resolvedItems: ['Jeera', 'Haldi', 'Sugar', 'Besan', 'Rice'].map(productId => ({ productId })) } });
+  expect((await browserTurn(7722, 'बीस रुपये')).status).toBe('duplicate');
+  fixture.state = null;
+  const direct = await call(7731, heard);
+  expect(direct.pending?.basketAmount).toBe(true);
+  expect((await call(7732, 'बीस रुपये')).action?.items.map(item => item.amountMinor))
+    .toEqual([500, 1000, 2000, 1000, 1000]);
+});
+test('a changed bill or ambiguous sugar catalog cannot resume the unclear named basket', async () => {
+  fixture.products = [loose('Jeera', 'जीरा'), loose('Haldi', 'हल्दी'), loose('Sugar', 'चीनी'),
+    loose('Besan', 'बेसन'), loose('Rice', 'चावल')];
+  const heard = voiceNotes.notes[0].transcripts.groqLargeV3;
+  expect((await browserTurn(7723, heard)).action).toBeUndefined();
+  fixture.bills[0].version++;
+  expect((await browserTurn(7724, 'बीस रुपये')).action).toBeUndefined();
+  fixture.state = null;
+  fixture.bills[0].version--;
+  fixture.products.push(loose('Second Sugar', 'चीनी'));
+  expect((await browserTurn(7725, heard)).action).toBeUndefined();
+  expect((await browserTurn(7726, 'बीस रुपये')).action).toBeUndefined();
+  fixture.state = null;
+  fixture.products.pop();
+  expect((await browserTurn(7727, heard)).pending?.basketAmount).toBe(true);
+  fixture.products.push(loose('Second Sugar', 'चीनी'));
+  expect((await browserTurn(7728, 'बीस रुपये')).action).toBeUndefined();
+  fixture.state = null;
+  fixture.products.pop();
+  expect((await browserTurn(7729, heard)).pending?.basketAmount).toBe(true);
+  fixture.state.pending.expiresAt = new Date(Date.now() - 1000).toISOString();
+  expect((await browserTurn(7730, 'बीस रुपये')).action).toBeUndefined();
+  expect(fixture.state.pending).toBeNull();
+});
 test('supplied follow-up notes preserve uncertain products and read the named bill without a write action', async () => {
   const [, named, question] = voiceNotes.notes;
   fixture.products = [loose('Atta', 'आटा'), loose('Coriander', 'धनिया'),
@@ -1016,6 +1101,47 @@ test('a paid name timeout preserves the named basket until a validated reply', a
     { productText: 'जीरा', amountMinor: 1000 }, { productText: 'चीनी', amountMinor: 500 }] });
   expect(fetch).toHaveBeenCalledTimes(1);
 });
+
+test('non-browser audio keeps one unfamiliar product in a named basket for a spoken correction', async () => {
+  const named = voiceNotes.notes[1].transcripts.gemini3Flash;
+  fixture.products = [loose('Atta', 'आटा'), loose('Coriander', 'धनिया'), loose('Chilli', 'मिर्ची'),
+    ...['Milk|दूध पैकेट', 'Biscuit|बिस्कुट पैकेट', 'Salt|नमक पैकेट'].map(value => {
+      const [name, alias] = value.split('|');
+      return { _id: name, name, aliases: [alias], variants: [{ _id: name + '-packet', name: 'Packet', isActive: true }] };
+    })];
+  const first = await call(7901, named);
+  expect(first).toMatchObject({ status: 'clarify', pending: { kind: 'missing_product' } });
+  expect(first.action).toBeUndefined();
+  expect(fixture.productFilter).toMatchObject({ tenantId: 'store1', isActive: true });
+  expect((await call(7902, 'मिर्ची या चीनी')).action).toBeUndefined();
+  const answer = await call(7903, 'मिर्ची');
+  expect(answer).toMatchObject({ status: 'proposal', action: { kind: 'add_items', targetName: 'राम खिलावन',
+    resolvedItems: ['Atta', 'Coriander', 'Chilli', 'Milk', 'Biscuit', 'Salt']
+      .map(productId => ({ productId })) } });
+  expect(answer.action.items.map(item => item.amountMinor ?? item.quantity)).toEqual([1000, 1000, 1000, 1, 1, 1]);
+  expect((await call(7903, 'मिर्ची')).status).toBe('duplicate');
+
+  fixture.state = null;
+  expect((await call(7904, named)).pending?.kind).toBe('missing_product');
+  fixture.products.push(loose('Second Chilli', 'मिर्ची'));
+  expect((await call(7905, 'मिर्ची')).action).toBeUndefined();
+  fixture.products.pop();
+
+  fixture.state = null;
+  expect((await call(7906, named)).pending?.kind).toBe('missing_product');
+  fixture.bills[0].version++;
+  expect((await call(7907, 'मिर्ची')).action).toBeUndefined();
+  fixture.bills[0].version--;
+
+  fixture.state = null;
+  expect((await call(7908, named)).pending?.kind).toBe('missing_product');
+  fixture.state.pending.expiresAt = new Date(Date.now() - 1000).toISOString();
+  expect((await call(7909, 'मिर्ची')).action).toBeUndefined();
+  expect(fixture.state.pending).toBeNull();
+
+  fixture.state = null;
+  expect((await call(7910, voiceNotes.notes[1].transcripts.groqLargeV3)).action).toBeUndefined();
+});
 test('product-first piece counts support named orders and avoid collisions', async () => {
   const requests = plannerFixture();
   fixture.products.push({ _id: 'rusk', name: 'Rusk', variants: [{ _id: 'r', name: '1 piece' }] });
@@ -1112,4 +1238,50 @@ test('natural speech planner refuses missing, omitted or invented item evidence'
     items: [{ p: 'Jeera', n: '5', k: 'a' }, { p: 'हल्दी', n: '10', k: 'a' }] })).toBeNull();
   expect(await probe('अजय को जीरा पाँच, हल्दी दस रुपये की', { t: 'अजय', ok: true,
     items: [{ p: 'जीरा', n: 'पाँच', k: 'a' }, { p: 'हल्दी', n: 'दस', k: 'a' }] })).toBeNull();
+});
+
+test('the supplied Groq audio transcripts clarify uncertain writes and read only the named bill', async () => {
+  const [ajay, named, inquiry] = voiceNotes.notes;
+  fixture.products = [loose('Jeera', 'जीरा'), loose('Haldi', 'हल्दी'),
+    loose('Sugar', 'चीनी'), loose('Besan', 'बेसन'), loose('Rice', 'चावल'),
+    loose('Atta', 'आटा'), loose('Coriander', 'धनिया'), loose('Chilli', 'मिर्ची'),
+    ...['Milk|दूध पैकेट', 'Biscuit|बिस्कुट पैकेट', 'Salt|नमक पैकेट'].map(entry => {
+      const [name, alias] = entry.split('|');
+      return { _id: name, name, aliases: [alias], variants: [{ _id: name + '-pack', name: 'Packet' }] };
+    })];
+  const missingAmount = await browserTurn(9901, ajay.transcripts.groqLargeV3);
+  expect(missingAmount.status).toBe('clarify');
+  expect(missingAmount.action).toBeUndefined();
+  fixture.state = null;
+  const unclearProduct = await browserTurn(9902, named.transcripts.groqLargeV3);
+  expect(unclearProduct.status).toBe('clarify');
+  expect(unclearProduct.action).toBeUndefined();
+  fixture.state = null;
+  const clearBasket = await browserTurn(9905, ajay.transcripts.openrouterWavCatalogPrompt);
+  expect(clearBasket).toMatchObject({ status: 'proposal', action: { kind: 'add_items',
+    targetName: 'अजय', items: [500, 1000, 2000, 1000, 1000]
+      .map(amountMinor => ({ amountMinor })) } });
+  fixture.state = null;
+  const unclearWavProduct = await browserTurn(9906, named.transcripts.openrouterWavCatalogPrompt);
+  expect(unclearWavProduct.status).toBe('clarify');
+  expect(unclearWavProduct.action).toBeUndefined();
+  fixture.state = null;
+  fixture.bills = [
+    { _id: 'ajay', version: 2, active: true, status: 'open', displayName: 'अजय', lines: [] },
+    { _id: 'ram', version: 4, active: false, status: 'held', displayName: 'राम खिलावन', lines: [] },
+  ];
+  const answer = await browserTurn(9903, inquiry.transcripts.groqLargeV3);
+  expect(answer).toMatchObject({ status: 'proposal', action: { kind: 'read_bill',
+    destination: { id: 'ram', version: 4 } } });
+  expect(fixture.state.recentAction).toBeUndefined();
+  fixture.state = null;
+  const wavAnswer = await browserTurn(9907, inquiry.transcripts.openrouterWavCatalogPrompt);
+  expect(wavAnswer).toMatchObject({ status: 'proposal', action: { kind: 'read_bill',
+    destination: { id: 'ram', version: 4 } } });
+  fixture.state = null;
+  fixture.bills.push({ _id: 'ram2', version: 1, active: false, status: 'held',
+    displayName: 'राम कुमार', lines: [] });
+  const ambiguous = await browserTurn(9904, inquiry.transcripts.groqLargeV3);
+  expect(ambiguous.status).toBe('clarify');
+  expect(ambiguous.action).toBeUndefined();
 });

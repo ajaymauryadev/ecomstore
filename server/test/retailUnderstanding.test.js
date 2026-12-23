@@ -70,6 +70,16 @@ describe('Phase 05 interpretation', () => {
       kind: 'add_items', targetName: 'context', items: [
         { kind: 'amount', amountMinor: 1000, productText: 'हल्दी' }] } });
   });
+  test('spoken time marker and sentence ending do not become customer or product names', () => {
+    expect(interpretRetail('अब दस की मिर्च है, एक दूध')).toMatchObject({ status: 'proposal', action: {
+      kind: 'add_items', targetName: 'context', items: [
+        { kind: 'amount', amountMinor: 1000, productText: 'मिर्च' },
+        { kind: 'count', quantity: 1, productText: 'दूध' }] } });
+    expect(interpretRetail('अब दस की मिर्च है?').status).toBe('no_action');
+    expect(interpretRetail('राजो को दस की मिर्च है')).toMatchObject({ status: 'proposal', action: {
+      kind: 'add_items', targetName: 'राजो', items: [
+        { kind: 'amount', amountMinor: 1000, productText: 'मिर्च' }] } });
+  });
   test('quick sale keeps a missing quantity contextual and bill bana do never implies payment', () => {
     const asked = interpretRetail('quick sale 2 biscuits aur salt', { billId: 'bill1', billVersion: 3 });
     expect(asked).toMatchObject({ status: 'clarify', pending: { kind: 'quantity', productText: 'salt' } });

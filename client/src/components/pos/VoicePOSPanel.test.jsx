@@ -56,6 +56,13 @@ async function begin(props = {}) {
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Start voice billing' })));
   return rendered;
 }
+test('an overlong segment is explained without sending a billing utterance', async () => {
+  const onOperationResult = vi.fn();
+  await begin({ onOperationResult });
+  await act(async () => state.onSpeech(new Uint8Array(1200).buffer, 15.1));
+  expect(emitted.filter(item => item.name === 'voice:utterance')).toHaveLength(0);
+  expect(onOperationResult).toHaveBeenCalledWith({ status: 'error', message: 'एक बार में 15 सेकंड तक बोलिए।' });
+});
 test('one activation captures successive utterances, publishes committed operations and releases mic on stop', async () => {
   const onOperationResult = vi.fn();
   await begin({ onOperationResult });
@@ -102,7 +109,9 @@ test('keeps capture paused while processing and reports a failed transcription a
 });
 test('spoken clarification stays visible after browser voice finishes', async () => {
   vi.stubGlobal('SpeechSynthesisUtterance', class { constructor(text) { this.text = text; } });
-  vi.stubGlobal('speechSynthesis', { speak: vi.fn((utterance) => utterance.onend?.()), cancel: vi.fn() });
+  const hindiVoice = { lang: 'hi-IN', name: 'Hindi' };
+  vi.stubGlobal('speechSynthesis', { getVoices: () => [{ lang: 'en-US' }, hindiVoice],
+    speak: vi.fn((utterance) => utterance.onend?.()), cancel: vi.fn() });
   await begin();
   await act(async () => state.onSpeech(new Uint8Array(1200).buffer, 1));
   const sent = emitted.find((item) => item.name === 'voice:utterance');
@@ -113,7 +122,8 @@ test('spoken clarification stays visible after browser voice finishes', async ()
     status: 'clarify', utteranceId: sent.event.utteranceId, message: question }));
   await act(async () => handlers.get('voice:audio')?.({ type: 'audio.response',
     utteranceId: sent.event.utteranceId, text: question, fallback: true }));
-  expect(speechSynthesis.speak).toHaveBeenCalledWith(expect.objectContaining({ text: question }));
+  expect(speechSynthesis.speak).toHaveBeenCalledWith(expect.objectContaining({
+    text: question, lang: 'hi-IN', voice: hindiVoice }));
   expect(screen.getByText(new RegExp(question.replace(/[?]/g, '\\?')))).toBeInTheDocument();
 });
 
