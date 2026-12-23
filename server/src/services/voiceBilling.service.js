@@ -15,6 +15,7 @@ import { createPOSOrder } from '../controllers/pos.controller.js';
 import { normalizeCommand } from './retailCommand.parser.js';
 import { pendingMethod } from './retailUnderstanding.js';
 import { summarizeVoiceBill } from './voiceBillSummary.js';
+import { bindSemanticRequest } from './retailSemanticRequest.js';
 
 // Existing HTTP controllers contain the counter transition and checkout transactions.
 // Adapt only these fixed operations; no model-provided route, body, or price is accepted.
@@ -271,6 +272,18 @@ export async function executeVoiceBilling(req, counterId, interpretation, uttera
     if (!Array.isArray(action.items) || action.items.length < 1 || action.items.length > 12 ||
         action.items.length !== action.resolvedItems?.length) throw new AppError('Say the items again.', 400);
     preparedItems = [];
+    if (action.semanticBound && !interpretation.semanticRequest)
+      throw new AppError('Semantic request missing. Say the item again.', 409);
+    if (interpretation.semanticRequest) {
+      const products = await Product.find({ tenantId: req.tenantId, isActive: true })
+        .select('name brand aliases variants').limit(10001).lean();
+      const rebound = bindSemanticRequest(interpretation.evidence, interpretation.semanticRequest, products);
+      if (rebound?.status !== 'proposal' ||
+          rebound.action.resolvedItems[0].productId !== action.resolvedItems[0].productId ||
+          rebound.action.resolvedItems[0].variantId !== action.resolvedItems[0].variantId ||
+          JSON.stringify(rebound.action.items[0]) !== JSON.stringify(action.items[0]))
+        throw new AppError('Product or quantity changed. Say the item again.', 409);
+    }
     for (let i = 0; i < action.items.length; i += 1) {
       const ids = action.resolvedItems[i];
       if (!mongoose.isValidObjectId(ids?.productId) || !mongoose.isValidObjectId(ids?.variantId)) throw new AppError('Product changed.', 409);

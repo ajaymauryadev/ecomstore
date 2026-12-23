@@ -7,9 +7,13 @@ import { ROUTES, ownerStorePath } from '../../constants/routes';
 import VoicePOSPanel from '../pos/VoicePOSPanel';
 import ReceivePaymentModal from '../orders/ReceivePaymentModal';
 
-export default function ShopAssistant() {
+export function canUseShopAssistant(user, store) {
+  return Boolean(store?._id) && [PERMISSIONS.ACCOUNTING_VIEW, PERMISSIONS.PRODUCTS_VIEW, PERMISSIONS.PURCHASES_VIEW,
+    PERMISSIONS.POS_ACCESS, PERMISSIONS.ORDERS_VIEW].some((permission) => hasPermission(user, permission));
+}
+
+export default function ShopAssistant({ open, onClose }) {
   const { user, store } = useAuth();
-  const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
@@ -23,16 +27,10 @@ export default function ShopAssistant() {
     try { setResult((await resolve({ text: command }).unwrap()).data); }
     catch (failure) { setError(failure?.data?.message || 'Could not check records. Use the manual page.'); }
   };
-  const canRead = [PERMISSIONS.ACCOUNTING_VIEW, PERMISSIONS.PRODUCTS_VIEW, PERMISSIONS.PURCHASES_VIEW,
-    PERMISSIONS.POS_ACCESS, PERMISSIONS.ORDERS_VIEW]
-    .some((permission) => hasPermission(user, permission));
-  if (!store?._id || !canRead) return null;
+  const close = () => { setResult(null); onClose(); };
   return <>
-    <button type="button" className="btn-secondary text-xs" aria-expanded={open} onClick={() => { setOpen(!open); setResult(null); }}>
-      Shop assistant
-    </button>
-    {open && <section className="fixed bottom-4 right-4 z-50 w-[min(24rem,calc(100vw-2rem))] max-h-[75vh] overflow-auto rounded-xl border border-navy-600 bg-navy-900 p-4 shadow-xl" aria-label="Shop assistant">
-      <div className="flex justify-between gap-2"><h2 className="font-semibold">Shop assistant</h2><button type="button" onClick={() => setOpen(false)}>Close</button></div>
+    {open && <section className="fixed top-20 lg:top-auto lg:bottom-4 right-4 z-50 w-[min(24rem,calc(100vw-2rem))] max-h-[75vh] overflow-auto rounded-xl border border-navy-600 bg-navy-900 p-4 shadow-xl" aria-label="Shop assistant">
+      <div className="flex justify-between gap-2"><h2 className="font-semibold">Shop assistant</h2><button type="button" onClick={close}>Close</button></div>
       <p className="text-xs text-slate-400 mt-2">Check live records or prepare a change. Payments and expenses need your confirmation.</p>
       <form className="mt-3 flex gap-2" onSubmit={(event) => { event.preventDefault(); run(text); }}>
         <input className="input min-w-0 flex-1" aria-label="Shop command" value={text} onChange={(event) => setText(event.target.value)} maxLength={240} placeholder="Chini ka bhaav" />
@@ -60,8 +58,8 @@ export default function ShopAssistant() {
           </button>)}
           {result.customer && hasPermission(user, PERMISSIONS.ACCOUNTING_MANAGE) && <button type="button" className="btn-primary" onClick={() => { setPaymentAmount(String(result.amount)); setPaymentCustomer(result.customer); }}>Review repayment</button>}
         </>}
-        {result.intent === 'expense' && hasPermission(user, PERMISSIONS.ACCOUNTING_MANAGE) && <Link className="btn-primary inline-block" to={path(`${ROUTES.STORE.EXPENSES}?new=1&category=${result.category}&amount=${result.amount}`)} onClick={() => setOpen(false)}>Review expense form</Link>}
-        {result.intent === 'purchase' && hasPermission(user, PERMISSIONS.PURCHASES_MANAGE) && <Link className="btn-primary inline-block" to={path(`${ROUTES.STORE.PURCHASE_NEW}?product=${encodeURIComponent(result.product)}&qty=${result.quantity}&unit=${encodeURIComponent(result.unit)}`)} onClick={() => setOpen(false)}>Review purchase form</Link>}
+        {result.intent === 'expense' && hasPermission(user, PERMISSIONS.ACCOUNTING_MANAGE) && <Link className="btn-primary inline-block" to={path(`${ROUTES.STORE.EXPENSES}?new=1&category=${result.category}&amount=${result.amount}`)} onClick={close}>Review expense form</Link>}
+        {result.intent === 'purchase' && hasPermission(user, PERMISSIONS.PURCHASES_MANAGE) && <Link className="btn-primary inline-block" to={path(`${ROUTES.STORE.PURCHASE_NEW}?product=${encodeURIComponent(result.product)}&qty=${result.quantity}&unit=${encodeURIComponent(result.unit)}`)} onClick={close}>Review purchase form</Link>}
       </div>}
     </section>}
     {paymentCustomer && <ReceivePaymentModal customer={paymentCustomer} initialAmount={paymentAmount} onClose={() => setPaymentCustomer(null)} />}

@@ -5,7 +5,8 @@ import UdharCustomer from '../models/UdharCustomer.js';
 import RetailConversation from '../models/RetailConversation.js';
 import { conversationalInput, draftClauses, historyRequest, interpretRetail, spokenLabel } from './retailUnderstanding.js';
 import { catalogMatches, customerCandidates, exactCatalogMatches, namedDrafts, productCandidates, resolveCandidates, spokenCandidate } from './retailRetrieval.js';
-import { withIntentBudget, intentFailureMessage, interpretWithProvider, interpretSpokenListWithProvider, resolveDraftSteps, structuredResponse } from './retailIntentProvider.js';
+import { withIntentBudget, intentFailureMessage, interpretWithProvider, interpretSpokenListWithProvider, interpretSemanticRequest, resolveDraftSteps, structuredResponse } from './retailIntentProvider.js';
+import { bindSemanticRequest, semanticClarification } from './retailSemanticRequest.js';
 import { repairAdditions } from './retailSpeechRepair.js';
 import { planHistory, planRetailTurn } from './retailPlanner.js';
 import { modelContext, proposedTurn, referenceIn, refreshTurns } from './retailContext.js';
@@ -501,10 +502,31 @@ async function interpretTurn({ tenantId, actorId, counterId = 'default', session
       result = interpretRetail(text);
     else result = { status: 'clarify', question: previousPending.question, pending: previousPending };
   }
+  const semanticEligible = !history && !previousPending && process.env.RETAIL_INTENT_LLM_ENABLED === 'true' &&
+    !/[?？,:]/u.test(text) && !referenceIn(text) &&
+    !/(?:^|\s)(?:बिल|bill|को|ko|के लिए|ke liye|के नाम|ke naam|हटा\S*|निकाल\S*|remove|delete|नहीं|मत|nahi|nahin|not|payment|भुगतान|cash|कैश|upi|set|update|बदलो|बदल|करो|करना)(?:\s|$)/iu.test(text) &&
+    interpretRetail(text).status === 'fallback';
+  let semanticTried = false;
+  if (!result && semanticEligible &&
+      /(?:^|\s)(?:packets?|packs?|pieces?|पीस|पैकेट)(?:\s|$)/iu.test(text)) {
+    semanticTried = true;
+    try {
+      const semantic = await interpretSemanticRequest(text);
+      if (semantic?.operation === 'add') result = bindSemanticRequest(text, semantic, await loadProducts());
+      else if (semantic) result = semanticClarification(text, semantic);
+    } catch (error) { result = { status: 'clarify', question: intentFailureMessage(error) }; }
+  }
   if (!result) {
     try { result = history ? await planHistory(history, bills, bill, state, loadProducts) :
       await planRetailTurn(text, bills, bill, state, loadProducts, memory?.additionFrame); }
     catch (error) { result = { status: 'clarify', question: intentFailureMessage(error) }; }
+  }
+  if (!result && semanticEligible && !semanticTried) {
+    try {
+      const semantic = await interpretSemanticRequest(text);
+      if (semantic?.operation === 'add') result = bindSemanticRequest(text, semantic, await loadProducts());
+      else if (semantic) result = semanticClarification(text, semantic);
+    } catch (error) { result = { status: 'clarify', question: intentFailureMessage(error) }; }
   }
   result ||= interpretRetail(text, { billId: bill?._id, billVersion: bill?.version ?? null,
     pending: state.pending, recentItem: state.recentItem });
@@ -574,7 +596,7 @@ async function interpretTurn({ tenantId, actorId, counterId = 'default', session
         ...action.productSelections, [previousPending.itemIndex]: action.selectedId };
       if (previousPending.subject === 'customer') action.customerId = action.selectedId;
     }
-    if (!action.lineId && ['add_items', 'lookup', 'replace_item', 'remove_item', 'set_item_quantity'].includes(action.kind)) {
+    if (!action.lineId && !action.semanticBound && ['add_items', 'lookup', 'replace_item', 'remove_item', 'set_item_quantity'].includes(action.kind)) {
       const items = action.items || [{ productText: action.productText }];
       const products = await loadProducts();
       if (products.length > 10000) result = { status: 'clarify', question: 'Product search kholiye.' };

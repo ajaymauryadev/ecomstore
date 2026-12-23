@@ -62,7 +62,8 @@ function soundDistance(spoken, term) {
 const sizeBase = (hint) => hint.unit === 'kg' ? hint.quantity * 1e6 : hint.unit === 'gram' ? hint.quantity * 1000 :
   hint.unit === 'liter' ? hint.quantity * 1000 : hint.quantity;
 const eligible = (variant, item) => variant.isActive !== false && (!item.sizeHint ||
-  variant.packageContent?.quantityBase === sizeBase(item.sizeHint));
+  variant.packageContent?.quantityBase === sizeBase(item.sizeHint) &&
+  variant.packageContent?.dimension === (['kg', 'gram'].includes(item.sizeHint.unit) ? 'mass' : 'volume'));
 const fitsSale = (variant, item) => item.kind === 'count' ? !variant.measurement :
   item.kind === 'amount' ? !!variant.measurement :
     item.kind === 'measured' ? variant.measurement?.dimension === item.dimension : true;

@@ -21,6 +21,7 @@ coverage/
 .vite/
 playwright-report/
 test-results/
+test-results-*/
 *.skbackup
 
 # Runtime/customer data, backup archives and local review artifacts

@@ -29,6 +29,8 @@
 .workspace-drawer nav > div > p { padding-top: .5rem; color: #63748b; font-size: .6875rem; letter-spacing: .08em; }
 .workspace-drawer .nav-item { font-size: .9375rem; min-height: 3rem; }
 @media (max-width: 1023px) {
+  .workspace-shell:has(.pos-workspace) .workspace-header:has(.workspace-header-actions > a) .workspace-heading { display: none; }
+  .workspace-shell:has(.pos-workspace) .workspace-header-actions > a { flex: 1; max-width: none; }
   .workspace-shell:not(:has(.pos-workspace)) .workspace-header { gap: .375rem; padding: .5rem .75rem; flex-wrap: wrap; }
   .workspace-shell:not(:has(.pos-workspace)) .workspace-header > .min-w-0 { min-width: 7rem; }
   .workspace-shell:not(:has(.pos-workspace)) .workspace-header-actions { order: 10; display: flex; flex: 1 0 100%; align-items: center; gap: .5rem; border-top: 1px solid #edf1f6; padding-top: .375rem; }

@@ -13,7 +13,6 @@ import { hasPermission, PERMISSIONS } from '../../constants/permissions';
 import NotificationBell from './NotificationBell';
 import WorkspaceFrame from './WorkspaceFrame';
 import MyStores from '../../pages/store-owner/MyStores';
-import ShopAssistant from './ShopAssistant';
 
 export const OWNER_NAV_SECTIONS = [
   { label: 'Overview', icon: LayoutDashboard, items: [
@@ -100,10 +99,10 @@ export default function StoreOwnerLayout() {
       accordionNavigation mobileItems={mobileItems} user={user} store={store} logout={logout} isLoggingOut={isLoggingOut}
       badges={{ paymentQueue: payments?.meta?.total ?? 0, packingQueue: packing?.meta?.total ?? 0 }}
       notifications={Boolean(store?._id) && hasPermission(user, PERMISSIONS.NOTIFICATIONS_VIEW) && <NotificationBell />}
-      headerActions={<><ShopAssistant />{user?.role === 'store_owner' && <Link to={ownerLink(ROUTES.STORE.MY_STORES)}
+      headerActions={user?.role === 'store_owner' && <Link to={ownerLink(ROUTES.STORE.MY_STORES)}
         className="btn-secondary min-w-0 max-w-32 truncate text-xs sm:max-w-48" aria-label={`Active store: ${store?.name || 'none'}. Open My Stores`}>
-        {store?.name || 'Choose store'} <ArrowLeftRight size={14} aria-hidden="true" />
-      </Link>}</>}
+        <span className="truncate">{store?.name || 'Choose store'}</span> <ArrowLeftRight size={14} aria-hidden="true" />
+      </Link>}
       content={!store ? user?.role === 'store_owner' ? <MyStores />
         : <div className="workspace-feedback" role="alert">This store is unavailable. Reconnect to verify your access.</div>
         : <>{store?.subscription?.isActive === false ||

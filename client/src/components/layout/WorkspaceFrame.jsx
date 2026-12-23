@@ -1,11 +1,12 @@
 import { useNavigationPrefetch } from '../../hooks/useNavigationPrefetch';
 import { useCallback, useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, MoreHorizontal, LogOut, Menu, Store } from 'lucide-react';
+import { ChevronLeft, ChevronRight, MoreHorizontal, LogOut, Menu, MessageCircle, Store } from 'lucide-react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { cn } from '../../utils/cn';
 import { imageSrc } from '../../utils/imageSrc';
 import Modal from '../ui/Modal';
 import MobileNavigation from './MobileNavigation';
+import ShopAssistant, { canUseShopAssistant } from './ShopAssistant';
 import RouteContent from './RouteContent';
 import { WorkspaceSyncStatus } from '../../offline/SavedDataStatus';
 import { WorkspaceTheme } from './WorkspaceTheme';
@@ -63,6 +64,7 @@ export default function WorkspaceFrame({ sections, accordionNavigation = false, 
   const prefetchHandlers = useNavigationPrefetch();
   const [compact, setCompact] = useState(false);
   const [drawer, setDrawer] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const closeDrawer = useCallback(() => setDrawer(false), []);
   useEffect(() => {
     if (!drawer) return;
@@ -78,12 +80,21 @@ export default function WorkspaceFrame({ sections, accordionNavigation = false, 
     .sort((a, b) => b.to.length - a.to.length)[0]?.label || 'Workspace';
   const navLabel = staffTabs ? 'Staff navigation' : 'Store navigation';
   const moreItem = { label: 'More', icon: MoreHorizontal, onClick: () => setDrawer(true), expanded: drawer, active: drawer };
-  const hasExtraTools = staffTabs && sections.length > 1;
+  const showAssistant = canUseShopAssistant(user, store);
+  const hasExtraTools = staffTabs && (sections.length > 1 || showAssistant);
   const staffItems = mobileItems.length ? mobileItems : (sections[0]?.items || []);
   const bottomItems = staffTabs ? (hasExtraTools ? [...staffItems.slice(0, 4), moreItem] : staffItems) : [
     ...mobileItems,
     { label: 'More', icon: MoreHorizontal, onClick: () => setDrawer(true), expanded: drawer, active: drawer },
   ];
+  const assistantButton = (iconOnly) => showAssistant && (
+    <button type="button" aria-label="Shop assistant" title={iconOnly ? 'Shop assistant' : undefined}
+      aria-expanded={assistantOpen} onClick={() => { closeDrawer(); setAssistantOpen(true); }}
+      className={cn('nav-item w-full', iconOnly && 'justify-center px-2')}>
+      <MessageCircle size={18} aria-hidden="true" />
+      {!iconOnly && 'Shop assistant'}
+    </button>
+  );
   const logoutButton = (iconOnly) => (
     <button type="button" onClick={logout} disabled={isLoggingOut} aria-label="Log out" title={iconOnly ? 'Log out' : undefined}
       className={cn('nav-item w-full text-slate-400', iconOnly && 'justify-center px-2')}>
@@ -106,7 +117,7 @@ export default function WorkspaceFrame({ sections, accordionNavigation = false, 
             </button>
           </div>
           <Navigation sections={sections} accordion={accordionNavigation} badges={badges} compact={compact} label={navLabel} />
-          <div className="border-t border-navy-700 p-3">{logoutButton(compact)}</div>
+          <div className="border-t border-navy-700 p-3">{assistantButton(compact)}{logoutButton(compact)}</div>
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
@@ -117,7 +128,7 @@ export default function WorkspaceFrame({ sections, accordionNavigation = false, 
                 <Menu size={21} aria-hidden="true" />
               </button>
             )}
-            <div className="min-w-0 flex-1 text-sm">
+            <div className="workspace-heading min-w-0 flex-1 text-sm">
               <p className="workspace-wordmark truncate lg:hidden">{name}</p>
               <p className="hidden lg:flex items-center gap-2 text-slate-500"><span>{staffTabs ? 'Team workspace' : 'Store workspace'}</span><ChevronRight size={14} aria-hidden="true" /><span className="font-semibold text-slate-200">{activePage}</span></p>
             </div>
@@ -143,11 +154,13 @@ export default function WorkspaceFrame({ sections, accordionNavigation = false, 
         <MobileNavigation label={staffTabs ? navLabel : "Store shortcuts"} items={bottomItems}
           className="fixed inset-x-0 bottom-0 z-40 lg:hidden" />
         {(!staffTabs || hasExtraTools) && (
-          <Modal title={name} isOpen={drawer} onClose={closeDrawer} className="workspace-drawer" overlayClassName="workspace-drawer-overlay lg:hidden">
+          <Modal title={name} isOpen={drawer} onClose={closeDrawer} className="workspace-drawer" overlayClassName="workspace-drawer-overlay z-[80] lg:hidden">
             <Navigation sections={sections} accordion={false} badges={badges} onNavigate={closeDrawer} label={navLabel} />
+            {assistantButton(false)}
             {logoutButton(false)}
           </Modal>
         )}
+        {showAssistant && <ShopAssistant key={store._id} open={assistantOpen} onClose={() => setAssistantOpen(false)} />}
       </div>
     </WorkspaceTheme.Provider>
   );

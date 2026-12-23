@@ -134,8 +134,8 @@ describe('Phase 05 interpretation', () => {
   });
   test('exact and verified aliases resolve, ambiguous variants and customer names stay uncertain', () => {
     const products = [{ _id: 'p1', name: 'Amul Milk', brand: 'Amul', aliases: ['Amul doodh'], variants: [
-      { _id: 'v500', name: '500 ml', isActive: true, packageContent: { quantityBase: 500 } },
-      { _id: 'v1000', name: '1 litre', isActive: true, packageContent: { quantityBase: 1000 } },
+      { _id: 'v500', name: '500 ml', isActive: true, packageContent: { dimension: 'volume', quantityBase: 500 } },
+      { _id: 'v1000', name: '1 litre', isActive: true, packageContent: { dimension: 'volume', quantityBase: 1000 } },
     ] }];
     expect(resolveCandidates(productCandidates({ productText: 'amul doodh', sizeHint: { quantity: .5, unit: 'liter' } }, products)))
       .toMatchObject({ status: 'resolved', candidate: { id: 'v500' } });

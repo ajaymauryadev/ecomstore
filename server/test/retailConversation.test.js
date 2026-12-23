@@ -36,6 +36,44 @@ afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 const loose = (name, ...aliases) => ({ _id: name, name, aliases, variants: [
   { _id: name + '-loose', name: 'Loose', measurement: { dimension: 'mass' } }] });
 
+test('semantic single-item inference binds unfamiliar word order to the active tenant catalog', async () => {
+  fixture.products = [{ _id: 'tea', name: 'Orbit Tea', aliases: [], variants: [
+    { _id: 'pack', name: 'Packet', unit: 'packet', isActive: true },
+    { _id: 'weight-pack', name: '1 kg', unit: 'kg', isActive: true }] }];
+  vi.stubEnv('RETAIL_INTENT_LLM_ENABLED', 'true');
+  vi.stubEnv('RETAIL_INTENT_PROVIDER', 'openrouter');
+  vi.stubEnv('RETAIL_INTENT_MODEL', 'fixture/semantic');
+  vi.stubEnv('OPENROUTER_API_KEY', 'fixture');
+  const answers = [
+    { operation: 'add', productConcept: 'Orbit Tea', spokenProduct: 'Orbit Tea', numberSpan: '2',
+      measure: 'count', unit: '', packType: 'packet', packSizeNumberSpan: '', packSizeUnit: '',
+      brand: '', singularEvidence: '', missingFields: [], uncertainFields: [] },
+    { operation: 'add', productConcept: 'Orbit Tea', spokenProduct: 'Orbit Tea', numberSpan: '9',
+      measure: 'count', unit: '', packType: 'packet', packSizeNumberSpan: '', packSizeUnit: '',
+      brand: '', singularEvidence: '', missingFields: [], uncertainFields: [] },
+  ];
+  const requests = [];
+  vi.stubGlobal('fetch', vi.fn(async (url, options) => {
+    if (url.endsWith('/models')) return { ok: true, json: async () => ({ data: [{ id: 'fixture/semantic',
+      supported_parameters: ['structured_outputs', 'tools'], pricing: { prompt: '0', completion: '0' } }] }) };
+    const payload = JSON.parse(options.body);
+    requests.push(JSON.parse(payload.messages[1].content));
+    const response = payload.response_format.json_schema.schema.properties.productConcept ? answers.shift() :
+      { op: 'unknown', product: '', row: 0 };
+    return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify(response) } }] }) };
+  }));
+  const good = await browserTurn(8801, 'Orbit Tea ke 2 packet');
+  expect(good).toMatchObject({ status: 'proposal', context: { billId: 'bill1', billVersion: 3 },
+    action: { kind: 'add_items', items: [{ quantity: 2 }],
+      resolvedItems: [{ productId: 'tea', variantId: 'pack' }] } });
+  expect(fixture.productFilter).toEqual({ tenantId: 'store1', isActive: true });
+  fixture.state = null;
+  const wrong = await browserTurn(8802, 'Orbit Tea ke 2 packet');
+  expect(wrong.status).toBe('clarify');
+  expect(wrong.action).toBeUndefined();
+  expect(requests.some(entry => entry.text === 'Orbit Tea ke 2 packet')).toBe(true);
+});
+
 function hindiCatalog() {
   fixture.products = [loose('Jeera', 'जीरा'), loose('Sugar', 'चीनी'),
     { _id: 'pan', name: 'Non-Stick Pan', variants: [{ _id: 'pan1', name: 'Regular' }] }];
